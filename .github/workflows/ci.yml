@@ -33,7 +33,7 @@ jobs:
       - name: Install development tools
         run: |
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev '.[taskiq-rabbit-dishka,taskiq-redis,taskiq-nats,taskiq-kafka]'
+          python -m pip install --group dev '.[taskiq-rabbit-dishka,taskiq-redis,taskiq-nats,taskiq-kafka,taskiq-zmq]'
       - name: Check style and types
         run: |
           ruff check .
@@ -85,6 +85,8 @@ jobs:
           - python-version: '3.11'
             profile: taskiq
           - python-version: '3.11'
+            profile: taskiq-zmq
+          - python-version: '3.11'
             profile: taskiq-rabbit
           - python-version: '3.11'
             profile: faststream
@@ -122,6 +124,10 @@ jobs:
         if: matrix.profile == 'taskiq'
         working-directory: ${{ runner.temp }}
         run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/test_memory.py"
+      - name: Run ZeroMQ tasks over TCP
+        if: matrix.profile == 'taskiq-zmq'
+        working-directory: ${{ runner.temp }}
+        run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/zmq"
 
   taskiq-brokers:
     name: Taskiq brokers on RabbitMQ

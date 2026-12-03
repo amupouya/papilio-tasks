@@ -6,7 +6,7 @@ Use a virtual environment and pip 25.1 or later for dependency groups. Run these
 
 ```bash
 python -m pip install --group dev
-python -m pip install -e '.[taskiq-rabbit-dishka,taskiq-redis,taskiq-nats,taskiq-kafka]'
+python -m pip install -e '.[taskiq-rabbit-dishka,taskiq-redis,taskiq-nats,taskiq-kafka,taskiq-zmq]'
 ruff check .
 ruff format --check .
 pyright
@@ -22,6 +22,8 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md#test-the-observable-contract) for mock-
 The Taskiq-only installation job runs the InMemory suite from the built wheel. Service jobs exercise RabbitMQ, Redis, NATS and Kafka with their own installation extras. For local checks, set `PAPILIO_TEST_RABBITMQ_URL`, `PAPILIO_TEST_REDIS_URL`, `PAPILIO_TEST_NATS_URL` or `PAPILIO_TEST_KAFKA_SERVERS` for the available services, then run `python -m pytest -q tests/integration/taskiq/brokers`. Start NATS with JetStream enabled.
 
 The Redis topology suite starts disposable Cluster and Sentinel deployments. Set `PAPILIO_TEST_REDIS_TOPOLOGIES=1` with `redis-server` and `redis-cli` on `PATH` to run it locally.
+
+The ZeroMQ installation job uses the `taskiq-zmq` extra and tests the publisher and worker over loopback TCP. Run `python -m pytest -q tests/integration/taskiq/brokers/zmq` to exercise the same paths locally.
 
 ## Versioning
 

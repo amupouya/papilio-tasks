@@ -36,8 +36,9 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های 
 | Redis مستقل، Cluster و Sentinel | `python -m pip install '.[taskiq-redis]'` |
 | NATS Core و JetStream | `python -m pip install '.[taskiq-nats]'` |
 | Kafka | `python -m pip install '.[taskiq-kafka]'` |
+| ZeroMQ | `python -m pip install '.[taskiq-zmq]'` |
 
-راهنمای مسیریابی [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md) و [Kafka](docs/taskiq/kafka.md) و [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md) را ببینید.
+راهنمای بروکرهای [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md)، [Kafka](docs/taskiq/kafka.md) و [ZeroMQ](docs/taskiq/zmq.md) را ببینید. برای تزریق وابستگی، [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md) را ببینید.
 
 ## Powered by
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added modular ZeroMQ task registration, worker subscription readiness and scoped socket cleanup.
 - Added modular Kafka topic routing, native topic overrides and process-owned producer and consumer lifecycles.
 - Added modular subject routing for Core NATS and JetStream pull and push consumers.
 - Added Redis Cluster and Sentinel broker variants with native routing and Sentinel discovery cleanup.

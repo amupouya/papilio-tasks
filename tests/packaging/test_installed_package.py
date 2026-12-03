@@ -25,6 +25,7 @@ FASTSTREAM_BACKENDS = ("confluent", "kafka", "mqtt", "nats", "rabbit", "redis")
 FRAMEWORKS = {
     "base": set[str](),
     "taskiq": {"taskiq"},
+    "taskiq-zmq": {"taskiq"},
     "taskiq-rabbit": {"taskiq"},
     "taskiq-rabbit-dishka": {"taskiq", "dishka"},
     "taskiq-redis": {"taskiq"},
@@ -78,6 +79,7 @@ assert not unexpected, sorted(unexpected)
                 "taskiq-redis",
                 "taskiq-nats",
                 "taskiq-kafka",
+                "taskiq-zmq",
                 "all",
             ),
         ),
@@ -85,6 +87,7 @@ assert not unexpected, sorted(unexpected)
         ("redis", "taskiq-redis", ("taskiq-redis", "all")),
         ("nats", "taskiq-nats", ("taskiq-nats", "all")),
         ("kafka", "taskiq-kafka", ("taskiq-kafka", "all")),
+        ("zmq", "taskiq-zmq", ("taskiq-zmq", "all")),
     ),
 )
 def test_broker_import_requires_its_own_extra(
