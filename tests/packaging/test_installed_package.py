@@ -3,6 +3,8 @@ from importlib.metadata import distribution
 from importlib.resources import files
 from importlib.util import find_spec
 from os import environ
+from subprocess import run
+from sys import executable
 
 TASKIQ_BACKENDS = (
     "taskiq-aio-kafka",
@@ -24,6 +26,36 @@ FRAMEWORKS = {
     "faststream": {"faststream"},
     "all": {"faststream", "taskiq"},
 }
+
+TASKIQ_NAMESPACES = (
+    "papilio_tasks.taskiq",
+    "papilio_tasks.taskiq.brokers",
+    "papilio_tasks.taskiq.cli",
+    "papilio_tasks.taskiq.dependencies",
+    "papilio_tasks.taskiq.middlewares",
+    "papilio_tasks.taskiq.results",
+    "papilio_tasks.taskiq.router",
+    "papilio_tasks.taskiq.schedulers",
+    "papilio_tasks.taskiq.schedulers.sources",
+    "papilio_tasks.taskiq.worker",
+)
+
+
+def test_taskiq_namespaces_do_not_load_optional_packages() -> None:
+    script = """
+from importlib import import_module
+from sys import argv, modules, stdlib_module_names
+
+before = set(modules)
+for namespace in argv[1:]:
+    import_module(namespace)
+
+loaded = set(modules) - before
+roots = {name.partition('.')[0] for name in loaded}
+unexpected = roots - stdlib_module_names - {'papilio_tasks'}
+assert not unexpected, sorted(unexpected)
+"""
+    run([executable, "-I", "-c", script, *TASKIQ_NAMESPACES], check=True)
 
 
 def test_wheel_installs_the_selected_integrations() -> None:
