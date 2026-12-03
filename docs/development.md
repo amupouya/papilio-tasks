@@ -1,0 +1,34 @@
+# Development and releases
+
+## Local checks
+
+Use a virtual environment and pip 25.1 or later for dependency groups. Run these commands from the repository root.
+
+```bash
+python -m pip install --group dev
+ruff check .
+ruff format --check .
+pyright
+python -m pytest -q tests/unit tests/packaging/test_release_metadata.py
+python -m build
+python -m twine check --strict dist/*
+```
+
+The [CI workflow](../.github/workflows/ci.yml) builds a wheel from the source distribution and checks the installed wheel outside the checkout on Linux. The base install runs across Python 3.11 through 3.14. Taskiq-only, FastStream-only and combined profiles run in separate jobs. The combined profile runs on the oldest and newest Python in the matrix.
+
+See [CONTRIBUTING.md](../CONTRIBUTING.md#test-the-observable-contract) for mock-based unit tests, real-service integration tests and installed-wheel checks.
+
+## Versioning
+
+`pyproject.toml` is the package version source. Use Python version syntax and update the badges in both READMEs and the entry in `CHANGELOG.md` in the same change. A development preview uses `MAJOR.MINOR.PATCH.devN`, a release candidate uses `MAJOR.MINOR.PATCHrcN`, and a stable release uses `MAJOR.MINOR.PATCH`. [Python version specifications](https://packaging.python.org/en/latest/specifications/version-specifiers/)
+
+Use a patch for compatible fixes and a minor for compatible additions. During `0.x`, document incompatible changes and increment the minor. After `1.0`, increment the major for incompatible changes. Treat imports, behavior, message formats and durable data as distinct compatibility surfaces.
+
+## Package releases
+
+1. Prepare an approved version in `pyproject.toml`, both READMEs and `CHANGELOG.md`. Move the relevant entries from `Unreleased` into the version section and include migration steps for breaking changes.
+2. Verify the revision and push its matching release tag, such as `v0.1.0`. A tag push runs CI and builds the wheel and source distribution.
+3. Configure the `pypi` GitHub environment and register it with PyPI Trusted Publishing for the `stupidprogrammer4/papilio-tasks` repository and `ci.yml` workflow. Use the environment's release approval rules. [PyPI setup](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) · [PyPA release workflow guidance](https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/)
+4. Dispatch CI on the approved tag with the `publish` input enabled. For example, `gh workflow run ci.yml --ref v0.1.0 -f publish=true`. The workflow rebuilds, checks and tests the distribution, publishes the tested files to PyPI using OIDC, then attaches the same files and changelog notes to the GitHub release. [GitHub CLI dispatch](https://cli.github.com/manual/gh_workflow_run)
+
+If the GitHub release job fails after PyPI succeeds, rerun the GitHub release job from that workflow run. The same package artifacts are retained for seven days.

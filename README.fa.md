@@ -1,0 +1,33 @@
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.webp">
+    <img src="assets/logo-light.webp" width="600" alt="لوگوی Papilio Tasks">
+  </picture>
+  <h1>Papilio Tasks</h1>
+  <p dir="rtl">تسک‌های پس‌زمینه و زمان‌بندی برای برنامه‌های ماژولار پایتون</p>
+  <p>
+    <a href="https://github.com/stupidprogrammer4/papilio-tasks/actions/workflows/ci.yml"><img alt="وضعیت GitHub Actions CI" src="https://github.com/stupidprogrammer4/papilio-tasks/actions/workflows/ci.yml/badge.svg?event=push"></a>
+    <a href="CHANGELOG.md"><img alt="نسخهٔ توسعهٔ 0.1.0.dev1" src="https://img.shields.io/badge/version-0.1.0.dev1-087CFF?style=flat-square"></a>
+    <a href="pyproject.toml"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white"></a>
+    <a href="LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-7C3AED?style=flat-square"></a>
+  </p>
+  <p>
+    <a href="README.md">English</a> ·
+    <a href="docs/README.md">طراحی</a> ·
+    <a href="TASKS.md">نقشهٔ راه</a> ·
+    <a href="CONTRIBUTING.md">مشارکت</a> ·
+    <a href="https://github.com/stupidprogrammer4/papilio-tasks/releases">انتشارها</a>
+  </p>
+</div>
+
+## وضعیت پروژه
+
+Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. طراحی فعلی بروکرهای Taskiq، روترهای تایپ‌دار تسک، اتصال به Dishka و CLI اختصاصی برای اجرای worker و scheduler beat را پوشش می‌دهد.  و [نقشهٔ راه پیاده‌سازی](TASKS.md) را ببینید.
+
+بستهٔ توسعه از همین پوشه قابل ساخت است. روش بررسی و بسته‌بندی در [راهنمای توسعه و انتشار](docs/development.md) آمده است.
+
+## Powered by
+
+[![Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF?style=flat-square)](https://taskiq-python.github.io/)
+
+[مجوز MIT](LICENSE)

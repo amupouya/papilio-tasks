@@ -1,43 +1,33 @@
-# Papilio Tasks
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.webp">
+    <img src="assets/logo-light.webp" width="600" alt="Papilio Tasks logo">
+  </picture>
+  <h1>Papilio Tasks</h1>
+  <p>Background jobs and schedules for modular Python applications.</p>
+  <p>
+    <a href="https://github.com/stupidprogrammer4/papilio-tasks/actions/workflows/ci.yml"><img alt="GitHub Actions CI status" src="https://github.com/stupidprogrammer4/papilio-tasks/actions/workflows/ci.yml/badge.svg?event=push"></a>
+    <a href="CHANGELOG.md"><img alt="Development version 0.1.0.dev1" src="https://img.shields.io/badge/version-0.1.0.dev1-087CFF?style=flat-square"></a>
+    <a href="pyproject.toml"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white"></a>
+    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED?style=flat-square"></a>
+  </p>
+  <p>
+    <a href="README.fa.md">فارسی</a> ·
+    <a href="docs/README.md">Design</a> ·
+    <a href="TASKS.md">Roadmap</a> ·
+    <a href="CONTRIBUTING.md">Contributing</a> ·
+    <a href="https://github.com/stupidprogrammer4/papilio-tasks/releases">Releases</a>
+  </p>
+</div>
 
-Papilio Tasks submits typed background jobs by stable name. Producers can send work without importing the worker's handler. This checkout contains the first Taskiq capability in the 2.x rebuild.
+## Project status
 
-## Try a job locally
+Papilio Tasks is in early development. The active design covers Taskiq brokers, typed task routers, Dishka integration, and a dedicated CLI for workers and scheduler beat. See the  and [implementation roadmap](TASKS.md).
 
-Install the integration from this checkout:
+The development package can be built from this checkout. See the [development and release guide](docs/development.md) for verification and packaging.
 
-```sh
-python -m pip install '.[taskiq]'
-```
+## Powered by
 
-Save the following as `example.py` and run `python example.py`. The in-memory broker executes a native Taskiq handler locally and prints the execution ID. A distributed producer can use the same job declaration with its configured broker.
+[![Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF?style=flat-square)](https://taskiq-python.github.io/)
 
-```python
-import asyncio
-
-from papilio_tasks.taskiq import InMemoryBroker, Job
-
-refresh = Job[[int], int]("prices.refresh", result=int)
-broker = InMemoryBroker(await_inplace=True)
-
-
-@broker.task(task_name=refresh.name)
-async def refresh_prices(catalog_id: int) -> int:
-    return catalog_id
-
-
-async def main() -> None:
-    await broker.startup()
-    try:
-        job_id = await refresh.enqueue(broker, 17)
-        print(job_id)
-    finally:
-        await broker.shutdown()
-
-
-asyncio.run(main())
-```
-
-`enqueue` returns the execution ID after the native send completes. For a caller-assigned ID, routing labels or a native typed result handle, prepare a sender with `refresh.sender(broker, execution_id="run-17", labels={"queue_name": "prices"})`, then submit with `await sender.kiq(17)`. Each sender has its own options. The caller manages the broker's lifecycle and chooses the transport and result backend.
-
-The [capability inventory](CAPABILITIES.md) describes the full target. The previous release is available at Git tag `v1.11.0`.
+[MIT License](LICENSE)

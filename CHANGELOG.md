@@ -1,0 +1,18 @@
+# Changelog
+
+## Unreleased
+
+- Redesigned the bilingual README headers with a live CI badge and release links.
+- Added contributor guidance and a Taskiq design backlog. Usage guides will ship with their capabilities.
+- Separated packaging checks from mock-based unit and real-service integration test suites.
+- Added manual tag-based publication of verified distributions to PyPI and GitHub Releases.
+
+## 0.1.0.dev1
+
+- Added opt-in installation for Taskiq, FastStream and their documented backend profiles.
+- Added bilingual quickstarts, a learning guide and theme-aware branding.
+- Added CI for lint, formatting, strict type checking, packaging and isolated installs.
+
+## 0.1.0.dev0
+
+- Established the typed package layout for the Taskiq and FastStream integrations.

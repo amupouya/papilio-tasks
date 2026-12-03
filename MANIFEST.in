@@ -1,0 +1,5 @@
+include README.fa.md CHANGELOG.md CONTRIBUTING.md TASKS.md
+include assets/logo-dark.webp assets/logo-light.webp
+include .github/workflows/ci.yml
+recursive-include docs *.md
+recursive-include tests *.py
