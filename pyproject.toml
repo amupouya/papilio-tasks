@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "papilio-tasks"
+version = "2.0.0.dev0"
+description = "Typed background jobs and events for Python applications"
+requires-python = ">=3.13"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.optional-dependencies]
+taskiq = ["taskiq>=0.12.6,<0.13"]
+dev = ["pytest>=8", "ruff", "pyright"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["papilio_tasks"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.pyright]
+include = ["papilio_tasks", "tests/typing"]
+typeCheckingMode = "strict"
+pythonVersion = "3.13"
