@@ -2,6 +2,8 @@
 
 The in-memory and RabbitMQ packages expose Taskiq's native classes and constructor options. Importing a specific backend selects its optional dependency. Construct a fresh broker for each application or process and let that process own startup and shutdown. [Taskiq broker documentation](https://taskiq-python.github.io/available-components/brokers.html)
 
+See the [modular routing proposal](../design.md#a-route-per-feature) for the planned per-router queue and exchange configuration.
+
 ## Run a task in memory
 
 Install from the repository checkout.
