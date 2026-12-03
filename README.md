@@ -22,9 +22,18 @@
 
 ## Project status
 
-Papilio Tasks is in early development. The active design covers Taskiq brokers, typed task routers, Dishka integration, and a dedicated CLI for workers and scheduler beat. See the  and [implementation roadmap](TASKS.md).
+Papilio Tasks is in early development. The Taskiq integration exposes native in-memory and RabbitMQ brokers. See the [broker quickstart](docs/taskiq/brokers.md),  and [implementation roadmap](TASKS.md).
 
 The development package can be built from this checkout. See the [development and release guide](docs/development.md) for verification and packaging.
+
+## Install from a checkout
+
+Install the extra for the broker you use.
+
+| Broker | Command |
+| --- | --- |
+| In-memory | `python -m pip install '.[taskiq]'` |
+| RabbitMQ | `python -m pip install '.[taskiq-rabbit]'` |
 
 ## Powered by
 

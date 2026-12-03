@@ -22,9 +22,18 @@
 
 ## وضعیت پروژه
 
-Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. طراحی فعلی بروکرهای Taskiq، روترهای تایپ‌دار تسک، اتصال به Dishka و CLI اختصاصی برای اجرای worker و scheduler beat را پوشش می‌دهد.  و [نقشهٔ راه پیاده‌سازی](TASKS.md) را ببینید.
+Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. بروکرهای بومی InMemory و RabbitMQ برای Taskiq در دسترس‌اند. [راهنمای شروع با بروکرها](docs/taskiq/brokers.md)،  و [نقشهٔ راه پیاده‌سازی](TASKS.md) را ببینید.
 
 بستهٔ توسعه از همین پوشه قابل ساخت است. روش بررسی و بسته‌بندی در [راهنمای توسعه و انتشار](docs/development.md) آمده است.
+
+## نصب از پوشهٔ پروژه
+
+افزونهٔ بروکر موردنیاز را نصب کنید.
+
+| بروکر | دستور |
+| --- | --- |
+| InMemory | `python -m pip install '.[taskiq]'` |
+| RabbitMQ | `python -m pip install '.[taskiq-rabbit]'` |
 
 ## Powered by
 
