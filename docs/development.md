@@ -6,7 +6,7 @@ Use a virtual environment and pip 25.1 or later for dependency groups. Run these
 
 ```bash
 python -m pip install --group dev
-python -m pip install -e '.[taskiq-rabbit]'
+python -m pip install -e '.[taskiq-rabbit-dishka]'
 ruff check .
 ruff format --check .
 pyright
@@ -15,11 +15,11 @@ python -m build
 python -m twine check --strict dist/*
 ```
 
-The [CI workflow](../.github/workflows/ci.yml) builds a wheel from the source distribution and checks the installed wheel outside the checkout on Linux. The base install runs across Python 3.11 through 3.14. Taskiq-only, FastStream-only and combined profiles run in separate jobs. The combined profile runs on the oldest and newest Python in the matrix.
+The [CI workflow](../.github/workflows/ci.yml) builds a wheel from the source distribution and checks the installed wheel outside the checkout on Linux. The base install runs across Python 3.11 through 3.14. Taskiq-only, RabbitMQ without Dishka, FastStream-only and combined profiles run in separate jobs. The combined profile runs on the oldest and newest Python in the matrix.
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md#test-the-observable-contract) for mock-based unit tests, real-service integration tests and installed-wheel checks.
 
-The Taskiq broker integration job runs the InMemory and RabbitMQ checks against the built wheel and a disposable RabbitMQ service. For local checks, point `PAPILIO_TEST_RABBITMQ_URL` at a test service and run `python -m pytest -q tests/integration/taskiq/brokers`.
+The Taskiq broker integration job installs the `taskiq-rabbit-dishka` extra from the built wheel. It exercises InMemory locally and tests native RabbitMQ, modular routing and the Dishka producer provider against a disposable RabbitMQ service. For local checks, point `PAPILIO_TEST_RABBITMQ_URL` at a test service and run `python -m pytest -q tests/integration/taskiq/brokers`.
 
 ## Versioning
 
