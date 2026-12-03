@@ -31,6 +31,8 @@ The PostgreSQL job installs the wheel with `taskiq-postgresql` and uses PostgreS
 
 The YDB job installs the wheel with `taskiq-ydb` and starts the official local YDB image. Set `PAPILIO_TEST_YDB_ENDPOINT` and, for databases other than `/local`, `PAPILIO_TEST_YDB_DATABASE`. Run `python -m pytest -q tests/integration/taskiq/brokers/ydb` to check routed delivery and consumer resumption.
 
+The Service Bus job installs `taskiq-service-bus` and runs the wheel against AlmostServiceBus. Start a disposable emulator with its AMQP and HTTP admin endpoints. Set `PAPILIO_TEST_SERVICE_BUS_CONNECTION` to its data-plane connection string and `PAPILIO_TEST_SERVICE_BUS_ADMIN` to its HTTP admin URL. Run `python -m pytest -q tests/integration/taskiq/brokers/service_bus` to check queue redelivery, subscription fan-out, scheduled enqueue and settlement. [AlmostServiceBus configuration](https://github.com/gkinsman/AlmostServiceBus#configuration)
+
 ## Versioning
 
 `pyproject.toml` is the package version source. Use Python version syntax and update the badges in both READMEs and the entry in `CHANGELOG.md` in the same change. A development preview uses `MAJOR.MINOR.PATCH.devN`, a release candidate uses `MAJOR.MINOR.PATCHrcN`, and a stable release uses `MAJOR.MINOR.PATCH`. [Python version specifications](https://packaging.python.org/en/latest/specifications/version-specifiers/)

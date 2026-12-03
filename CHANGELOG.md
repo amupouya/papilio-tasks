@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added Azure Service Bus queue and topic routing, reusable senders and subscription workers.
 - Added modular YDB topic routing, reusable topic writers and topic-filtered workers.
 - Added PostgreSQL task routing by channel, scoped asyncpg pools and channel-specific worker registration.
 - Added independent Capo and aiobotocore SQS adapters with modular Standard and FIFO routing, queue-filtered workers and scoped producers.

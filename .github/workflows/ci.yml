@@ -33,7 +33,7 @@ jobs:
       - name: Install development tools
         run: |
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev '.[taskiq-rabbit-dishka,taskiq-redis,taskiq-nats,taskiq-kafka,taskiq-zmq,taskiq-sqs,taskiq-aio-sqs,taskiq-postgresql,taskiq-ydb]'
+          python -m pip install --group dev '.[taskiq-rabbit-dishka,taskiq-redis,taskiq-nats,taskiq-kafka,taskiq-zmq,taskiq-sqs,taskiq-aio-sqs,taskiq-postgresql,taskiq-ydb,taskiq-service-bus]'
       - name: Check style and types
         run: |
           ruff check .
@@ -423,10 +423,53 @@ jobs:
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/ydb"
 
+  taskiq-service-bus:
+    name: Taskiq brokers on Service Bus
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: distributions
+          path: dist/
+      - name: Verify installed broker and AMQP delivery against AlmostServiceBus
+        working-directory: ${{ runner.temp }}
+        env:
+          PAPILIO_TEST_PROFILE: taskiq-service-bus
+          PAPILIO_TEST_SERVICE_BUS_CONNECTION: Endpoint=sb://localhost:5672;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=emulator;UseDevelopmentEmulator=true
+          PAPILIO_TEST_SERVICE_BUS_ADMIN: http://localhost:5300
+        shell: bash
+        run: |
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          python -m pip install --upgrade 'pip>=25.1'
+          python -m pip install --group "$GITHUB_WORKSPACE/pyproject.toml:test" "${wheels[0]}[taskiq-service-bus]"
+          python -m pip check
+          dotnet tool install --tool-path "$PWD/service-bus-tool" AlmostServiceBus.Tool --version 0.8.2
+          "$PWD/service-bus-tool/almost-servicebus" --DashboardPort 0 > service-bus.log 2>&1 &
+          emulator=$!
+          trap 'kill "$emulator" 2>/dev/null || true' EXIT
+          if ! curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --connect-timeout 2 --max-time 3 \
+            "$PAPILIO_TEST_SERVICE_BUS_ADMIN/\$Resources/Queues?api-version=2021-05" >/dev/null; then
+            cat service-bus.log
+            exit 1
+          fi
+          python -I -m pytest -q --import-mode=importlib \
+            "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/service_bus"
+
   publish-package:
     name: Publish to PyPI
     if: github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && inputs.publish
-    needs: [quality, installed-package, taskiq-brokers, taskiq-redis, taskiq-nats, taskiq-kafka, taskiq-sqs, taskiq-postgresql, taskiq-ydb]
+    needs: [quality, installed-package, taskiq-brokers, taskiq-redis, taskiq-nats, taskiq-kafka, taskiq-sqs, taskiq-postgresql, taskiq-ydb, taskiq-service-bus]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:

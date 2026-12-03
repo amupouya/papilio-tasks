@@ -41,8 +41,9 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های 
 | Amazon SQS با aiobotocore | `python -m pip install '.[taskiq-aio-sqs]'` |
 | PostgreSQL | `python -m pip install '.[taskiq-postgresql]'` |
 | YDB | `python -m pip install '.[taskiq-ydb]'` |
+| Azure Service Bus | `python -m pip install '.[taskiq-service-bus]'` |
 
-راهنمای بروکرهای [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md)، [Kafka](docs/taskiq/kafka.md)، [ZeroMQ](docs/taskiq/zmq.md)، [Amazon SQS](docs/taskiq/sqs.md)، [PostgreSQL](docs/taskiq/postgresql.md) و [YDB](docs/taskiq/ydb.md) را ببینید. برای تزریق وابستگی، [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md) را ببینید.
+راهنمای بروکرهای [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md)، [Kafka](docs/taskiq/kafka.md)، [ZeroMQ](docs/taskiq/zmq.md)، [Amazon SQS](docs/taskiq/sqs.md)، [PostgreSQL](docs/taskiq/postgresql.md)، [YDB](docs/taskiq/ydb.md) و [Azure Service Bus](docs/taskiq/service-bus.md) را ببینید. برای تزریق وابستگی، [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md) را ببینید.
 
 ## Powered by
 
