@@ -43,7 +43,9 @@ Install the extra for the broker you use.
 | YDB | `python -m pip install '.[taskiq-ydb]'` |
 | Azure Service Bus | `python -m pip install '.[taskiq-service-bus]'` |
 
-See the broker guides for [Redis](docs/taskiq/redis.md), [NATS](docs/taskiq/nats.md), [Kafka](docs/taskiq/kafka.md), [ZeroMQ](docs/taskiq/zmq.md), [Amazon SQS](docs/taskiq/sqs.md), [PostgreSQL](docs/taskiq/postgresql.md), [YDB](docs/taskiq/ydb.md) and [Azure Service Bus](docs/taskiq/service-bus.md). See the [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md) for dependency injection.
+See the broker guides for [Redis](docs/taskiq/redis.md), [NATS](docs/taskiq/nats.md), [Kafka](docs/taskiq/kafka.md), [ZeroMQ](docs/taskiq/zmq.md), [Amazon SQS](docs/taskiq/sqs.md), [PostgreSQL](docs/taskiq/postgresql.md), [YDB](docs/taskiq/ydb.md) and [Azure Service Bus](docs/taskiq/service-bus.md).
+
+Add the `taskiq-dishka` extra alongside a broker to inject dependencies during task execution. A sending application can share its RabbitMQ producer with the `taskiq-rabbit-dishka` extra. [Dishka in workers](docs/taskiq/dishka.md) · [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md)
 
 ## Powered by
 

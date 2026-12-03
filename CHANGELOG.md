@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added opt-in Dishka execution dependencies for Taskiq workers and typed publishing signatures for injected tasks.
 - Added Azure Service Bus queue and topic routing, reusable senders and subscription workers.
 - Added modular YDB topic routing, reusable topic writers and topic-filtered workers.
 - Added PostgreSQL task routing by channel, scoped asyncpg pools and channel-specific worker registration.

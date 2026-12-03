@@ -85,6 +85,8 @@ jobs:
           - python-version: '3.11'
             profile: taskiq
           - python-version: '3.11'
+            profile: taskiq-dishka
+          - python-version: '3.11'
             profile: taskiq-zmq
           - python-version: '3.11'
             profile: taskiq-rabbit
@@ -128,6 +130,10 @@ jobs:
         if: matrix.profile == 'taskiq-zmq'
         working-directory: ${{ runner.temp }}
         run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/zmq"
+      - name: Verify Dishka worker scopes with InMemory
+        if: matrix.profile == 'taskiq-dishka'
+        working-directory: ${{ runner.temp }}
+        run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/dependencies/dishka"
 
   taskiq-brokers:
     name: Taskiq brokers on RabbitMQ

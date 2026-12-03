@@ -25,6 +25,7 @@ FASTSTREAM_BACKENDS = ("confluent", "kafka", "mqtt", "nats", "rabbit", "redis")
 FRAMEWORKS = {
     "base": set[str](),
     "taskiq": {"taskiq"},
+    "taskiq-dishka": {"taskiq", "dishka"},
     "taskiq-zmq": {"taskiq"},
     "taskiq-rabbit": {"taskiq"},
     "taskiq-rabbit-dishka": {"taskiq", "dishka"},
@@ -79,6 +80,7 @@ assert not unexpected, sorted(unexpected)
             "taskiq",
             (
                 "taskiq",
+                "taskiq-dishka",
                 "taskiq-rabbit",
                 "taskiq-rabbit-dishka",
                 "taskiq-redis",
@@ -139,6 +141,19 @@ other_driver = "taskiq_aio_sqs" if argv[1] == "capo" else "taskiq_sqs"
 assert other_driver not in modules
 """
     run([executable, "-I", "-c", script, driver], check=True)
+
+
+def test_dishka_worker_import_is_opt_in() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    namespace = "papilio_tasks.taskiq.dependencies.dishka"
+    if profile in {"taskiq-dishka", "taskiq-rabbit-dishka"}:
+        integration = import_module(namespace)
+        assert hasattr(integration, "setup_dishka")
+    else:
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[taskiq-dishka\]"
+        ):
+            import_module(namespace)
 
 
 def test_rabbit_producer_provider_is_opt_in() -> None:

@@ -43,7 +43,9 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های 
 | YDB | `python -m pip install '.[taskiq-ydb]'` |
 | Azure Service Bus | `python -m pip install '.[taskiq-service-bus]'` |
 
-راهنمای بروکرهای [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md)، [Kafka](docs/taskiq/kafka.md)، [ZeroMQ](docs/taskiq/zmq.md)، [Amazon SQS](docs/taskiq/sqs.md)، [PostgreSQL](docs/taskiq/postgresql.md)، [YDB](docs/taskiq/ydb.md) و [Azure Service Bus](docs/taskiq/service-bus.md) را ببینید. برای تزریق وابستگی، [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md) را ببینید.
+راهنمای بروکرهای [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md)، [Kafka](docs/taskiq/kafka.md)، [ZeroMQ](docs/taskiq/zmq.md)، [Amazon SQS](docs/taskiq/sqs.md)، [PostgreSQL](docs/taskiq/postgresql.md)، [YDB](docs/taskiq/ydb.md) و [Azure Service Bus](docs/taskiq/service-bus.md) را ببینید.
+
+برای تزریق وابستگی هنگام اجرای تسک، extraٔ `taskiq-dishka` را کنار بروکر نصب کنید. برنامهٔ فرستنده می‌تواند با `taskiq-rabbit-dishka` یک producer مشترک برای RabbitMQ داشته باشد. [راهنمای Dishka در worker](docs/taskiq/dishka.md) · [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md)
 
 ## Powered by
 

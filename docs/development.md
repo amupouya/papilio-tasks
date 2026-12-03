@@ -33,6 +33,8 @@ The YDB job installs the wheel with `taskiq-ydb` and starts the official local Y
 
 The Service Bus job installs `taskiq-service-bus` and runs the wheel against AlmostServiceBus. Start a disposable emulator with its AMQP and HTTP admin endpoints. Set `PAPILIO_TEST_SERVICE_BUS_CONNECTION` to its data-plane connection string and `PAPILIO_TEST_SERVICE_BUS_ADMIN` to its HTTP admin URL. Run `python -m pytest -q tests/integration/taskiq/brokers/service_bus` to check queue redelivery, subscription fan-out, scheduled enqueue and settlement. [AlmostServiceBus configuration](https://github.com/gkinsman/AlmostServiceBus#configuration)
 
+The `taskiq-dishka` installation profile verifies execution scopes with a real Dishka container and InMemory. Run `python -m pytest -q tests/integration/taskiq/dependencies/dishka` for context, concurrency and cancellation checks. The RabbitMQ service job also verifies typed publication and worker injection across the broker.
+
 ## Versioning
 
 `pyproject.toml` is the package version source. Use Python version syntax and update the badges in both READMEs and the entry in `CHANGELOG.md` in the same change. A development preview uses `MAJOR.MINOR.PATCH.devN`, a release candidate uses `MAJOR.MINOR.PATCHrcN`, and a stable release uses `MAJOR.MINOR.PATCH`. [Python version specifications](https://packaging.python.org/en/latest/specifications/version-specifiers/)

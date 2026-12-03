@@ -5,6 +5,7 @@ from typing import ParamSpec, TypeVar, cast, overload
 from taskiq.decor import AsyncTaskiqDecoratedTask
 from taskiq.task import AsyncTaskiqTask
 
+from ..._publisher import validate_wire_arguments
 from ._broker import BrokerFactory, build_broker
 from ._topology import Route
 
@@ -51,6 +52,7 @@ class RabbitProducer:
         if registered is None or registered.original_func is not task:
             raise ValueError(f"Task {task!r} is not registered with this producer.")
 
+        validate_wire_arguments(task, args, kwargs)
         # Native registrations are indexed by the identity of this same function.
         typed = cast(AsyncTaskiqDecoratedTask[_Parameters, object], registered)
         delivery = await typed.kiq(*args, **kwargs)
