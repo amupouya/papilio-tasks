@@ -4,6 +4,7 @@ import importlib
 import inspect
 import pkgutil
 from collections.abc import Iterator, Sequence
+from importlib.machinery import PathFinder
 from types import ModuleType
 
 
@@ -15,29 +16,34 @@ class Bootstrapper:
         """Find name.py or name/ below the roots; propagate import errors."""
         visited: set[str] = set()
 
-        def walk(path: str, selected: bool = False) -> Iterator[ModuleType]:
+        def walk(
+            path: str, locations: Sequence[str], selected: bool = False
+        ) -> Iterator[ModuleType]:
             if path in visited:
                 return
             visited.add(path)
-            module = importlib.import_module(path)
-            selected = selected or path.rsplit(".", 1)[-1] == name
+            selected = selected or path == name or path.endswith("." + name)
             if selected:
-                yield module
-            if not hasattr(module, "__path__"):
-                return
+                yield importlib.import_module(path)
             for info in sorted(
-                pkgutil.iter_modules(module.__path__, prefix=path + ".")
+                pkgutil.iter_modules(locations, prefix=path + ".")
             ):
-                if (
-                    selected
-                    or info.ispkg
-                    or info.name.rsplit(".", 1)[-1] == name
-                ):
-                    yield from walk(info.name, selected)
+                if info.ispkg:
+                    spec = PathFinder.find_spec(info.name, locations)
+                    if spec and spec.submodule_search_locations is not None:
+                        yield from walk(
+                            info.name,
+                            spec.submodule_search_locations,
+                            selected,
+                        )
+                elif selected or info.name.endswith("." + name):
+                    yield from walk(info.name, (), selected)
 
         found = {}
         for root in sorted(set(self.roots)):
-            for module in walk(root):
+            package = importlib.import_module(root)
+            locations = getattr(package, "__path__", ())
+            for module in walk(root, locations):
                 found[module.__name__] = module
         return [found[key] for key in sorted(found)]
 

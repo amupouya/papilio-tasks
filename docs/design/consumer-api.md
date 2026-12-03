@@ -1,6 +1,6 @@
 # Sending and executing work
 
-**Implementation status.** The checkout implements the Taskiq producer contract (`job`, `Jobs.enqueue` and `Jobs.wait_result`). The worker router spelling and Events examples below are proposals for the next major version. The released 1.x API is documented in the README. The two examples use an application-owned `PriceService` for business behavior. Each numbered call site belongs to the role described in its heading.
+**Implementation status.** The checkout implements the Taskiq producer contract (`job`, `Jobs.enqueue` and `Jobs.wait_result`). The Taskiq worker router, injection and discovery described below are implemented. The Events examples remain proposals for the next major version. The released 1.x API is documented in the README. The two examples use an application-owned `PriceService` for business behavior. Each numbered call site belongs to the role described in its heading.
 
 ## 1. Submit a job and read its result
 
@@ -35,8 +35,7 @@ Only the worker distribution needs the handler and the application service. The 
 
 ```python
 # prices/tasks/scheduler.py
-from papilio_tasks import Inject
-from papilio_tasks.taskiq import Router
+from papilio_tasks.taskiq import Inject, Router
 
 from prices.infra.scheduler import refresh_prices
 from prices.services.prices import PriceService
@@ -49,6 +48,8 @@ async def refresh(catalog_id: int, *, prices: Inject[PriceService]) -> int:
     count = await prices.refresh(catalog_id)
     return count
 ```
+
+At the worker entrypoint, supply the broker, the package roots containing capabilities, and the providers for their services. For example, with `from papilio_tasks.taskiq import create_worker`, call `create_worker(broker, modules=["prices"], providers=[price_provider])` and give the returned broker to the native Taskiq worker. Assembly opens no connections. Startup and shutdown belong to the runner. Discovery selects `tasks/scheduler.py` or a `tasks/scheduler/` package under those roots. Alternatively pass `routers=[router]`. Including the same router both ways registers its handlers once. Conflicting job names fail during assembly.
 
 A worker error must reach the result reader as a failure. A wait timeout ends that wait and leaves the submitted job alone. The result backend determines retention and progress support. Listing runs requires a storage capability that can list them. An optional HTTP integration can expose these reads with the application's chosen access policy.
 

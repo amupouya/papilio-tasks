@@ -130,11 +130,17 @@ class Task[**P, R]:
         return await function(*args, **kwargs)
 
     def include(self, broker: BrokerContract) -> AsyncTaskiqDecoratedTask:
+        bindings.check(self)
+        task = self.register(broker)
+        bindings.add(self, task)
+        return task
+
+    def register(self, broker: BrokerContract) -> AsyncTaskiqDecoratedTask:
+        """Register execution on one broker, independent of send bindings."""
         if self.call is None:
             raise TypeError(
                 "Include the router that declares this Task handler"
             )
-        bindings.check(self)
         labels = retry_labels(broker.native, self.retry, deepcopy(self.labels))
 
         @wraps(self.function)
@@ -167,5 +173,4 @@ class Task[**P, R]:
         # Exclude the DI container from Taskiq's payload conversion.
         injected.__annotations__.pop("dishka_container", None)
         task = broker.register(injected, name=self.name, labels=labels)
-        bindings.add(self, task)
         return task
