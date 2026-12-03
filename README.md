@@ -47,6 +47,8 @@ See the broker guides for [Redis](docs/taskiq/redis.md), [NATS](docs/taskiq/nats
 
 Add the `taskiq-dishka` extra alongside a broker to inject dependencies during task execution. A sending application can share its RabbitMQ producer with the `taskiq-rabbit-dishka` extra. [Dishka in workers](docs/taskiq/dishka.md) · [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md)
 
+Compose cron, interval and one-time schedules from feature modules. Add `taskiq-redis` to store schedules created at runtime in standalone Redis. [Scheduler guide](docs/taskiq/schedulers.md)
+
 ## Powered by
 
 [![Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF?style=flat-square)](https://taskiq-python.github.io/)

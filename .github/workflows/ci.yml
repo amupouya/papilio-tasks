@@ -122,10 +122,13 @@ jobs:
           python -m pip install --group "$GITHUB_WORKSPACE/pyproject.toml:test" "$target"
           python -m pip check
           python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py"
-      - name: Run InMemory tasks with only the Taskiq extra
+      - name: Run InMemory tasks and schedules with only the Taskiq extra
         if: matrix.profile == 'taskiq'
         working-directory: ${{ runner.temp }}
-        run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/test_memory.py"
+        run: |
+          python -I -m pytest -q --import-mode=importlib \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/test_memory.py" \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/schedulers/composition"
       - name: Run ZeroMQ tasks over TCP
         if: matrix.profile == 'taskiq-zmq'
         working-directory: ${{ runner.temp }}
@@ -216,7 +219,8 @@ jobs:
           python -m pip check
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
-            "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/redis"
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/redis" \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/schedulers/sources/redis"
 
   taskiq-nats:
     name: Taskiq brokers on NATS

@@ -1,0 +1,120 @@
+# Taskiq schedulers
+
+Put each feature's schedules beside its tasks. Compose them on a sending broker with `Scheduler.include_router()`. Taskiq dispatches due messages to the broker and a worker executes the registered tasks. Dishka dependencies are resolved by the worker when the task runs.
+
+## Compose schedules
+
+Install the `taskiq` extra for native and modular schedules. The example uses `taskiq-redis` and a running Redis instance for delivery.
+
+```bash
+python -m pip install '.[taskiq-redis]'
+```
+
+```python
+# billing.py
+from papilio_tasks.taskiq.brokers.redis import RedisRouter
+from papilio_tasks.taskiq.schedulers.composition import Cron, ScheduleRouter
+
+tasks = RedisRouter(queue="billing")
+schedules = ScheduleRouter()
+
+
+@tasks.task
+async def invoice(customer: str) -> None:
+    print(f"Invoice for {customer}")
+
+
+schedules.add(
+    invoice,
+    Cron("30 9 * * 1-5", offset="Asia/Tehran", schedule_id="billing:weekday"),
+    customer="Ava",
+)
+```
+
+```python
+# runtime.py
+from functools import partial
+
+from papilio_tasks.taskiq.brokers.redis import ListQueueBroker, RedisApp
+from papilio_tasks.taskiq.schedulers.composition import Scheduler
+
+import billing
+
+redis_url = "redis://127.0.0.1:6379/0"
+app = RedisApp(queue="billing", broker_factory=partial(ListQueueBroker, redis_url))
+app.include_router(billing.tasks)
+
+worker = app.worker()
+scheduler = Scheduler(app.worker())
+scheduler.include_router(billing.schedules)
+```
+
+Run the worker and scheduler in separate processes.
+
+```bash
+taskiq worker runtime:worker
+taskiq scheduler runtime:scheduler
+```
+
+Construct a separate broker for the scheduler process. Its registrations and routing labels determine which tasks it can dispatch. For a broker scoped to a queue, exchange or channel, select the scope that includes the scheduled tasks. Set `labels=True` to also read native Taskiq `schedule` labels on that broker.
+
+Include each router once before startup. A missing or ambiguous task registration, a repeated router, or a duplicate router schedule ID raises `ValueError` without partially including the router.
+
+## Choose a trigger
+
+| Trigger | Behavior |
+| --- | --- |
+| `Cron("30 9 * * 1-5", offset="Asia/Tehran")` | Taskiq evaluates a five-field cron expression. It accepts a zone available to Python's `zoneinfo` or a fixed `timedelta` offset. The default is UTC. |
+| `Interval(300)` | Taskiq dispatches on the first tick and then repeats every five minutes. Pass positive whole seconds or a whole-second `timedelta`. |
+| `At(when)` | Taskiq dispatches when the given datetime is due. A naive datetime denotes UTC. A declaration is loaded again on scheduler restart. Use a persistent source for one-time jobs that should be removed after dispatch. |
+
+Router declarations get a stable ID from the registered task name and the order of its implicit schedules. Assign `schedule_id=` when the ID must survive a reorder. Native labels accept explicit IDs too. Keep IDs unique across all sources used by a scheduler. Taskiq's native `--skip-first-run` option skips the current cron minute. Coordinate scheduler replicas at deployment level if each schedule should have a single dispatcher.
+
+## Persist a schedule from an application
+
+Use `ListRedisScheduleSource` for new standalone Redis deployments. `RedisScheduleSource` is available for existing key-based records and is deprecated upstream. Construct instances with the same Redis URL and prefix in the scheduler and the application writing schedules.
+
+Update the scheduler in `runtime.py` to poll the Redis source.
+
+```python
+from papilio_tasks.taskiq.schedulers.sources.redis import ListRedisScheduleSource
+
+schedule_prefix = "billing-schedules"
+scheduler = Scheduler(
+    app.worker(),
+    sources=[ListRedisScheduleSource(redis_url, prefix=schedule_prefix)],
+)
+scheduler.include_router(billing.schedules)
+```
+
+The Taskiq CLI starts and closes its sources. In the application that writes schedules, start a separate source at startup and close it during shutdown. The schedule can be written before the scheduler process starts.
+
+```python
+from datetime import UTC, datetime, timedelta
+
+from papilio_tasks.taskiq.schedulers.composition import At
+from papilio_tasks.taskiq.schedulers.sources.redis import ListRedisScheduleSource
+
+from runtime import billing, redis_url, schedule_prefix, scheduler
+
+
+async def schedule_invoice() -> str:
+    store = ListRedisScheduleSource(redis_url, prefix=schedule_prefix)
+    await store.startup()
+    try:
+        scheduled = await scheduler.schedule(
+            store,
+            billing.invoice,
+            At(datetime.now(UTC) + timedelta(minutes=5)),
+            customer="Ava",
+        )
+        return scheduled.schedule_id
+    finally:
+        await store.shutdown()
+```
+
+Reuse the source across requests in a long-lived application. Call `await scheduled.unschedule()` or `await store.delete_schedule(schedule_id)` to delete a pending record. Give each new list-backed schedule a distinct ID. Delete an existing record before replacing its ID because the list source indexes each record by its trigger.
+
+The list source reads one-time schedules for the current minute and can recover overdue records with its default `skip_past_schedules=False`. Use a source refresh interval shorter than one minute when polling for dynamic additions with `taskiq scheduler runtime:scheduler --update-interval 10`. Redis removes the one-time schedule record after the broker accepts the message. Task execution and retries are handled by the worker.
+
+[Taskiq scheduling](https://taskiq-python.github.io/guide/scheduling-tasks.html) · [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis)
