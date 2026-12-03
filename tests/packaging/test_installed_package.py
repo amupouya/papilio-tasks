@@ -34,6 +34,7 @@ FRAMEWORKS = {
     "taskiq-sqs": {"taskiq"},
     "taskiq-aio-sqs": {"taskiq"},
     "taskiq-postgresql": {"taskiq"},
+    "taskiq-ydb": {"taskiq"},
     "faststream": {"faststream"},
     "all": {"faststream", "taskiq"},
 }
@@ -86,6 +87,7 @@ assert not unexpected, sorted(unexpected)
                 "taskiq-sqs",
                 "taskiq-aio-sqs",
                 "taskiq-postgresql",
+                "taskiq-ydb",
                 "all",
             ),
         ),
@@ -97,6 +99,7 @@ assert not unexpected, sorted(unexpected)
         ("sqs.capo", "taskiq-sqs", ("taskiq-sqs", "all")),
         ("sqs.aio", "taskiq-aio-sqs", ("taskiq-aio-sqs", "all")),
         ("postgresql", "taskiq-postgresql", ("taskiq-postgresql", "all")),
+        ("ydb", "taskiq-ydb", ("taskiq-ydb", "all")),
     ),
 )
 def test_broker_import_requires_its_own_extra(

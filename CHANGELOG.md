@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added modular YDB topic routing, reusable topic writers and topic-filtered workers.
 - Added PostgreSQL task routing by channel, scoped asyncpg pools and channel-specific worker registration.
 - Added independent Capo and aiobotocore SQS adapters with modular Standard and FIFO routing, queue-filtered workers and scoped producers.
 - Added modular ZeroMQ task registration, worker subscription readiness and scoped socket cleanup.

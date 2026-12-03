@@ -40,8 +40,9 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های 
 | Amazon SQS با Capo | `python -m pip install '.[taskiq-sqs]'` |
 | Amazon SQS با aiobotocore | `python -m pip install '.[taskiq-aio-sqs]'` |
 | PostgreSQL | `python -m pip install '.[taskiq-postgresql]'` |
+| YDB | `python -m pip install '.[taskiq-ydb]'` |
 
-راهنمای بروکرهای [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md)، [Kafka](docs/taskiq/kafka.md)، [ZeroMQ](docs/taskiq/zmq.md)، [Amazon SQS](docs/taskiq/sqs.md) و [PostgreSQL](docs/taskiq/postgresql.md) را ببینید. برای تزریق وابستگی، [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md) را ببینید.
+راهنمای بروکرهای [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md)، [Kafka](docs/taskiq/kafka.md)، [ZeroMQ](docs/taskiq/zmq.md)، [Amazon SQS](docs/taskiq/sqs.md)، [PostgreSQL](docs/taskiq/postgresql.md) و [YDB](docs/taskiq/ydb.md) را ببینید. برای تزریق وابستگی، [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md) را ببینید.
 
 ## Powered by
 

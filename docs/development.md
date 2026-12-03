@@ -29,6 +29,8 @@ The SQS job installs one adapter per matrix entry and runs the wheel against Ela
 
 The PostgreSQL job installs the wheel with `taskiq-postgresql` and uses PostgreSQL 17. Set `PAPILIO_TEST_POSTGRESQL_DSN` to a disposable database and run `python -m pytest -q tests/integration/taskiq/brokers/postgresql` to check delayed rows, worker claims and connection cleanup.
 
+The YDB job installs the wheel with `taskiq-ydb` and starts the official local YDB image. Set `PAPILIO_TEST_YDB_ENDPOINT` and, for databases other than `/local`, `PAPILIO_TEST_YDB_DATABASE`. Run `python -m pytest -q tests/integration/taskiq/brokers/ydb` to check routed delivery and consumer resumption.
+
 ## Versioning
 
 `pyproject.toml` is the package version source. Use Python version syntax and update the badges in both READMEs and the entry in `CHANGELOG.md` in the same change. A development preview uses `MAJOR.MINOR.PATCH.devN`, a release candidate uses `MAJOR.MINOR.PATCHrcN`, and a stable release uses `MAJOR.MINOR.PATCH`. [Python version specifications](https://packaging.python.org/en/latest/specifications/version-specifiers/)
