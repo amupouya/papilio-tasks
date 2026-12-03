@@ -47,7 +47,7 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های 
 
 برای تزریق وابستگی هنگام اجرای تسک، extraٔ `taskiq-dishka` را کنار بروکر نصب کنید. برنامهٔ فرستنده می‌تواند با `taskiq-rabbit-dishka` یک producer مشترک برای RabbitMQ داشته باشد. [راهنمای Dishka در worker](docs/taskiq/dishka.md) · [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md)
 
-زمان‌بندی‌های cron، دوره‌ای و یک‌باره را در ماژول‌های خود تعریف و در برنامه جمع کنید. با `taskiq-redis` می‌توانید زمان‌بندی‌هایی را که هنگام اجرا ساخته می‌شوند در Redis مستقل ذخیره کنید. [راهنمای زمان‌بندی](docs/taskiq/schedulers.md)
+زمان‌بندی‌های cron، دوره‌ای و یک‌باره را در ماژول‌های خود تعریف و در برنامه جمع کنید. با `taskiq-redis` می‌توانید زمان‌بندی‌هایی را که هنگام اجرا ساخته می‌شوند در Redis مستقل، Cluster یا Sentinel ذخیره کنید. [راهنمای زمان‌بندی](docs/taskiq/schedulers.md)
 
 ## Powered by
 

@@ -117,4 +117,27 @@ Reuse the source across requests in a long-lived application. Call `await schedu
 
 The list source reads one-time schedules for the current minute and can recover overdue records with its default `skip_past_schedules=False`. Use a source refresh interval shorter than one minute when polling for dynamic additions with `taskiq scheduler runtime:scheduler --update-interval 10`. Redis removes the one-time schedule record after the broker accepts the message. Task execution and retries are handled by the worker.
 
+## Choose Redis Cluster or Sentinel
+
+The `taskiq-redis` extra also provides key-backed schedule sources for Cluster and Sentinel. Use the same connection settings, prefix and serializer in the scheduler and the writing application. Both sources use the native key format `{prefix}:{schedule_id}`. Use a separate prefix for the standalone list source, which stores its records in a different format.
+
+```python
+from papilio_tasks.taskiq.schedulers.sources.redis import (
+    RedisClusterScheduleSource,
+    RedisSentinelScheduleSource,
+)
+
+cluster_store = RedisClusterScheduleSource(
+    "redis://redis-cluster:6379", prefix="billing-schedules"
+)
+
+sentinel_store = RedisSentinelScheduleSource(
+    [("redis-sentinel", 26379)],
+    master_name="billing",
+    prefix="billing-schedules",
+)
+```
+
+Pass the source for your deployment in `Scheduler(broker, sources=[store])`. Cluster scans the configured prefix on its primary nodes and reads records in batches across slots. Sentinel resolves the named primary for each operation and follows promotions. Both sources replace a record when a write uses an existing schedule ID.
+
 [Taskiq scheduling](https://taskiq-python.github.io/guide/scheduling-tasks.html) · [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis)

@@ -1,6 +1,11 @@
+from collections.abc import AsyncIterator
+from typing import cast
+
 try:
+    from taskiq import ScheduledTask
     from taskiq_redis import ListRedisScheduleSource as _ListSource
-    from taskiq_redis import RedisScheduleSource
+    from taskiq_redis import RedisClusterScheduleSource as _ClusterSource
+    from taskiq_redis import RedisScheduleSource, RedisSentinelScheduleSource
 except ModuleNotFoundError as error:
     if error.name not in {"redis", "taskiq", "taskiq_redis"}:
         raise
@@ -22,4 +27,41 @@ class ListRedisScheduleSource(_ListSource):
             await self._connection_pool.disconnect()
 
 
-__all__ = ["ListRedisScheduleSource", "RedisScheduleSource"]
+class RedisClusterScheduleSource(_ClusterSource):
+    """Read native Taskiq schedule records in bounded batches across slots."""
+
+    async def get_schedules(self) -> list[ScheduledTask]:
+        schedules: list[ScheduledTask] = []
+        batch_size = 50
+        keys = cast(
+            "AsyncIterator[bytes | str]",
+            self.redis.scan_iter(  # pyright: ignore[reportUnknownMemberType]
+                match=f"{self.prefix}:*", count=batch_size
+            ),
+        )
+        batch: list[bytes | str] = []
+        async for key in keys:
+            batch.append(key)
+            if len(batch) == batch_size:
+                schedules.extend(await self._read_batch(batch))
+                batch.clear()
+        if batch:
+            schedules.extend(await self._read_batch(batch))
+        return schedules
+
+    async def _read_batch(self, keys: list[bytes | str]) -> list[ScheduledTask]:
+        records: list[bytes | None] = await self.redis.mget_nonatomic(keys)
+        # A writer can delete a schedule between SCAN and MGET.
+        return [
+            ScheduledTask.model_validate(self.serializer.loadb(record))
+            for record in records
+            if record is not None
+        ]
+
+
+__all__ = [
+    "ListRedisScheduleSource",
+    "RedisClusterScheduleSource",
+    "RedisScheduleSource",
+    "RedisSentinelScheduleSource",
+]

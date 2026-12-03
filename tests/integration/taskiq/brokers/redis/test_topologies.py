@@ -17,7 +17,7 @@ from papilio_tasks.taskiq.brokers.redis import (
     RedisStreamSentinelBroker,
 )
 
-from ._topologies import HOST, Cluster, Sentinel, command
+from ..._redis_topologies import HOST, Cluster, Sentinel, command
 
 
 async def _consume(broker: AsyncBroker, count: int) -> None:
