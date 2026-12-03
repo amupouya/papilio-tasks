@@ -39,8 +39,9 @@ Install the extra for the broker you use.
 | ZeroMQ | `python -m pip install '.[taskiq-zmq]'` |
 | Amazon SQS (Capo) | `python -m pip install '.[taskiq-sqs]'` |
 | Amazon SQS (aiobotocore) | `python -m pip install '.[taskiq-aio-sqs]'` |
+| PostgreSQL | `python -m pip install '.[taskiq-postgresql]'` |
 
-See the broker guides for [Redis](docs/taskiq/redis.md), [NATS](docs/taskiq/nats.md), [Kafka](docs/taskiq/kafka.md), [ZeroMQ](docs/taskiq/zmq.md) and [Amazon SQS](docs/taskiq/sqs.md). See the [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md) for dependency injection.
+See the broker guides for [Redis](docs/taskiq/redis.md), [NATS](docs/taskiq/nats.md), [Kafka](docs/taskiq/kafka.md), [ZeroMQ](docs/taskiq/zmq.md), [Amazon SQS](docs/taskiq/sqs.md) and [PostgreSQL](docs/taskiq/postgresql.md). See the [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md) for dependency injection.
 
 ## Powered by
 

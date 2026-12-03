@@ -52,6 +52,7 @@ build = ["build>=1.2,<2", "twine>=6,<7"]
 dev = [
     { include-group = "test" },
     { include-group = "build" },
+    "asyncpg-stubs>=0.32,<0.33",
     "pyright>=1.1.409,<2",
     "ruff>=0.15.13,<1",
 ]

@@ -33,6 +33,7 @@ FRAMEWORKS = {
     "taskiq-kafka": {"taskiq"},
     "taskiq-sqs": {"taskiq"},
     "taskiq-aio-sqs": {"taskiq"},
+    "taskiq-postgresql": {"taskiq"},
     "faststream": {"faststream"},
     "all": {"faststream", "taskiq"},
 }
@@ -84,6 +85,7 @@ assert not unexpected, sorted(unexpected)
                 "taskiq-zmq",
                 "taskiq-sqs",
                 "taskiq-aio-sqs",
+                "taskiq-postgresql",
                 "all",
             ),
         ),
@@ -94,6 +96,7 @@ assert not unexpected, sorted(unexpected)
         ("zmq", "taskiq-zmq", ("taskiq-zmq", "all")),
         ("sqs.capo", "taskiq-sqs", ("taskiq-sqs", "all")),
         ("sqs.aio", "taskiq-aio-sqs", ("taskiq-aio-sqs", "all")),
+        ("postgresql", "taskiq-postgresql", ("taskiq-postgresql", "all")),
     ),
 )
 def test_broker_import_requires_its_own_extra(

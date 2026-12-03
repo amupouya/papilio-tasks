@@ -11,4 +11,5 @@ Start with the Taskiq broker guide to run a task locally or deliver it through R
 | [Kafka broker](taskiq/kafka.md) | Route modular tasks to Kafka topics and select worker subscriptions |
 | [ZeroMQ broker](taskiq/zmq.md) | Run modular tasks through one TCP publisher and subscriber |
 | [Amazon SQS brokers](taskiq/sqs.md) | Select an adapter and route modular tasks to Standard and FIFO queues |
+| [PostgreSQL broker](taskiq/postgresql.md) | Route modular tasks to PostgreSQL channels and configure their pools |
 | [Development and releases](development.md) | Verification, versions and package release |

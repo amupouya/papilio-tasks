@@ -1,3 +1,4 @@
+from abc import ABC, abstractmethod
 from collections.abc import Callable, Coroutine, Mapping
 from dataclasses import dataclass
 from types import FunctionType
@@ -25,33 +26,11 @@ def publication(
     return Publication(name, labels, return_type)
 
 
-class TaskProducer:
-    _kicker_type: type[AsyncKicker[..., object]] = AsyncKicker
-
-    def __init__(
-        self,
-        broker: AsyncBroker,
-        publications: Mapping[Callable[..., object], Publication],
-    ) -> None:
-        self._broker = broker
-        self._publications = publications
-
+class TaskPublisher(ABC):
+    @abstractmethod
     def kicker(
         self, handler: Callable[_Parameters, _Result], /
-    ) -> AsyncKicker[_Parameters, _Result]:
-        """Build a native kicker with the resolved destination and independent labels."""
-        target = (
-            self._publications.get(handler)
-            if isinstance(handler, FunctionType)
-            else None
-        )
-        if target is None:
-            raise ValueError(f"Task {handler!r} is not registered with this producer.")
-        labels = dict(target.labels)
-        kicker = self._kicker_type(
-            target.name, self._broker, labels, target.return_type
-        )
-        return cast("AsyncKicker[_Parameters, _Result]", kicker)
+    ) -> AsyncKicker[_Parameters, _Result]: ...
 
     @overload
     async def send(
@@ -81,3 +60,32 @@ class TaskProducer:
         """Publish a registered task using the producer's existing broker."""
         kicker = self.kicker(handler)
         return await kicker.kiq(*args, **kwargs)
+
+
+class TaskProducer(TaskPublisher):
+    _kicker_type: type[AsyncKicker[..., object]] = AsyncKicker
+
+    def __init__(
+        self,
+        broker: AsyncBroker,
+        publications: Mapping[Callable[..., object], Publication],
+    ) -> None:
+        self._broker = broker
+        self._publications = publications
+
+    def kicker(
+        self, handler: Callable[_Parameters, _Result], /
+    ) -> AsyncKicker[_Parameters, _Result]:
+        """Build a native kicker with the resolved destination and independent labels."""
+        target = (
+            self._publications.get(handler)
+            if isinstance(handler, FunctionType)
+            else None
+        )
+        if target is None:
+            raise ValueError(f"Task {handler!r} is not registered with this producer.")
+        labels = dict(target.labels)
+        kicker = self._kicker_type(
+            target.name, self._broker, labels, target.return_type
+        )
+        return cast("AsyncKicker[_Parameters, _Result]", kicker)
