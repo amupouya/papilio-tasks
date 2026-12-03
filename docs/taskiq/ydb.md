@@ -80,6 +80,8 @@ The app gives the selected topics to the broker factory. The factory can choose 
 
 Enter `ydb.producer()` once during the sending process's lifespan. It opens one YDB driver for the selected topics and reuses a bounded writer each time a topic is used. Each send waits for the server to acknowledge the write. A timeout leaves the outcome uncertain, so use idempotent handlers if the sender may retry.
 
+Use the same extra to [store Taskiq schedules in YDB](schedulers.md#persist-schedules-in-ydb).
+
 ## Delivery and compatibility
 
 The default consumer is `taskiq_consumer`, and the broker uses the Taskiq YDB payload and metadata format. Preserve the existing topic and consumer names when continuing an existing subscription. The consumer resumes at its committed offset.

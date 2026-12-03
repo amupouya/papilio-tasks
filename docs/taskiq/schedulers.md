@@ -201,4 +201,31 @@ Run the PostgreSQL worker separately. Use the same schedule table for the schedu
 
 The source opens one asyncpg pool at startup and closes it at shutdown. Its default bounds are zero to five connections. Pass pool options such as `max_size=` to tune it, or pass `pool=` to reuse an open application pool that the caller owns. An existing schedule table is used as-is. On first startup the source creates the table if missing, so that connection needs permission to create tables in the selected schema. Pass `table_name="schema.schedules"` for a schema-qualified table. [Taskiq PostgreSQL schedule adapter](https://github.com/danfimov/taskiq-postgres)
 
+## Persist schedules in YDB
+
+Install `taskiq-ydb`. The [YDB broker guide](ydb.md) configures the driver and worker used in this example.
+
+```bash
+python -m pip install '.[taskiq-ydb]'
+```
+
+```python
+# ydb_scheduler.py
+from ydb_app import config, ydb
+
+from papilio_tasks.taskiq.schedulers.composition import Scheduler
+from papilio_tasks.taskiq.schedulers.sources.ydb import YdbScheduleSource
+
+store = YdbScheduleSource(config, table_name="papilio_schedules")
+scheduler = Scheduler(ydb.worker(), sources=[store])
+```
+
+```bash
+taskiq scheduler ydb_scheduler:scheduler
+```
+
+Run the YDB worker separately. Use the same database and table path in the scheduler and the application writing with `scheduler.schedule()`. The source uses the upstream UUID keys and pickled Taskiq records, so use a table populated by trusted applications. Omit a schedule ID to let Taskiq generate one or use a UUID string. Reusing the ID replaces the record. One-time cleanup only deletes a row when its stored payload matches the payload that was dispatched. [Taskiq YDB adapter](https://github.com/danfimov/taskiq-ydb)
+
+Startup preserves pending records and creates the table if missing by default. Set `declare=False` to validate an existing table at startup. Use `Scheduler(..., labels=True)` or include schedule routers to compose static declarations. Each writer and scheduler source owns one YDB driver and a query session pool. Set `pool_size=` to tune its session limit. [YDB Python SDK](https://ydb.tech/docs/en/dev/example-app/python/)
+
 [Taskiq scheduling](https://taskiq-python.github.io/guide/scheduling-tasks.html) · [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis) · [Taskiq NATS adapter](https://github.com/taskiq-python/taskiq-nats)

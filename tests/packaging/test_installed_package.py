@@ -124,17 +124,25 @@ def test_broker_import_requires_its_own_extra(
         assert f"papilio-tasks[{extra}]" in str(error.value)
 
 
-def test_postgresql_schedule_import_is_independent() -> None:
+@pytest.mark.parametrize(
+    ("backend", "extra", "name"),
+    (
+        ("postgresql", "taskiq-postgres-schedule", "AsyncpgScheduleSource"),
+        ("ydb", "taskiq-ydb", "YdbScheduleSource"),
+    ),
+)
+def test_schedule_source_import_requires_its_own_extra(
+    backend: str, extra: str, name: str
+) -> None:
     profile = environ.get("PAPILIO_TEST_PROFILE", "base")
-    namespace = "papilio_tasks.taskiq.schedulers.sources.postgresql"
-    if profile in {"taskiq-postgres-schedule", "all"}:
+    namespace = f"papilio_tasks.taskiq.schedulers.sources.{backend}"
+    if profile in {extra, "all"}:
         integration = import_module(namespace)
-        assert hasattr(integration, "AsyncpgScheduleSource")
+        assert hasattr(integration, name)
     else:
-        with pytest.raises(
-            ModuleNotFoundError, match=r"papilio-tasks\[taskiq-postgres-schedule\]"
-        ):
+        with pytest.raises(ModuleNotFoundError) as error:
             import_module(namespace)
+        assert f"papilio-tasks[{extra}]" in str(error.value)
 
 
 def test_sqs_driver_isolation_preserves_taskiq_imports() -> None:
