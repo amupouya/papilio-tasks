@@ -51,6 +51,8 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های 
 
 برای اجرای worker از `papilio-tasks broker run` و برای اجرای scheduler از `papilio-tasks scheduler beat` استفاده کنید. [راهنمای CLI](docs/taskiq/cli.md)
 
+محل نگه‌داری نتیجه را مستقل از بروکر انتخاب کنید و نتیجهٔ ذخیره‌شده را با شناسهٔ تسک بخوانید. [راهنمای result backend](docs/taskiq/results.md)
+
 ## Powered by
 
 [![Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF?style=flat-square)](https://taskiq-python.github.io/)

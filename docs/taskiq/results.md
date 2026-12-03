@@ -1,0 +1,88 @@
+# Taskiq result backends
+
+A broker transports tasks. Its worker records the execution outcome through the configured result backend. A producer can retain the returned task ID and a separate application can read the stored result with `open_results()`. [Taskiq result backend contract](https://taskiq-python.github.io/extending-taskiq/result-backend.html)
+
+## Send through RabbitMQ and store results in Redis
+
+Install the extra for each service. Set `PAPILIO_RABBITMQ_URL` and `PAPILIO_REDIS_URL` to the running services.
+
+```bash
+python -m pip install '.[taskiq-rabbit,taskiq-redis]'
+```
+
+```python
+# billing.py
+from os import environ
+
+from papilio_tasks.taskiq.brokers.rabbit import (
+    AioPikaBroker,
+    Exchange,
+    Queue,
+    RabbitApp,
+    RabbitRouter,
+)
+from papilio_tasks.taskiq.results.reader import open_results
+from papilio_tasks.taskiq.results.redis import RedisAsyncResultBackend
+
+
+def result_backend() -> RedisAsyncResultBackend[object]:
+    return RedisAsyncResultBackend(
+        environ["PAPILIO_REDIS_URL"], prefix_str="billing-results", result_ex_time=300
+    )
+
+
+def broker_factory(url: str, exchange: Exchange, queues: list[Queue]) -> AioPikaBroker:
+    broker = AioPikaBroker(url, exchange=exchange, task_queues=queues)
+    return broker.with_result_backend(result_backend())
+
+
+billing = RabbitRouter()
+
+
+@billing.task
+async def invoice(value: int) -> int:
+    return value
+
+
+app = RabbitApp(
+    environ["PAPILIO_RABBITMQ_URL"],
+    exchange="billing",
+    queue="billing",
+    broker_factory=broker_factory,
+)
+app.include_router(billing)
+worker = app.worker()
+
+
+async def submit_invoice() -> str:
+    async with app.producer() as producer:
+        job = await producer.send(invoice, value=42)
+        return job.task_id
+
+
+async def read_invoice(task_id: str) -> int:
+    async with open_results(result_backend) as reader:
+        task = reader.task(task_id, return_type=int)
+        result = await task.wait_result(timeout=5)
+        return result.raise_for_error().return_value
+```
+
+Start the worker with `papilio-tasks broker run billing:worker`. Calling `submit_invoice()` returns the ID. Calling `read_invoice(task_id)` returns `42`, including in a process with no broker connection.
+
+In a long-running application, enter the producer and reader contexts during startup and reuse them across requests. Each scope owns its own backend instance. Use the same Redis destination, key prefix and serializer in both the worker and reader. Use `ResultReader(backend)` when the caller already manages that backend's lifetime.
+
+## Readiness, failure and retention
+
+- `task.is_ready()` checks whether a result is available. It becomes false after expiry or removal. `get_result()` fetches without waiting and raises Taskiq's `ResultGetError` when the result is missing.
+- `task.wait_result(timeout=5)` on a reader includes polling and the final fetch in its deadline. It raises Taskiq's `TaskiqResultTimeoutError` on expiry. The timeout bounds the reader's wait. The worker continues its execution independently.
+- A failed task can have a stored result. Check `result.is_err` or call `result.raise_for_error()` to raise its stored exception.
+- Redis accepts `result_ex_time=` in seconds or `result_px_time=` in milliseconds. Use `keep_results=False` for consume-on-read results.
+
+## Available backends
+
+| Backend | Public import | Extra |
+| --- | --- | --- |
+| InMemory and dummy | `papilio_tasks.taskiq.results.local` | `taskiq` |
+| Standalone Redis, Cluster and Sentinel | `papilio_tasks.taskiq.results.redis` | `taskiq-redis` |
+
+`InMemoryResultBackend(max_stored_results=100)` keeps results in the current process and evicts old entries when it reaches the limit. The `InMemoryBroker` already uses it by default. Use Dummy when callers only send tasks. Its readiness method always returns true and it discards execution outcomes. [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis)

@@ -51,6 +51,8 @@ Compose cron, interval and one-time schedules from feature modules. Store runtim
 
 Run a configured worker with `papilio-tasks broker run` or a scheduler with `papilio-tasks scheduler beat`. [CLI guide](docs/taskiq/cli.md)
 
+Choose result storage separately from the broker and retrieve saved results by task ID. [Result backend guide](docs/taskiq/results.md)
+
 ## Powered by
 
 [![Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF?style=flat-square)](https://taskiq-python.github.io/)

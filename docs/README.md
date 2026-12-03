@@ -9,6 +9,7 @@ Start with the Taskiq broker guide to run a task locally or deliver it through R
 | [Dishka in Taskiq workers](taskiq/dishka.md) | Resolve dependencies inside each task execution |
 | [Taskiq schedulers](taskiq/schedulers.md) | Compose feature schedules and persist dynamic schedules in Redis |
 | [Taskiq CLI](taskiq/cli.md) | Run workers and scheduler beats from installed applications |
+| [Taskiq result backends](taskiq/results.md) | Configure result storage and read results by task ID |
 | [Redis brokers](taskiq/redis.md) | Route modular tasks to Redis Lists, Pub/Sub channels or Streams |
 | [NATS brokers](taskiq/nats.md) | Route modular tasks through Core NATS and JetStream |
 | [Kafka broker](taskiq/kafka.md) | Route modular tasks to Kafka topics and select worker subscriptions |

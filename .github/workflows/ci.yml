@@ -128,7 +128,8 @@ jobs:
         run: |
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/test_memory.py" \
-            "$GITHUB_WORKSPACE/tests/integration/taskiq/schedulers/composition"
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/schedulers/composition" \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/results/local"
       - name: Run ZeroMQ tasks over TCP
         if: matrix.profile == 'taskiq-zmq'
         working-directory: ${{ runner.temp }}
@@ -144,6 +145,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
+      redis:
+        image: redis:8.10.3-trixie
+        ports:
+          - 6379/tcp
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 12
       rabbitmq:
         image: rabbitmq:4.4.1-alpine
         env:
@@ -180,6 +186,17 @@ jobs:
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
             "$GITHUB_WORKSPACE"/tests/integration/taskiq/brokers/test_rabbit*.py \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/rabbit"
+      - name: Read Redis results independently of RabbitMQ delivery
+        working-directory: ${{ runner.temp }}
+        env:
+          PAPILIO_TEST_RABBITMQ_URL: amqp://papilio_test:papilio_test@127.0.0.1:${{ job.services.rabbitmq.ports['5672'] }}/
+          PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
+        shell: bash
+        run: |
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          python -m pip install "${wheels[0]}[taskiq-rabbit-dishka,taskiq-redis]"
+          python -m pip check
+          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/results/redis/test_delivery.py"
 
   taskiq-redis:
     name: Taskiq brokers on Redis
@@ -221,7 +238,8 @@ jobs:
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/redis" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/schedulers/sources/redis" \
-            "$GITHUB_WORKSPACE/tests/integration/taskiq/cli"
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/cli" \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/results/redis/test_topologies.py"
 
   taskiq-nats:
     name: Taskiq brokers on NATS
