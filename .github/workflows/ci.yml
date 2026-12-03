@@ -186,11 +186,16 @@ jobs:
         with:
           name: distributions
           path: dist/
+      - name: Install Redis topology test tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends redis-server
       - name: Verify installed brokers and real delivery
         working-directory: ${{ runner.temp }}
         env:
           PAPILIO_TEST_PROFILE: taskiq-redis
           PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
+          PAPILIO_TEST_REDIS_TOPOLOGIES: '1'
         shell: bash
         run: |
           wheels=("$GITHUB_WORKSPACE"/dist/*.whl)

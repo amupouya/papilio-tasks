@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added Redis Cluster and Sentinel broker variants with native routing and Sentinel discovery cleanup.
 - Added modular routing for standalone Redis Lists, Pub/Sub and Streams with one producer broker per sending scope.
 - Added modular InMemory task registration and scoped local execution with typed native task handles.
 - Added RabbitMQ task routers with application defaults, per-router exchanges and queues, task queue overrides, and typed producer sends.

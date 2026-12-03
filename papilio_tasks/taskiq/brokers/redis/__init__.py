@@ -1,6 +1,11 @@
 from ._app import RedisApp as RedisApp
 from ._native import ListQueueBroker as ListQueueBroker
+from ._native import ListQueueClusterBroker as ListQueueClusterBroker
 from ._native import PubSubBroker as PubSubBroker
 from ._native import RedisStreamBroker as RedisStreamBroker
+from ._native import RedisStreamClusterBroker as RedisStreamClusterBroker
 from ._producer import RedisProducer as RedisProducer
 from ._router import RedisRouter as RedisRouter
+from ._sentinel import ListQueueSentinelBroker as ListQueueSentinelBroker
+from ._sentinel import PubSubSentinelBroker as PubSubSentinelBroker
+from ._sentinel import RedisStreamSentinelBroker as RedisStreamSentinelBroker

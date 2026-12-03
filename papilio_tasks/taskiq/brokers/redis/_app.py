@@ -4,16 +4,33 @@ from types import FunctionType
 from typing import Generic, Protocol, TypeVar, cast
 
 from ..._functions import copy_task_function
-from ._native import ListQueueBroker, PubSubBroker, RedisStreamBroker
+from ._native import (
+    ListQueueBroker,
+    ListQueueClusterBroker,
+    PubSubBroker,
+    RedisStreamBroker,
+    RedisStreamClusterBroker,
+)
 from ._producer import RedisProducer, open_producer
 from ._router import RedisRouter, Route
-
-_Broker = TypeVar("_Broker", bound=ListQueueBroker | PubSubBroker | RedisStreamBroker)
-_Broker_co = TypeVar(
-    "_Broker_co",
-    bound=ListQueueBroker | PubSubBroker | RedisStreamBroker,
-    covariant=True,
+from ._sentinel import (
+    ListQueueSentinelBroker,
+    PubSubSentinelBroker,
+    RedisStreamSentinelBroker,
 )
+
+_RedisBroker = (
+    ListQueueBroker
+    | ListQueueClusterBroker
+    | ListQueueSentinelBroker
+    | PubSubBroker
+    | PubSubSentinelBroker
+    | RedisStreamBroker
+    | RedisStreamClusterBroker
+    | RedisStreamSentinelBroker
+)
+_Broker = TypeVar("_Broker", bound=_RedisBroker)
+_Broker_co = TypeVar("_Broker_co", bound=_RedisBroker, covariant=True)
 
 
 class _BrokerFactory(Protocol[_Broker_co]):
@@ -55,8 +72,15 @@ class RedisApp(Generic[_Broker]):
                 f"Redis worker factory must configure {selected!r} as its queue."
             )
         queues = {selected}
-        if isinstance(broker, RedisStreamBroker):
+        if isinstance(
+            broker,
+            (RedisStreamBroker, RedisStreamClusterBroker, RedisStreamSentinelBroker),
+        ):
             queues.update(broker.additional_streams)
+        if isinstance(broker, RedisStreamClusterBroker):
+            slots = {broker.redis.keyslot(name) for name in queues}
+            if len(slots) > 1:
+                raise ValueError("Redis Cluster worker streams must share a hash slot.")
         routes = [route for route in self._routes.values() if route.queue in queues]
         if not routes:
             raise ValueError(f"No tasks are registered for Redis worker {selected!r}.")

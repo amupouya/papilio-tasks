@@ -21,6 +21,8 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md#test-the-observable-contract) for mock-
 
 The Taskiq-only installation job runs the InMemory suite from the built wheel. Separate service jobs verify RabbitMQ with `taskiq-rabbit-dishka` and Redis with `taskiq-redis`. For local checks, set `PAPILIO_TEST_RABBITMQ_URL` and `PAPILIO_TEST_REDIS_URL` for the available test services, then run `python -m pytest -q tests/integration/taskiq/brokers`.
 
+The Redis topology suite starts disposable Cluster and Sentinel deployments. Set `PAPILIO_TEST_REDIS_TOPOLOGIES=1` with `redis-server` and `redis-cli` on `PATH` to run it locally.
+
 ## Versioning
 
 `pyproject.toml` is the package version source. Use Python version syntax and update the badges in both READMEs and the entry in `CHANGELOG.md` in the same change. A development preview uses `MAJOR.MINOR.PATCH.devN`, a release candidate uses `MAJOR.MINOR.PATCHrcN`, and a stable release uses `MAJOR.MINOR.PATCH`. [Python version specifications](https://packaging.python.org/en/latest/specifications/version-specifiers/)

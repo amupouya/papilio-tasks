@@ -33,7 +33,7 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های 
 | --- | --- |
 | InMemory | `python -m pip install '.[taskiq]'` |
 | RabbitMQ | `python -m pip install '.[taskiq-rabbit]'` |
-| Redis | `python -m pip install '.[taskiq-redis]'` |
+| Redis مستقل، Cluster و Sentinel | `python -m pip install '.[taskiq-redis]'` |
 
 [راهنمای مسیریابی Redis](docs/taskiq/redis.md) و [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md) را ببینید.
 

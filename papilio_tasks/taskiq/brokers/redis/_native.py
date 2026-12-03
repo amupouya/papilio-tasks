@@ -1,5 +1,15 @@
 try:
-    from taskiq_redis import ListQueueBroker, PubSubBroker, RedisStreamBroker
+    from taskiq_redis import (
+        ListQueueBroker,
+        ListQueueClusterBroker,
+        ListQueueSentinelBroker,
+        PubSubBroker,
+        PubSubSentinelBroker,
+        RedisStreamBroker,
+        RedisStreamClusterBroker,
+        RedisStreamSentinelBroker,
+    )
+    from taskiq_redis.redis_sentinel_broker import BaseSentinelBroker
 except ModuleNotFoundError as error:
     if error.name not in {"redis", "taskiq", "taskiq_redis"}:
         raise
@@ -9,4 +19,14 @@ except ModuleNotFoundError as error:
         name=error.name,
     ) from error
 
-__all__ = ["ListQueueBroker", "PubSubBroker", "RedisStreamBroker"]
+__all__ = [
+    "BaseSentinelBroker",
+    "ListQueueBroker",
+    "ListQueueClusterBroker",
+    "ListQueueSentinelBroker",
+    "PubSubBroker",
+    "PubSubSentinelBroker",
+    "RedisStreamBroker",
+    "RedisStreamClusterBroker",
+    "RedisStreamSentinelBroker",
+]
