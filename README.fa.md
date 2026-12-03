@@ -14,7 +14,6 @@
   <p>
     <a href="README.md">English</a> ·
     <a href="docs/README.md">طراحی</a> ·
-    <a href="TASKS.md">نقشهٔ راه</a> ·
     <a href="CONTRIBUTING.md">مشارکت</a> ·
     <a href="https://github.com/amupouya/papilio-tasks/releases">انتشارها</a>
   </p>
@@ -22,7 +21,7 @@
 
 ## وضعیت پروژه
 
-Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. بروکرهای بومی InMemory و RabbitMQ برای Taskiq در دسترس‌اند و تسک‌های ماژولار RabbitMQ با `include_router` ثبت می‌شوند. [راهنمای شروع با بروکرها](docs/taskiq/brokers.md)،  و [نقشهٔ راه پیاده‌سازی](TASKS.md) را ببینید.
+Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. بروکرهای بومی InMemory و RabbitMQ برای Taskiq در دسترس‌اند و تسک‌های ماژولار RabbitMQ با `include_router` ثبت می‌شوند. [راهنمای شروع با بروکرها](docs/taskiq/brokers.md) و  را ببینید.
 
 بستهٔ توسعه از همین پوشه قابل ساخت است. روش بررسی و بسته‌بندی در [راهنمای توسعه و انتشار](docs/development.md) آمده است.
 

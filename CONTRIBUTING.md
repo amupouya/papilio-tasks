@@ -1,6 +1,6 @@
 # Contributing to Papilio Tasks
 
-Start with the [task inventory](TASKS.md). Pick one capability and agree on the caller, public imports, ownership and acceptance checks before changing its API. Use a GitHub issue for a bug or proposal. Include the package and Python versions, the selected backend, a minimal reproduction, and the expected and observed behavior. Keep credentials and private payloads out of the report. [GitHub contribution guidance](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-open-source)
+Pick one capability and agree on the caller, public imports, ownership and acceptance checks before changing its API. Use a GitHub issue for a bug or proposal. Include the package and Python versions, the selected backend, a minimal reproduction, and the expected and observed behavior. Keep credentials and private payloads out of the report. [GitHub contribution guidance](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-open-source)
 
 ## Set up the checkout
 
