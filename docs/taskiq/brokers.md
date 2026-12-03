@@ -40,6 +40,51 @@ if __name__ == "__main__":
 
 `python local_tasks.py` prints `42`. Tasks and results stay in the local process.
 
+## Compose local task modules
+
+Install the `taskiq` extra as above. Use `InMemoryApp` to register each feature's task functions on one native broker for the execution scope. Save as `local_app.py`.
+
+```python
+import asyncio
+
+from papilio_tasks.taskiq.brokers.memory import InMemoryApp
+
+
+async def invoice(invoice_id: str) -> str:
+    return invoice_id.upper()
+
+
+def report(rows: int) -> int:
+    return rows + 1
+
+
+billing_tasks = (invoice,)
+reporting_tasks = (report,)
+
+app = InMemoryApp()
+app.include_tasks(*billing_tasks)
+app.include_tasks(*reporting_tasks)
+
+
+async def main() -> None:
+    async with app.run() as runner:
+        invoice_task = runner.task(invoice)
+        report_task = runner.task(report)
+        invoice_job = await invoice_task.kiq(invoice_id="inv-42")
+        report_job = await report_task.kiq(rows=2)
+        invoice_result = await invoice_job.wait_result(timeout=5)
+        report_result = await report_job.wait_result(timeout=5)
+        print(invoice_result.return_value, report_result.return_value)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+`python local_app.py` prints `INV-42 3`. `include_tasks()` accepts Python functions and rejects duplicate task names as a group. `runner.task()` resolves the original function to its native Taskiq handle and raises `ValueError` if the function is unavailable in that run.
+
+Each `app.run()` owns a fresh broker. Use its task handles inside that context. At exit, the app calls Taskiq's `wait_all()` for jobs already running, then shuts down the broker. Pass a `broker_factory` that returns a fresh `InMemoryBroker` to customize native settings such as result retention or `await_inplace`. [Taskiq InMemory broker documentation](https://taskiq-python.github.io/available-components/brokers.html#inmemorybroker)
+
 ## Deliver a task through RabbitMQ
 
 Install from the repository checkout and start a RabbitMQ service. Set `PAPILIO_RABBITMQ_URL` to its AMQP URL in both the worker and producer environments.

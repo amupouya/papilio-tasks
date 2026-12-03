@@ -21,7 +21,7 @@
 
 ## وضعیت پروژه
 
-Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. بروکرهای بومی InMemory و RabbitMQ برای Taskiq در دسترس‌اند و تسک‌های ماژولار RabbitMQ با `include_router` ثبت می‌شوند. [راهنمای شروع با بروکرها](docs/taskiq/brokers.md) و  را ببینید.
+Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های ماژولار Taskiq با InMemory در همان پردازه اجرا می‌شوند و در RabbitMQ با `include_router` مسیر می‌گیرند. [راهنمای شروع با بروکرها](docs/taskiq/brokers.md) و  را ببینید.
 
 بستهٔ توسعه از همین پوشه قابل ساخت است. روش بررسی و بسته‌بندی در [راهنمای توسعه و انتشار](docs/development.md) آمده است.
 

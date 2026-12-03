@@ -19,7 +19,7 @@ The [CI workflow](../.github/workflows/ci.yml) builds a wheel from the source di
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md#test-the-observable-contract) for mock-based unit tests, real-service integration tests and installed-wheel checks.
 
-The Taskiq broker integration job installs the `taskiq-rabbit-dishka` extra from the built wheel. It exercises InMemory locally and tests native RabbitMQ, modular routing and the Dishka producer provider against a disposable RabbitMQ service. For local checks, point `PAPILIO_TEST_RABBITMQ_URL` at a test service and run `python -m pytest -q tests/integration/taskiq/brokers`.
+The Taskiq-only installation job runs the InMemory suite from the built wheel. The RabbitMQ job installs the `taskiq-rabbit-dishka` extra and tests native RabbitMQ, modular routing and the Dishka producer provider against a disposable RabbitMQ service. For local checks, point `PAPILIO_TEST_RABBITMQ_URL` at a test service and run `python -m pytest -q tests/integration/taskiq/brokers`.
 
 ## Versioning
 
