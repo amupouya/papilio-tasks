@@ -6,7 +6,7 @@
   <h1>Papilio Tasks</h1>
   <p>Background jobs and schedules for modular Python applications.</p>
   <p>
-    <a href="https://github.com/stupidprogrammer4/papilio-tasks/actions/workflows/ci.yml"><img alt="GitHub Actions CI status" src="https://github.com/stupidprogrammer4/papilio-tasks/actions/workflows/ci.yml/badge.svg?event=push"></a>
+    <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="GitHub Actions CI status" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?event=push"></a>
     <a href="CHANGELOG.md"><img alt="Development version 0.1.0.dev1" src="https://img.shields.io/badge/version-0.1.0.dev1-087CFF?style=flat-square"></a>
     <a href="pyproject.toml"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white"></a>
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED?style=flat-square"></a>
@@ -16,7 +16,7 @@
     <a href="docs/README.md">Design</a> ·
     <a href="TASKS.md">Roadmap</a> ·
     <a href="CONTRIBUTING.md">Contributing</a> ·
-    <a href="https://github.com/stupidprogrammer4/papilio-tasks/releases">Releases</a>
+    <a href="https://github.com/amupouya/papilio-tasks/releases">Releases</a>
   </p>
 </div>
 

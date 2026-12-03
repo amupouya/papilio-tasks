@@ -13,9 +13,9 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/stupidprogrammer4/papilio-tasks"
-Issues = "https://github.com/stupidprogrammer4/papilio-tasks/issues"
-Releases = "https://github.com/stupidprogrammer4/papilio-tasks/releases"
+Repository = "https://github.com/amupouya/papilio-tasks"
+Issues = "https://github.com/amupouya/papilio-tasks/issues"
+Releases = "https://github.com/amupouya/papilio-tasks/releases"
 
 [project.optional-dependencies]
 taskiq = ["taskiq>=0.13,<0.14"]
