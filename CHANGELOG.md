@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed recovery of overdue Redis list schedules with colon-delimited prefixes.
 - Fixed YDB worker startup when a concurrently declared topic is temporarily absent from schema reads.
 - Added YDB result storage for native UUID and Utf8 records with bounded query sessions and detached reads.
 - Added PostgreSQL result and progress storage with the native schema and bounded asyncpg pools.

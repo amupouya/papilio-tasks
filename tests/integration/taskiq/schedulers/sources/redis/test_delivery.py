@@ -33,7 +33,7 @@ def test_redis_persists_and_delivers_one_time_schedule(
         pytest.skip("Set PAPILIO_TEST_REDIS_URL to run the Redis integration test.")
 
     async def verify(redis_url: str) -> None:
-        prefix = f"papilio-{uuid4().hex}"
+        prefix = f"papilio:{uuid4().hex}"
         destination = f"{prefix}:billing"
 
         def factory(*, queue_name: str) -> ListQueueBroker:

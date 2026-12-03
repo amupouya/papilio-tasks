@@ -1,4 +1,6 @@
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from logging import getLogger
 from typing import cast
 
 try:
@@ -15,9 +17,24 @@ except ModuleNotFoundError as error:
         name=error.name,
     ) from error
 
+_logger = getLogger(__name__)
+
 
 class ListRedisScheduleSource(_ListSource):
-    """Release the native list source's Redis connection pool at shutdown."""
+    """Recover overdue native schedules and close the owned Redis connections."""
+
+    def _parse_time_key(self, key: str) -> datetime | None:
+        prefix = f"{self._prefix}:time:"
+        if not key.startswith(prefix):
+            return None
+
+        # A Redis namespace may contain colons of its own.
+        timestamp = key.removeprefix(prefix)
+        try:
+            return datetime.strptime(timestamp, "%Y-%m-%dT%H:%M").replace(tzinfo=UTC)
+        except ValueError:
+            _logger.debug("Failed to parse Redis schedule time key %s", key)
+            return None
 
     async def shutdown(self) -> None:
         try:

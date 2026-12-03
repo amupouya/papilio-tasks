@@ -79,7 +79,7 @@ Update the scheduler in `runtime.py` to poll the Redis source.
 ```python
 from papilio_tasks.taskiq.schedulers.sources.redis import ListRedisScheduleSource
 
-schedule_prefix = "billing-schedules"
+schedule_prefix = "billing:schedules"
 scheduler = Scheduler(
     app.worker(),
     sources=[ListRedisScheduleSource(redis_url, prefix=schedule_prefix)],
