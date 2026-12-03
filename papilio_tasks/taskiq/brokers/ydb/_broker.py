@@ -1,4 +1,4 @@
-from asyncio import gather, timeout
+from asyncio import gather, sleep, timeout
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import AsyncExitStack, suppress
 from json import dumps
@@ -103,7 +103,16 @@ class YdbBroker(AsyncBroker):
                 raise
             with suppress(AlreadyExists):
                 await client.create_topic(path, consumers=[self._consumer])
-            description = await client.describe_topic(path)
+
+            # DescribeTopic can lag behind a concurrent CreateTopic.
+            for delay in (0.05, 0.1, 0.2, 0.4):
+                try:
+                    description = await client.describe_topic(path)
+                    break
+                except SchemeError:
+                    await sleep(delay)
+            else:
+                description = await client.describe_topic(path)
 
         if self.is_worker_process and all(
             item.name != self._consumer for item in description.consumers
