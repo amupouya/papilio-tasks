@@ -392,7 +392,7 @@ jobs:
           python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/results/s3"
 
   taskiq-postgresql:
-    name: Taskiq brokers on PostgreSQL
+    name: Taskiq on PostgreSQL
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -418,7 +418,7 @@ jobs:
         with:
           name: distributions
           path: dist/
-      - name: Verify installed broker and real PostgreSQL delivery
+      - name: Verify PostgreSQL delivery and stored results
         working-directory: ${{ runner.temp }}
         env:
           PAPILIO_TEST_PROFILE: taskiq-postgresql
@@ -431,7 +431,8 @@ jobs:
           python -m pip check
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
-            "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/postgresql"
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/postgresql" \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/results/postgresql"
       - name: Verify the independent PostgreSQL schedule extra and real dispatch
         working-directory: ${{ runner.temp }}
         env:

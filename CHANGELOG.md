@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added PostgreSQL result and progress storage with the native schema and bounded asyncpg pools.
 - Added Amazon S3 result storage for the Capo and aiobotocore Taskiq adapters, retaining their native object keys and records.
 - Added NATS Object Store result storage with bucket configuration and metadata-only readiness checks.
 - Added a typed Taskiq result reader with bounded waits and native InMemory and Redis result backends.

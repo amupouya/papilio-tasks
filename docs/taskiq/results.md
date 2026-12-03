@@ -139,6 +139,40 @@ def result_backend() -> S3ResultBackend[object]:
 
 Call `broker.with_result_backend(result_backend())` in the broker factory and pass `result_backend` to `open_results()` in the reader application. Use the same bucket, prefix and serializer in both processes. Reading leaves the stored result in place. Configure an S3 Lifecycle expiration rule for the prefix to remove old results. [Capo adapter](https://taskiq-python.github.io/taskiq-sqs/), [aiobotocore adapter](https://github.com/vonsteer/taskiq-aio-sqs), [S3 Lifecycle expiration](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html)
 
+## Store results in PostgreSQL
+
+Install `taskiq-postgresql` and set `PAPILIO_POSTGRESQL_DSN`. This extra includes asyncpg. Each result backend owns a query pool with `min_size=0` and `max_size=5` by default. Override either with the asyncpg pool options.
+
+```bash
+python -m pip install '.[taskiq-postgresql]'
+```
+
+```python
+from os import environ
+
+from papilio_tasks.taskiq.results.postgresql import PostgresqlResultBackend
+from papilio_tasks.taskiq.results.reader import open_results
+
+
+def result_backend() -> PostgresqlResultBackend[object]:
+    return PostgresqlResultBackend(
+        environ["PAPILIO_POSTGRESQL_DSN"],
+        table_name="billing_results",
+        run_migrations=True,
+    )
+
+
+async def read_invoice(task_id: str) -> int:
+    async with open_results(result_backend) as reader:
+        task = reader.task(task_id, return_type=int)
+        result = await task.wait_result(timeout=5)
+        return result.raise_for_error().return_value
+```
+
+Attach `result_backend()` with `broker.with_result_backend(...)` in the worker's broker factory. Use `run_migrations=True` to prepare a development table. For managed deployments, apply the upstream migration first and leave `run_migrations=False` on workers and readers. Use the same table, task ID column type and serializer across processes. Taskiq's standard task IDs fit the default UUID column. Set `field_for_task_id="Text"` if your task ID generator produces arbitrary strings.
+
+The backend writes progress and results to the same row. `await task.get_progress()` can return progress before `is_ready()` becomes true. Keep `store_progress=False` on writers while any reader still uses `taskiq-postgresql` 0.4.x. The native backend retains results by default. A reader with `keep_results=False` deletes a result row after fetching it, including its progress. Use `delete_by_date()` for scheduled cleanup. The default serializer uses pickle, so restrict writes to trusted workers. [Taskiq PostgreSQL 0.5.0](https://pypi.org/project/taskiq-postgresql/0.5.0/)
+
 ## Available backends
 
 | Backend | Public import | Extra |
@@ -148,5 +182,6 @@ Call `broker.with_result_backend(result_backend())` in the broker factory and pa
 | NATS JetStream Object Store | `papilio_tasks.taskiq.results.nats` | `taskiq-nats` |
 | Amazon S3 (Capo) | `papilio_tasks.taskiq.results.s3.capo` | `taskiq-sqs` |
 | Amazon S3 (aiobotocore) | `papilio_tasks.taskiq.results.s3.aio` | `taskiq-aio-sqs` |
+| PostgreSQL | `papilio_tasks.taskiq.results.postgresql` | `taskiq-postgresql` |
 
 `InMemoryResultBackend(max_stored_results=100)` keeps results in the current process and evicts old entries when it reaches the limit. The `InMemoryBroker` already uses it by default. Use Dummy when callers only send tasks. Its readiness method always returns true and it discards execution outcomes. [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis)
