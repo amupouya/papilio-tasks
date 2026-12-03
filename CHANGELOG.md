@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added modular Kafka topic routing, native topic overrides and process-owned producer and consumer lifecycles.
 - Added modular subject routing for Core NATS and JetStream pull and push consumers.
 - Added Redis Cluster and Sentinel broker variants with native routing and Sentinel discovery cleanup.
 - Added modular routing for standalone Redis Lists, Pub/Sub and Streams with one producer broker per sending scope.
