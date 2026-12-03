@@ -1,6 +1,6 @@
 # Sending and executing work
 
-**Design for review.** These examples propose the consumer API for the next major version. The released 1.x API is documented in the README. The two examples use an application-owned `PriceService` for business behavior. Each numbered call site belongs to the role described in its heading.
+**Implementation status.** The checkout implements the Taskiq producer contract (`job`, `Jobs.enqueue` and `Jobs.wait_result`). The worker router spelling and Events examples below are proposals for the next major version. The released 1.x API is documented in the README. The two examples use an application-owned `PriceService` for business behavior. Each numbered call site belongs to the role described in its heading.
 
 ## 1. Submit a job and read its result
 
@@ -127,6 +127,14 @@ The service owns the effect of applying a revision twice. A handler that needs t
 | Event worker and relay | The worker discovers subscription routers and owns the consumption lifecycle. The relay needs publication declarations and outbox storage. A producer can publish without starting either. |
 
 The important API choice for review is the receiver of the send call. An injected `jobs` or `events` object identifies **which app's connection** to use. The declaration identifies **what to send**. This supports independent apps and keeps direct testing of the execution function simple.
+
+## Integration packages and next steps
+
+Use `papilio_tasks.taskiq` and `papilio_tasks.faststream` as the public import locations for their respective integrations. Each initializer exports the supported local and upstream names explicitly. Within an integration, `schemas/` owns declarations and `services/` owns operations. Add `tools/` for independent helpers and decorators, and `infra/` for transport-specific wiring when needed. A router owns its registration decorator. Move behavior to `shared/` when both integrations use the same contract.
+
+1. Taskiq producer and result reader. Inject a configured broker into `Jobs`; its owner manages its lifetime. The worker can use the existing scheduler router with the declaration's name and payload.
+2. Taskiq worker registration, scoped injection and scheduler discovery through the new public path.
+3. FastStream publication, consumer routers and independent discovery, followed by durable delivery and compatibility with pending outbox records.
 
 ## Evidence and acceptance
 
