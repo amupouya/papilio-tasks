@@ -140,4 +140,38 @@ sentinel_store = RedisSentinelScheduleSource(
 
 Pass the source for your deployment in `Scheduler(broker, sources=[store])`. Cluster scans the configured prefix on its primary nodes and reads records in batches across slots. Sentinel resolves the named primary for each operation and follows promotions. Both sources replace a record when a write uses an existing schedule ID.
 
-[Taskiq scheduling](https://taskiq-python.github.io/guide/scheduling-tasks.html) · [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis)
+## Persist schedules in NATS
+
+Install `taskiq-nats` and use a server with JetStream enabled. The source opens the named KV bucket at startup and creates it with the native defaults when it is missing. To choose a replication factor, retention or history depth, provision the bucket with those settings before starting the scheduler.
+
+```bash
+python -m pip install '.[taskiq-nats]'
+```
+
+In the application from the [NATS broker guide](nats.md), expose a scheduler in a separate module.
+
+```python
+# nats_scheduler.py
+from os import environ
+
+from nats_app import nats
+from papilio_tasks.taskiq.schedulers.composition import Scheduler
+from papilio_tasks.taskiq.schedulers.sources.nats import NATSKeyValueScheduleSource
+
+store = NATSKeyValueScheduleSource(
+    environ["PAPILIO_NATS_URL"],
+    bucket_name="papilio_schedules",
+    prefix="billing",
+)
+scheduler = Scheduler(nats.worker(), sources=[store])
+```
+
+```bash
+taskiq scheduler nats_scheduler:scheduler
+```
+
+Run the worker from the NATS broker guide separately. The scheduler uses a publishing JetStream connection and leaves task consumption to the worker. Use a separate source instance with the same bucket, prefix and serializer in the application that writes with `scheduler.schedule()`. Start that instance once per application and close it at shutdown.
+
+Each record uses the native key `{prefix}.{schedule_id}`. Use disjoint prefixes within a shared bucket and valid NATS KV key characters in custom IDs. The source reads the latest live revision, including when a bucket retains history. After dispatch, one-time cleanup removes the dispatched revision only. A replacement written while dispatch is in progress stays in the bucket. [NATS Key-Value storage](https://docs.nats.io/learn/key-value/)
+
+[Taskiq scheduling](https://taskiq-python.github.io/guide/scheduling-tasks.html) · [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis) · [Taskiq NATS adapter](https://github.com/taskiq-python/taskiq-nats)

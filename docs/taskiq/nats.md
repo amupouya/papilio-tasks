@@ -76,3 +76,5 @@ A task-level `subject` overrides its router's subject, which overrides the app d
 With JetStream, each app factory uses one stream for its task subjects. Set `stream_name` and optionally pass a native `StreamConfig` whose subjects cover all tasks. Leave stream subjects unset to use the registered destinations. Before deploying routes on new subjects, extend the existing stream to cover them. The app creates a durable consumer per worker filter by default. To bind a named consumer, set `ConsumerConfig(durable_name=...)` on the factory and use distinct names for distinct filters. Native consumer settings control acknowledgements and retries. [NATS JetStream consumers](https://docs.nats.io/nats-concepts/jetstream/consumers)
 
 Enter `nats.producer()` once during a long-running sender's lifespan. It uses one connection for all app subjects and publishes JetStream tasks without creating a consumer. Finish outstanding sends before exiting the context.
+
+Use the same extra to [store Taskiq schedules in JetStream KV](schedulers.md#persist-schedules-in-nats).

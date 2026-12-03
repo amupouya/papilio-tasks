@@ -46,6 +46,16 @@ class NatsBroker(_NativeNatsBroker):
 
 
 class _JetStreamPublisher(BaseJetStreamBroker[_Subscription]):
+    async def startup(self) -> None:
+        if not self.is_scheduler_process:
+            await super().startup()
+            return
+        try:
+            await self.startup_publisher()
+        except BaseException:
+            await self.shutdown()
+            raise
+
     async def startup_publisher(self) -> None:
         """Start the native broker client and stream without subscribing."""
         await AsyncBroker.startup(self)
