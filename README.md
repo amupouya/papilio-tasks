@@ -22,7 +22,7 @@
 
 ## Project status
 
-Papilio Tasks is in early development. The Taskiq integration exposes native in-memory and RabbitMQ brokers. See the [broker quickstart](docs/taskiq/brokers.md),  and [implementation roadmap](TASKS.md).
+Papilio Tasks is in early development. The Taskiq integration provides native in-memory and RabbitMQ brokers and modular RabbitMQ task routing through `include_router`. See the [broker quickstart](docs/taskiq/brokers.md),  and [implementation roadmap](TASKS.md).
 
 The development package can be built from this checkout. See the [development and release guide](docs/development.md) for verification and packaging.
 

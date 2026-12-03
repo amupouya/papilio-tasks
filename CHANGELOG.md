@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added RabbitMQ task routers with application defaults, per-router exchanges and queues, task queue overrides, and typed producer sends.
 - Exposed the native Taskiq InMemory and RabbitMQ brokers with their own optional installation extras and real delivery checks.
 - Added import-safe namespaces for Taskiq brokers, worker, CLI, result backends and scheduler sources.
 - Redesigned the bilingual README headers with a live CI badge and release links.

@@ -2,7 +2,7 @@
 
 The in-memory and RabbitMQ packages expose Taskiq's native classes and constructor options. Importing a specific backend selects its optional dependency. Construct a fresh broker for each application or process and let that process own startup and shutdown. [Taskiq broker documentation](https://taskiq-python.github.io/available-components/brokers.html)
 
-See the [RabbitMQ router proposal](../design.md#rabbitmq-router-defaults) for planned application, router and task defaults.
+Use [modular RabbitMQ routing](#compose-a-modular-rabbitmq-worker) to register feature routers and dispatch their tasks across queues.
 
 ## Run a task in memory
 
@@ -90,3 +90,74 @@ python rabbit_tasks.py
 ```
 
 The worker prints `42`. The producer exits after publishing the task. The RabbitMQ package also exposes `Exchange` and `QueueType`, so applications can build their exchange and queue topology in the broker configuration. Applications that need to wait for a RabbitMQ task's result can configure a Taskiq result backend shared with the worker. [RabbitMQ adapter documentation](https://github.com/taskiq-python/taskiq-aio-pika)
+
+## Compose a modular RabbitMQ worker
+
+With `papilio-tasks[taskiq-rabbit]` installed, declare task destinations in each feature module.
+
+```python
+# billing_tasks.py
+from papilio_tasks.taskiq.brokers.rabbit import RabbitRouter
+
+billing = RabbitRouter(queue="papilio-billing")
+
+
+@billing.task
+async def issue_invoice(invoice_id: str) -> None:
+    print(f"Issued {invoice_id}", flush=True)
+
+
+@billing.task(queue="papilio-priority")
+async def retry_payment(invoice_id: str) -> None:
+    print(f"Retried {invoice_id}", flush=True)
+```
+
+Include the router once. Each worker uses the same application configuration and can choose which queues it handles.
+
+```python
+# task_app.py
+from os import environ
+
+from billing_tasks import billing
+from papilio_tasks.taskiq.brokers.rabbit import RabbitApp
+
+rabbit = RabbitApp(
+    url=environ["PAPILIO_RABBITMQ_URL"],
+    exchange="papilio-jobs",
+    queue="papilio-default",
+)
+rabbit.include_router(billing)
+```
+
+```python
+# jobs_worker.py
+from task_app import rabbit
+
+broker = rabbit.worker()
+```
+
+```python
+# send_jobs.py
+import asyncio
+
+from billing_tasks import issue_invoice, retry_payment
+from task_app import rabbit
+
+
+async def main() -> None:
+    async with rabbit.producer() as producer:
+        await producer.send(issue_invoice, invoice_id="INV-42")
+        await producer.send(retry_payment, invoice_id="INV-42")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Run `taskiq worker jobs_worker:broker --workers 1` and `python send_jobs.py` in separate terminals. The worker prints `Issued INV-42` and `Retried INV-42` after receiving them from the billing and priority queues. `rabbit.worker(queues="papilio-priority")` creates a worker for the priority queue alone.
+
+The queue follows task, router and application defaults in that order. A router may choose an exchange. All resolved queues on the same exchange share a broker in the producer. Keep the producer context open for the sending process's lifetime. Include routers before constructing workers or entering a producer context.
+
+### Native configuration
+
+String exchange names create direct exchanges. Pass native `Exchange` and `Queue` objects to specify options such as durability or a concrete routing key. `RabbitApp` resolves one destination per task, so its automatic routing supports direct exchanges and topic exchanges with concrete binding keys. A custom `broker_factory(url, exchange, queues)` can configure native options such as QoS or a result backend. Have it create a fresh `AioPikaBroker` for the supplied topology with the native `queue_name` routing label. Use `AioPikaBroker` directly for applications that manage routing patterns or topology themselves. [RabbitMQ adapter documentation](https://github.com/taskiq-python/taskiq-aio-pika)
