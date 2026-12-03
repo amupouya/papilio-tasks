@@ -134,15 +134,37 @@ class Sentinel:
     name: str = "papilio"
 
     def primary_port(self) -> int:
-        _, port = command(
-            self.port, "SENTINEL", "GET-MASTER-ADDR-BY-NAME", self.name
-        ).splitlines()
-        return int(port)
+        entries = command(self.port, "SENTINEL", "MASTER", self.name).splitlines()
+        primary = dict(zip(entries[::2], entries[1::2], strict=True))
+        return int(primary["port"])
 
     def promote_replica(self) -> None:
         old_primary = self.primary_port()
-        command(self.port, "SENTINEL", "FAILOVER", self.name)
-        _wait(self.primary_port, lambda port: port != old_primary)
+
+        def request_promotion() -> bool:
+            try:
+                command(self.port, "SENTINEL", "FAILOVER", self.name)
+            except RuntimeError as error:
+                if str(error).startswith("NOGOODSLAVE "):
+                    return False
+                raise AssertionError(
+                    "Sentinel rejected the promotion request."
+                ) from error
+            return True
+
+        _wait(request_promotion, bool)
+        new_primary = _wait(self.primary_port, lambda port: port != old_primary)
+        # Redis can still be closing connections to the old primary after Sentinel
+        # announces the promotion. Exercise fresh connections once it is a replica.
+        replica_state = {
+            "role:slave",
+            f"master_port:{new_primary}",
+            "master_link_status:up",
+        }
+        _wait(
+            lambda: command(old_primary, "INFO", "replication"),
+            lambda reply: replica_state.issubset(reply.splitlines()),
+        )
 
 
 @pytest.fixture(scope="module")
@@ -201,6 +223,7 @@ def sentinel(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Sentinel]:
             directory / "replica",
             replica,
             f"replicaof {HOST} {primary}",
+            "repl-diskless-sync-delay 0",
             'save ""',
         )
         _node(
