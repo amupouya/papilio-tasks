@@ -1,0 +1,32 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+from ._native import AioPikaBroker, Exchange, Queue
+from ._topology import Route
+
+if TYPE_CHECKING:
+    from taskiq.decor import AsyncTaskiqDecoratedTask
+
+BrokerFactory = Callable[[str, Exchange, list[Queue]], AioPikaBroker]
+
+
+def create_broker(url: str, exchange: Exchange, queues: list[Queue]) -> AioPikaBroker:
+    return AioPikaBroker(url, exchange=exchange, task_queues=queues)
+
+
+def build_broker(
+    url: str, factory: BrokerFactory, routes: list[Route]
+) -> tuple[AioPikaBroker, dict[int, AsyncTaskiqDecoratedTask[..., object]]]:
+    exchange = routes[0].exchange
+    queue_map = {route.queue.name: route.queue for route in routes}
+    queues = list(queue_map.values())
+    broker = factory(url, exchange, queues)
+    tasks: dict[int, AsyncTaskiqDecoratedTask[..., object]] = {}
+    for route in routes:
+        task = broker.register_task(
+            route.handler, task_name=route.name, queue_name=route.routing_key
+        )
+        tasks[id(route.handler)] = task
+    return broker, tasks
