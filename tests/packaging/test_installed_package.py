@@ -35,6 +35,7 @@ FRAMEWORKS = {
     "taskiq-sqs": {"taskiq"},
     "taskiq-aio-sqs": {"taskiq"},
     "taskiq-postgresql": {"taskiq"},
+    "taskiq-postgres-schedule": {"taskiq"},
     "taskiq-ydb": {"taskiq"},
     "taskiq-service-bus": {"taskiq"},
     "faststream": {"faststream"},
@@ -90,6 +91,7 @@ assert not unexpected, sorted(unexpected)
                 "taskiq-sqs",
                 "taskiq-aio-sqs",
                 "taskiq-postgresql",
+                "taskiq-postgres-schedule",
                 "taskiq-ydb",
                 "taskiq-service-bus",
                 "all",
@@ -120,6 +122,19 @@ def test_broker_import_requires_its_own_extra(
         with pytest.raises(ModuleNotFoundError) as error:
             import_module(namespace)
         assert f"papilio-tasks[{extra}]" in str(error.value)
+
+
+def test_postgresql_schedule_import_is_independent() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    namespace = "papilio_tasks.taskiq.schedulers.sources.postgresql"
+    if profile in {"taskiq-postgres-schedule", "all"}:
+        integration = import_module(namespace)
+        assert hasattr(integration, "AsyncpgScheduleSource")
+    else:
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[taskiq-postgres-schedule\]"
+        ):
+            import_module(namespace)
 
 
 def test_sqs_driver_isolation_preserves_taskiq_imports() -> None:

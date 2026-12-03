@@ -33,7 +33,7 @@ jobs:
       - name: Install development tools
         run: |
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev '.[taskiq-rabbit-dishka,taskiq-redis,taskiq-nats,taskiq-kafka,taskiq-zmq,taskiq-sqs,taskiq-aio-sqs,taskiq-postgresql,taskiq-ydb,taskiq-service-bus]'
+          python -m pip install --group dev '.[taskiq-rabbit-dishka,taskiq-redis,taskiq-nats,taskiq-kafka,taskiq-zmq,taskiq-sqs,taskiq-aio-sqs,taskiq-postgresql,taskiq-postgres-schedule,taskiq-ydb,taskiq-service-bus]'
       - name: Check style and types
         run: |
           ruff check .
@@ -391,6 +391,23 @@ jobs:
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/postgresql"
+      - name: Verify the independent PostgreSQL schedule extra and real dispatch
+        working-directory: ${{ runner.temp }}
+        env:
+          PAPILIO_TEST_PROFILE: taskiq-postgres-schedule
+          PAPILIO_TEST_POSTGRESQL_DSN: postgresql://postgres:papilio-test@127.0.0.1:${{ job.services.postgresql.ports['5432'] }}/papilio
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/postgres-schedule-venv"
+          schedule_python="$RUNNER_TEMP/postgres-schedule-venv/bin/python"
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          "$schedule_python" -m pip install --upgrade 'pip>=25.1'
+          "$schedule_python" -m pip install --group "$GITHUB_WORKSPACE/pyproject.toml:test" "${wheels[0]}[taskiq-postgres-schedule]"
+          "$schedule_python" -m pip check
+          "$schedule_python" -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py"
+          "$schedule_python" -m pip install "${wheels[0]}[taskiq-postgresql,taskiq-postgres-schedule]"
+          "$schedule_python" -m pip check
+          "$schedule_python" -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/schedulers/sources/postgresql"
 
   taskiq-ydb:
     name: Taskiq brokers on YDB

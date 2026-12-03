@@ -90,3 +90,5 @@ A long-running sender enters `postgres.producer()` once during its lifespan. The
 The native adapter validates the table on startup. In deployments with managed migrations, apply the schema using the native migration tool and leave `run_migrations` at its default of `False`. Use the same table and channel configuration in the publisher and the workers. [Taskiq PostgreSQL adapter](https://github.com/z22092/taskiq-postgresql)
 
 A send stores a row using the broker's own pool and transaction. Immediate work wakes listeners with `NOTIFY`, and polling picks up pending rows after startup, a missed notification or a delay. A worker atomically deletes the row when it claims the task. This is at-most-once delivery. A crash after claim can lose the task, and the task's acknowledgement has no remaining row to delete. [PostgreSQL NOTIFY](https://www.postgresql.org/docs/17/sql-notify.html)
+
+Use the independent `taskiq-postgres-schedule` extra to [store Taskiq schedules in PostgreSQL](schedulers.md#persist-schedules-in-postgresql).

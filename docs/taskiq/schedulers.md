@@ -174,4 +174,31 @@ Run the worker from the NATS broker guide separately. The scheduler uses a publi
 
 Each record uses the native key `{prefix}.{schedule_id}`. Use disjoint prefixes within a shared bucket and valid NATS KV key characters in custom IDs. The source reads the latest live revision, including when a bucket retains history. After dispatch, one-time cleanup removes the dispatched revision only. A replacement written while dispatch is in progress stays in the bucket. [NATS Key-Value storage](https://docs.nats.io/learn/key-value/)
 
+## Persist schedules in PostgreSQL
+
+Install `taskiq-postgres-schedule` alongside the extra for your task broker. This example uses the application from the [PostgreSQL broker guide](postgresql.md).
+
+```bash
+python -m pip install '.[taskiq-postgres-schedule,taskiq-postgresql]'
+```
+
+```python
+# pg_scheduler.py
+from pg_app import dsn, postgres
+
+from papilio_tasks.taskiq.schedulers.composition import Scheduler
+from papilio_tasks.taskiq.schedulers.sources.postgresql import AsyncpgScheduleSource
+
+store = AsyncpgScheduleSource(dsn, table_name="papilio_schedules")
+scheduler = Scheduler(postgres.worker(), sources=[store])
+```
+
+```bash
+taskiq scheduler pg_scheduler:scheduler
+```
+
+Run the PostgreSQL worker separately. Use the same schedule table for the scheduler and the application writing with `scheduler.schedule()`. The source uses the native `taskiq-postgres` UUID keys and JSONB schedule records. Omit the schedule ID to let Taskiq generate it or pass a UUID string through the trigger. Reusing the ID atomically replaces the stored schedule. After dispatch, one-time cleanup deletes the row version that was sent so a concurrent replacement survives.
+
+The source opens one asyncpg pool at startup and closes it at shutdown. Its default bounds are zero to five connections. Pass pool options such as `max_size=` to tune it, or pass `pool=` to reuse an open application pool that the caller owns. An existing schedule table is used as-is. On first startup the source creates the table if missing, so that connection needs permission to create tables in the selected schema. Pass `table_name="schema.schedules"` for a schema-qualified table. [Taskiq PostgreSQL schedule adapter](https://github.com/danfimov/taskiq-postgres)
+
 [Taskiq scheduling](https://taskiq-python.github.io/guide/scheduling-tasks.html) · [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis) · [Taskiq NATS adapter](https://github.com/taskiq-python/taskiq-nats)

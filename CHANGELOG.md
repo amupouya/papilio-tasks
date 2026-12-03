@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added PostgreSQL schedule storage with native UUID records, reusable asyncpg pools and row-version-aware one-time cleanup.
 - Added a NATS JetStream KV schedule source with live revision reads and revision-aware one-time cleanup.
 - Added Redis Cluster and Sentinel schedule sources that read native Taskiq key-based records.
 - Added modular Taskiq schedules for cron, interval and one-time triggers, with dynamic standalone Redis sources.
