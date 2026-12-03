@@ -17,6 +17,9 @@ Repository = "https://github.com/amupouya/papilio-tasks"
 Issues = "https://github.com/amupouya/papilio-tasks/issues"
 Releases = "https://github.com/amupouya/papilio-tasks/releases"
 
+[project.scripts]
+papilio-tasks = "papilio_tasks.taskiq.cli._main:main"
+
 [project.optional-dependencies]
 taskiq = ["taskiq>=0.13,<0.14"]
 taskiq-zmq = ["taskiq[zmq]>=0.13,<0.14"]

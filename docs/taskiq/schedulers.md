@@ -52,8 +52,8 @@ scheduler.include_router(billing.schedules)
 Run the worker and scheduler in separate processes.
 
 ```bash
-taskiq worker runtime:worker
-taskiq scheduler runtime:scheduler
+papilio-tasks broker run runtime:worker
+papilio-tasks scheduler beat runtime:scheduler
 ```
 
 Construct a separate broker for the scheduler process. Its registrations and routing labels determine which tasks it can dispatch. For a broker scoped to a queue, exchange or channel, select the scope that includes the scheduled tasks. Set `labels=True` to also read native Taskiq `schedule` labels on that broker.
@@ -115,7 +115,7 @@ async def schedule_invoice() -> str:
 
 Reuse the source across requests in a long-lived application. Call `await scheduled.unschedule()` or `await store.delete_schedule(schedule_id)` to delete a pending record. Give each new list-backed schedule a distinct ID. Delete an existing record before replacing its ID because the list source indexes each record by its trigger.
 
-The list source reads one-time schedules for the current minute and can recover overdue records with its default `skip_past_schedules=False`. Use a source refresh interval shorter than one minute when polling for dynamic additions with `taskiq scheduler runtime:scheduler --update-interval 10`. Redis removes the one-time schedule record after the broker accepts the message. Task execution and retries are handled by the worker.
+The list source reads one-time schedules for the current minute and can recover overdue records with its default `skip_past_schedules=False`. Use a source refresh interval shorter than one minute when polling for dynamic additions with `papilio-tasks scheduler beat runtime:scheduler --update-interval 10`. Redis removes the one-time schedule record after the broker accepts the message. Task execution and retries are handled by the worker.
 
 ## Choose Redis Cluster or Sentinel
 
@@ -167,7 +167,7 @@ scheduler = Scheduler(nats.worker(), sources=[store])
 ```
 
 ```bash
-taskiq scheduler nats_scheduler:scheduler
+papilio-tasks scheduler beat nats_scheduler:scheduler
 ```
 
 Run the worker from the NATS broker guide separately. The scheduler uses a publishing JetStream connection and leaves task consumption to the worker. Use a separate source instance with the same bucket, prefix and serializer in the application that writes with `scheduler.schedule()`. Start that instance once per application and close it at shutdown.
@@ -194,7 +194,7 @@ scheduler = Scheduler(postgres.worker(), sources=[store])
 ```
 
 ```bash
-taskiq scheduler pg_scheduler:scheduler
+papilio-tasks scheduler beat pg_scheduler:scheduler
 ```
 
 Run the PostgreSQL worker separately. Use the same schedule table for the scheduler and the application writing with `scheduler.schedule()`. The source uses the native `taskiq-postgres` UUID keys and JSONB schedule records. Omit the schedule ID to let Taskiq generate it or pass a UUID string through the trigger. Reusing the ID atomically replaces the stored schedule. After dispatch, one-time cleanup deletes the row version that was sent so a concurrent replacement survives.
@@ -221,7 +221,7 @@ scheduler = Scheduler(ydb.worker(), sources=[store])
 ```
 
 ```bash
-taskiq scheduler ydb_scheduler:scheduler
+papilio-tasks scheduler beat ydb_scheduler:scheduler
 ```
 
 Run the YDB worker separately. Use the same database and table path in the scheduler and the application writing with `scheduler.schedule()`. The source uses the upstream UUID keys and pickled Taskiq records, so use a table populated by trusted applications. Omit a schedule ID to let Taskiq generate one or use a UUID string. Reusing the ID replaces the record. One-time cleanup only deletes a row when its stored payload matches the payload that was dispatched. [Taskiq YDB adapter](https://github.com/danfimov/taskiq-ydb)

@@ -220,7 +220,8 @@ jobs:
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/redis" \
-            "$GITHUB_WORKSPACE/tests/integration/taskiq/schedulers/sources/redis"
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/schedulers/sources/redis" \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/cli"
 
   taskiq-nats:
     name: Taskiq brokers on NATS

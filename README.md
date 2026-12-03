@@ -49,6 +49,8 @@ Add the `taskiq-dishka` extra alongside a broker to inject dependencies during t
 
 Compose cron, interval and one-time schedules from feature modules. Store runtime schedules with `taskiq-redis`, `taskiq-nats`, `taskiq-postgres-schedule` or `taskiq-ydb`. [Scheduler guide](docs/taskiq/schedulers.md)
 
+Run a configured worker with `papilio-tasks broker run` or a scheduler with `papilio-tasks scheduler beat`. [CLI guide](docs/taskiq/cli.md)
+
 ## Powered by
 
 [![Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF?style=flat-square)](https://taskiq-python.github.io/)

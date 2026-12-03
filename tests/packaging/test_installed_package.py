@@ -1,10 +1,13 @@
+import os
 from importlib import import_module
 from importlib.metadata import distribution
 from importlib.resources import files
 from importlib.util import find_spec
 from os import environ
+from pathlib import Path
 from subprocess import run
 from sys import executable
+from sysconfig import get_path
 
 import pytest
 
@@ -71,6 +74,46 @@ unexpected = roots - stdlib_module_names - {'papilio_tasks'}
 assert not unexpected, sorted(unexpected)
 """
     run([executable, "-I", "-c", script, *TASKIQ_NAMESPACES], check=True)
+
+
+def test_installed_cli_help_version_and_optional_runtime() -> None:
+    filename = "papilio-tasks.exe" if os.name == "nt" else "papilio-tasks"
+    cli = Path(get_path("scripts"), filename)
+    help_result = run([cli, "--help"], check=True, capture_output=True, text=True)
+    assert "broker" in help_result.stdout and "scheduler" in help_result.stdout
+    version_result = run([cli, "--version"], check=True, capture_output=True, text=True)
+    assert version_result.stdout.strip() == distribution("papilio-tasks").version
+
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if "taskiq" not in FRAMEWORKS[profile]:
+        missing = run(
+            [cli, "broker", "run", "app:broker"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert missing.returncode == 2
+        assert "papilio-tasks[taskiq]" in missing.stderr
+        return
+
+    for group, command, flag in (
+        ("broker", "run", "--max-prefetch"),
+        ("scheduler", "beat", "--update-interval"),
+    ):
+        native_help = run(
+            [cli, group, command, "--help"], check=True, capture_output=True, text=True
+        )
+        assert f"papilio-tasks {group} {command}" in native_help.stdout
+        assert flag in native_help.stdout
+
+    invalid = run(
+        [cli, "scheduler", "beat", "app:scheduler", "--loop-interval", "0"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert invalid.returncode == 2
+    assert "--loop-interval" in invalid.stderr
 
 
 @pytest.mark.parametrize(

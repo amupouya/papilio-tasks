@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added the `papilio-tasks` CLI for workers and scheduler beats with native Taskiq options.
 - Added YDB schedule storage with native UUID records and startup that preserves pending schedules.
 - Added PostgreSQL schedule storage with native UUID records, reusable asyncpg pools and row-version-aware one-time cleanup.
 - Added a NATS JetStream KV schedule source with live revision reads and revision-aware one-time cleanup.
