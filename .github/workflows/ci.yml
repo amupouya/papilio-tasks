@@ -327,7 +327,8 @@ jobs:
           trap 'docker rm --force "$container" >/dev/null' EXIT
           address=$(docker port "$container" 9324/tcp)
           export PAPILIO_TEST_SQS_URL="http://$address/"
-          if ! curl --fail --silent --show-error --retry 5 --retry-connrefused \
+          if ! curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --connect-timeout 2 --max-time 3 \
             --header 'Content-Type: application/x-amz-json-1.0' \
             --header 'X-Amz-Target: AmazonSQS.ListQueues' \
             --data '{}' "$PAPILIO_TEST_SQS_URL" >/dev/null; then
