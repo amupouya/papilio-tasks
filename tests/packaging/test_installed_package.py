@@ -52,6 +52,7 @@ TASKIQ_NAMESPACES = (
     "papilio_tasks.taskiq.dependencies",
     "papilio_tasks.taskiq.middlewares",
     "papilio_tasks.taskiq.results",
+    "papilio_tasks.taskiq.results.s3",
     "papilio_tasks.taskiq.router",
     "papilio_tasks.taskiq.schedulers",
     "papilio_tasks.taskiq.schedulers.sources",
@@ -201,7 +202,12 @@ from sys import argv, modules
 from taskiq import compat
 
 before = vars(compat).copy()
-import_module(f"papilio_tasks.taskiq.brokers.sqs.{argv[1]}")
+result_backend = f"papilio_tasks.taskiq.results.s3.{argv[1]}"
+broker = f"papilio_tasks.taskiq.brokers.sqs.{argv[1]}"
+assert hasattr(import_module(result_backend), "S3ResultBackend")
+assert vars(compat) == before
+assert broker not in modules
+import_module(broker)
 assert vars(compat) == before
 other_driver = "taskiq_aio_sqs" if argv[1] == "capo" else "taskiq_sqs"
 assert other_driver not in modules

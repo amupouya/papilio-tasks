@@ -369,6 +369,27 @@ jobs:
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/sqs"
+      - name: Verify native S3 result records on MinIO
+        working-directory: ${{ runner.temp }}
+        env:
+          PAPILIO_TEST_S3_ACCESS_KEY: papilio_test
+          PAPILIO_TEST_S3_SECRET_KEY: papilio-test-secret
+        shell: bash
+        run: |
+          container=$(docker run --detach --rm --publish 127.0.0.1::9000 \
+            --env MINIO_ROOT_USER="$PAPILIO_TEST_S3_ACCESS_KEY" \
+            --env MINIO_ROOT_PASSWORD="$PAPILIO_TEST_S3_SECRET_KEY" \
+            minio/minio:RELEASE.2025-04-22T22-12-26Z server /data)
+          trap 'docker rm --force "$container" >/dev/null' EXIT
+          address=$(docker port "$container" 9000/tcp)
+          export PAPILIO_TEST_S3_URL="http://$address"
+          if ! curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --connect-timeout 2 --max-time 3 \
+            "$PAPILIO_TEST_S3_URL/minio/health/ready" >/dev/null; then
+            docker logs "$container"
+            exit 1
+          fi
+          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/results/s3"
 
   taskiq-postgresql:
     name: Taskiq brokers on PostgreSQL

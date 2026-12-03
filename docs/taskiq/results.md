@@ -108,6 +108,37 @@ def broker_factory(*, subject: str) -> PullBasedJetStreamBroker:
 
 Pass the same result backend factory to `open_results(result_backend)` in the reader application. The backend applies `bucket_config` when creating the Object Store. An existing bucket keeps its server-side configuration. Set `ttl` in seconds to expire results and progress. Set `keep_results=False` to delete a result after fetching it. Readiness checks use object metadata. Call `await task.get_progress()` to read recorded progress or get `None` if it is absent. [Taskiq NATS adapter](https://github.com/taskiq-python/taskiq-nats)
 
+## Store results in Amazon S3
+
+Select either adapter independently of the broker. Both use the native Taskiq record format and store objects under the configured `base_path`. Configure AWS credentials for both the worker and reader. Pass `endpoint_url` for an S3-compatible service.
+
+### Capo
+
+Install `taskiq-sqs`. Use `is_declare=False` for a bucket managed by infrastructure or `is_declare=True` to let the backend create it. Set `aws_region_name` when the deployment uses a specific region.
+
+```python
+from papilio_tasks.taskiq.results.s3.capo import S3Bucket, S3ResultBackend
+
+
+def result_backend() -> S3ResultBackend[object]:
+    bucket = S3Bucket(name="billing-results", is_declare=False)
+    return S3ResultBackend(bucket, base_path="billing/results")
+```
+
+### aiobotocore
+
+Install `taskiq-aio-sqs` and provision the bucket before starting the worker. Set `region_name` when the deployment uses a specific region.
+
+```python
+from papilio_tasks.taskiq.results.s3.aio import S3ResultBackend
+
+
+def result_backend() -> S3ResultBackend[object]:
+    return S3ResultBackend("billing-results", base_path="billing/results")
+```
+
+Call `broker.with_result_backend(result_backend())` in the broker factory and pass `result_backend` to `open_results()` in the reader application. Use the same bucket, prefix and serializer in both processes. Reading leaves the stored result in place. Configure an S3 Lifecycle expiration rule for the prefix to remove old results. [Capo adapter](https://taskiq-python.github.io/taskiq-sqs/), [aiobotocore adapter](https://github.com/vonsteer/taskiq-aio-sqs), [S3 Lifecycle expiration](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html)
+
 ## Available backends
 
 | Backend | Public import | Extra |
@@ -115,5 +146,7 @@ Pass the same result backend factory to `open_results(result_backend)` in the re
 | InMemory and dummy | `papilio_tasks.taskiq.results.local` | `taskiq` |
 | Standalone Redis, Cluster and Sentinel | `papilio_tasks.taskiq.results.redis` | `taskiq-redis` |
 | NATS JetStream Object Store | `papilio_tasks.taskiq.results.nats` | `taskiq-nats` |
+| Amazon S3 (Capo) | `papilio_tasks.taskiq.results.s3.capo` | `taskiq-sqs` |
+| Amazon S3 (aiobotocore) | `papilio_tasks.taskiq.results.s3.aio` | `taskiq-aio-sqs` |
 
 `InMemoryResultBackend(max_stored_results=100)` keeps results in the current process and evicts old entries when it reaches the limit. The `InMemoryBroker` already uses it by default. Use Dummy when callers only send tasks. Its readiness method always returns true and it discards execution outcomes. [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis)

@@ -1,5 +1,5 @@
+from ...._capo_compat import support_legacy_import
 from .._binding import SQSBinding
-from ._compat import support_legacy_import
 
 try:
     with support_legacy_import():
