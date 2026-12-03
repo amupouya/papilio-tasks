@@ -28,6 +28,7 @@ FRAMEWORKS = {
     "taskiq-rabbit": {"taskiq"},
     "taskiq-rabbit-dishka": {"taskiq", "dishka"},
     "taskiq-redis": {"taskiq"},
+    "taskiq-nats": {"taskiq"},
     "faststream": {"faststream"},
     "all": {"faststream", "taskiq"},
 }
@@ -69,10 +70,18 @@ assert not unexpected, sorted(unexpected)
         (
             "memory",
             "taskiq",
-            ("taskiq", "taskiq-rabbit", "taskiq-rabbit-dishka", "taskiq-redis", "all"),
+            (
+                "taskiq",
+                "taskiq-rabbit",
+                "taskiq-rabbit-dishka",
+                "taskiq-redis",
+                "taskiq-nats",
+                "all",
+            ),
         ),
         ("rabbit", "taskiq-rabbit", ("taskiq-rabbit", "taskiq-rabbit-dishka", "all")),
         ("redis", "taskiq-redis", ("taskiq-redis", "all")),
+        ("nats", "taskiq-nats", ("taskiq-nats", "all")),
     ),
 )
 def test_broker_import_requires_its_own_extra(

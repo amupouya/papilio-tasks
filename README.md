@@ -34,8 +34,9 @@ Install the extra for the broker you use.
 | In-memory | `python -m pip install '.[taskiq]'` |
 | RabbitMQ | `python -m pip install '.[taskiq-rabbit]'` |
 | Redis standalone, Cluster and Sentinel | `python -m pip install '.[taskiq-redis]'` |
+| NATS Core and JetStream | `python -m pip install '.[taskiq-nats]'` |
 
-See the [Redis routing guide](docs/taskiq/redis.md) and [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md).
+See the routing guides for [Redis](docs/taskiq/redis.md) and [NATS](docs/taskiq/nats.md), and the [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md).
 
 ## Powered by
 

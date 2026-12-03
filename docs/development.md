@@ -6,7 +6,7 @@ Use a virtual environment and pip 25.1 or later for dependency groups. Run these
 
 ```bash
 python -m pip install --group dev
-python -m pip install -e '.[taskiq-rabbit-dishka,taskiq-redis]'
+python -m pip install -e '.[taskiq-rabbit-dishka,taskiq-redis,taskiq-nats]'
 ruff check .
 ruff format --check .
 pyright
@@ -19,7 +19,7 @@ The [CI workflow](../.github/workflows/ci.yml) builds a wheel from the source di
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md#test-the-observable-contract) for mock-based unit tests, real-service integration tests and installed-wheel checks.
 
-The Taskiq-only installation job runs the InMemory suite from the built wheel. Separate service jobs verify RabbitMQ with `taskiq-rabbit-dishka` and Redis with `taskiq-redis`. For local checks, set `PAPILIO_TEST_RABBITMQ_URL` and `PAPILIO_TEST_REDIS_URL` for the available test services, then run `python -m pytest -q tests/integration/taskiq/brokers`.
+The Taskiq-only installation job runs the InMemory suite from the built wheel. Service jobs exercise RabbitMQ, Redis and NATS with their own installation extras. For local checks, set `PAPILIO_TEST_RABBITMQ_URL`, `PAPILIO_TEST_REDIS_URL` or `PAPILIO_TEST_NATS_URL` for the available services, then run `python -m pytest -q tests/integration/taskiq/brokers`. Start NATS with JetStream enabled.
 
 The Redis topology suite starts disposable Cluster and Sentinel deployments. Set `PAPILIO_TEST_REDIS_TOPOLOGIES=1` with `redis-server` and `redis-cli` on `PATH` to run it locally.
 
