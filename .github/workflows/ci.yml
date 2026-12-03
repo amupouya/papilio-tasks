@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified tag to PyPI and GitHub Releases
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Style, types and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install development tools
+        run: |
+          python -m pip install --upgrade 'pip>=25.1'
+          python -m pip install --group dev
+      - name: Check style and types
+        run: |
+          ruff check .
+          ruff format --check .
+          pyright
+      - name: Run unit tests and release metadata checks
+        run: python -m pytest -q tests/unit tests/packaging/test_release_metadata.py
+
+  package:
+    name: Build and verify distributions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade 'pip>=25.1'
+          python -m pip install --group build
+      - name: Verify release tag
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          test "$GITHUB_REF_NAME" = "v$version"
+      - name: Build and check the wheel and source distribution
+        run: |
+          python -m build
+          python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  installed-package:
+    name: ${{ matrix.profile }} on Python ${{ matrix.python-version }}
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12', '3.13', '3.14']
+        profile: [base]
+        include:
+          - python-version: '3.11'
+            profile: taskiq
+          - python-version: '3.11'
+            profile: faststream
+          - python-version: '3.11'
+            profile: all
+          - python-version: '3.14'
+            profile: all
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: distributions
+          path: dist/
+      - name: Verify installation outside the checkout
+        working-directory: ${{ runner.temp }}
+        env:
+          PAPILIO_TEST_PROFILE: ${{ matrix.profile }}
+        shell: bash
+        run: |
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          target=${wheels[0]}
+          if [[ "$PAPILIO_TEST_PROFILE" != base ]]; then
+            target="$target[$PAPILIO_TEST_PROFILE]"
+          fi
+          python -m pip install --upgrade 'pip>=25.1'
+          python -m pip install --group "$GITHUB_WORKSPACE/pyproject.toml:test" "$target"
+          python -m pip check
+          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py"
+
+  publish-package:
+    name: Publish to PyPI
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && inputs.publish
+    needs: [quality, installed-package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/papilio-tasks/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+
+  github-release:
+    name: Create GitHub release
+    needs: publish-package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: distributions
+          path: dist/
+      - name: Publish release notes and distributions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          archives=(dist/*.tar.gz)
+          tar -xOf "${archives[0]}" --wildcards '*/CHANGELOG.md' |
+            awk -v heading="## $version" '
+              $0 == heading { section=1; next }
+              /^## / { section=0 }
+              section { print }
+            ' > release-notes.md
+          grep -q '[^[:space:]]' release-notes.md
+
+          flags=()
+          if [[ "$version" =~ (a|b|rc|\.dev)[0-9]+ ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md "${flags[@]}"
