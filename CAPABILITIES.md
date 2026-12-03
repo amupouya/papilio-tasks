@@ -4,6 +4,8 @@ Target capabilities for the rebuild.
 
 ## Taskiq
 
+[Modular integration design](docs/design/taskiq.md)
+
 ### Job declaration and submission
 
 - Stable job identity and typed arguments and return values. Support jobs with zero, one or multiple arguments, keyword arguments, and jobs that accept a batch. Preserve direct local invocation and its ordinary return value.
