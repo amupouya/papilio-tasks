@@ -9,12 +9,12 @@ try:
     from pydantic import PrivateAttr
     from taskiq import ScheduledTask, ScheduleSource
     from taskiq.serializers import PickleSerializer
-    from taskiq_ydb.exceptions import DatabaseConnectionError
     from ydb import PrimitiveType, TypedValue
-    from ydb.aio.driver import Driver, DriverConfig
+    from ydb.aio.driver import DriverConfig
     from ydb.aio.query import QuerySession, QuerySessionPool
-    from ydb.issues import ConnectionLost
     from ydb.retries import RetrySettings
+
+    from ...._ydb_query import open_query_pool
 except ModuleNotFoundError as error:
     if error.name not in {"pydantic", "taskiq", "taskiq_ydb", "ydb"}:
         raise
@@ -76,14 +76,12 @@ class YdbScheduleSource(ScheduleSource):
             raise RuntimeError("The YDB schedule source is already running.")
 
         async with AsyncExitStack() as stack:
-            driver = Driver(driver_config=self._config)
-            stack.push_async_callback(driver.stop)
-            try:
-                await driver.wait(fail_fast=True, timeout=self._connection_timeout)
-            except (ConnectionLost, TimeoutError) as error:
-                raise DatabaseConnectionError("Could not connect to YDB.") from error
-            pool = QuerySessionPool(driver, size=self._pool_size)
-            stack.push_async_callback(pool.stop)
+            pool_scope = open_query_pool(
+                self._config,
+                pool_size=self._pool_size,
+                connection_timeout=self._connection_timeout,
+            )
+            pool = await stack.enter_async_context(pool_scope)
             if self._declare:
                 query = (
                     f"CREATE TABLE IF NOT EXISTS {self._table} ("

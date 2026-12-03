@@ -173,6 +173,38 @@ Attach `result_backend()` with `broker.with_result_backend(...)` in the worker's
 
 The backend writes progress and results to the same row. `await task.get_progress()` can return progress before `is_ready()` becomes true. Keep `store_progress=False` on writers while any reader still uses `taskiq-postgresql` 0.4.x. The native backend retains results by default. A reader with `keep_results=False` deletes a result row after fetching it, including its progress. Use `delete_by_date()` for scheduled cleanup. The default serializer uses pickle, so restrict writes to trusted workers. [Taskiq PostgreSQL 0.5.0](https://pypi.org/project/taskiq-postgresql/0.5.0/)
 
+## Store results in YDB
+
+Install `taskiq-ydb` and set `PAPILIO_YDB_ENDPOINT` and `PAPILIO_YDB_DATABASE`. For local YDB, use `grpc://localhost:2136` and `/local`.
+
+```bash
+python -m pip install '.[taskiq-ydb]'
+```
+
+```python
+from os import environ
+
+from papilio_tasks.taskiq.results.reader import open_results
+from papilio_tasks.taskiq.results.ydb import DriverConfig, YdbResultBackend
+
+config = DriverConfig(environ["PAPILIO_YDB_ENDPOINT"], environ["PAPILIO_YDB_DATABASE"])
+
+
+def result_backend() -> YdbResultBackend[object]:
+    return YdbResultBackend(config, table_name="billing_results")
+
+
+async def read_invoice(task_id: str) -> int:
+    async with open_results(result_backend) as reader:
+        task = reader.task(task_id, return_type=int)
+        result = await task.wait_result(timeout=5)
+        return result.raise_for_error().return_value
+```
+
+Attach `result_backend()` with `broker.with_result_backend(...)` in the worker's broker factory. The backend creates its table on startup by default. Set `declare=False` for a provisioned table with a `task_id` primary key and a `result` column of type `String`. Use the same table, key type and serializer for the worker and reader. The default key type is `PrimitiveType.UUID`. Set `table_primary_key_type=PrimitiveType.Utf8` for arbitrary string IDs. The default serializer uses pickle, so restrict writes to trusted workers. [Taskiq YDB adapter](https://github.com/danfimov/taskiq-ydb)
+
+Each running backend owns its driver and query pool. Set `pool_size` to control simultaneous sessions and `query_timeout` to bound each read or write, including waits for a session. Reads leave the record in place. Manage result deletion through YDB. [YDB Python SDK](https://ydb.tech/docs/en/dev/example-app/python/)
+
 ## Available backends
 
 | Backend | Public import | Extra |
@@ -183,5 +215,6 @@ The backend writes progress and results to the same row. `await task.get_progres
 | Amazon S3 (Capo) | `papilio_tasks.taskiq.results.s3.capo` | `taskiq-sqs` |
 | Amazon S3 (aiobotocore) | `papilio_tasks.taskiq.results.s3.aio` | `taskiq-aio-sqs` |
 | PostgreSQL | `papilio_tasks.taskiq.results.postgresql` | `taskiq-postgresql` |
+| YDB | `papilio_tasks.taskiq.results.ydb` | `taskiq-ydb` |
 
 `InMemoryResultBackend(max_stored_results=100)` keeps results in the current process and evicts old entries when it reaches the limit. The `InMemoryBroker` already uses it by default. Use Dummy when callers only send tasks. Its readiness method always returns true and it discards execution outcomes. [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis)

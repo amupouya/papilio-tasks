@@ -51,7 +51,7 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های 
 
 برای اجرای worker از `papilio-tasks broker run` و برای اجرای scheduler از `papilio-tasks scheduler beat` استفاده کنید. [راهنمای CLI](docs/taskiq/cli.md)
 
-برای نگه‌داری نتیجه، InMemory، Redis، NATS Object Store، Amazon S3 یا PostgreSQL را انتخاب کنید و نتیجهٔ ذخیره‌شده را با شناسهٔ تسک بخوانید. [راهنمای result backend](docs/taskiq/results.md)
+برای نگه‌داری نتیجه، InMemory، Redis، NATS Object Store، Amazon S3، PostgreSQL یا YDB را انتخاب کنید و نتیجهٔ ذخیره‌شده را با شناسهٔ تسک بخوانید. [راهنمای result backend](docs/taskiq/results.md)
 
 ## Powered by
 

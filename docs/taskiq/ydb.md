@@ -80,7 +80,7 @@ The app gives the selected topics to the broker factory. The factory can choose 
 
 Enter `ydb.producer()` once during the sending process's lifespan. It opens one YDB driver for the selected topics and reuses a bounded writer each time a topic is used. Each send waits for the server to acknowledge the write. A timeout leaves the outcome uncertain, so use idempotent handlers if the sender may retry.
 
-Use the same extra to [store Taskiq schedules in YDB](schedulers.md#persist-schedules-in-ydb).
+Use the same extra to [store Taskiq schedules](schedulers.md#persist-schedules-in-ydb) and [results](results.md#store-results-in-ydb) in YDB tables.
 
 ## Delivery and compatibility
 

@@ -51,7 +51,7 @@ Compose cron, interval and one-time schedules from feature modules. Store runtim
 
 Run a configured worker with `papilio-tasks broker run` or a scheduler with `papilio-tasks scheduler beat`. [CLI guide](docs/taskiq/cli.md)
 
-Choose InMemory, Redis, NATS Object Store, Amazon S3 or PostgreSQL for results and retrieve saved results by task ID. [Result backend guide](docs/taskiq/results.md)
+Choose InMemory, Redis, NATS Object Store, Amazon S3, PostgreSQL or YDB for results and retrieve saved results by task ID. [Result backend guide](docs/taskiq/results.md)
 
 ## Powered by
 

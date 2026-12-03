@@ -215,17 +215,25 @@ assert other_driver not in modules
     run([executable, "-I", "-c", script, driver], check=True)
 
 
-def test_postgresql_results_require_the_postgresql_extra() -> None:
+@pytest.mark.parametrize(
+    ("backend", "extra", "name"),
+    (
+        ("postgresql", "taskiq-postgresql", "PostgresqlResultBackend"),
+        ("ydb", "taskiq-ydb", "YdbResultBackend"),
+    ),
+)
+def test_result_backend_import_requires_its_own_extra(
+    backend: str, extra: str, name: str
+) -> None:
     profile = environ.get("PAPILIO_TEST_PROFILE", "base")
-    namespace = "papilio_tasks.taskiq.results.postgresql"
-    if profile in {"taskiq-postgresql", "all"}:
+    namespace = f"papilio_tasks.taskiq.results.{backend}"
+    if profile in {extra, "all"}:
         integration = import_module(namespace)
-        assert hasattr(integration, "PostgresqlResultBackend")
+        assert hasattr(integration, name)
     else:
-        with pytest.raises(
-            ModuleNotFoundError, match=r"papilio-tasks\[taskiq-postgresql\]"
-        ):
+        with pytest.raises(ModuleNotFoundError) as error:
             import_module(namespace)
+        assert f"papilio-tasks[{extra}]" in str(error.value)
 
 
 def test_dishka_worker_import_is_opt_in() -> None:

@@ -461,7 +461,7 @@ jobs:
           "$schedule_python" -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/schedulers/sources/postgresql"
 
   taskiq-ydb:
-    name: Taskiq brokers on YDB
+    name: Taskiq on YDB
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -474,7 +474,7 @@ jobs:
         with:
           name: distributions
           path: dist/
-      - name: Verify installed broker and real YDB delivery
+      - name: Verify YDB delivery, schedules and stored results
         working-directory: ${{ runner.temp }}
         env:
           PAPILIO_TEST_PROFILE: taskiq-ydb
@@ -501,6 +501,7 @@ jobs:
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/ydb" \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/results/ydb" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/schedulers/sources/ydb"
 
   taskiq-service-bus:
