@@ -31,6 +31,8 @@ FRAMEWORKS = {
     "taskiq-redis": {"taskiq"},
     "taskiq-nats": {"taskiq"},
     "taskiq-kafka": {"taskiq"},
+    "taskiq-sqs": {"taskiq"},
+    "taskiq-aio-sqs": {"taskiq"},
     "faststream": {"faststream"},
     "all": {"faststream", "taskiq"},
 }
@@ -80,6 +82,8 @@ assert not unexpected, sorted(unexpected)
                 "taskiq-nats",
                 "taskiq-kafka",
                 "taskiq-zmq",
+                "taskiq-sqs",
+                "taskiq-aio-sqs",
                 "all",
             ),
         ),
@@ -88,6 +92,8 @@ assert not unexpected, sorted(unexpected)
         ("nats", "taskiq-nats", ("taskiq-nats", "all")),
         ("kafka", "taskiq-kafka", ("taskiq-kafka", "all")),
         ("zmq", "taskiq-zmq", ("taskiq-zmq", "all")),
+        ("sqs.capo", "taskiq-sqs", ("taskiq-sqs", "all")),
+        ("sqs.aio", "taskiq-aio-sqs", ("taskiq-aio-sqs", "all")),
     ),
 )
 def test_broker_import_requires_its_own_extra(
@@ -103,6 +109,27 @@ def test_broker_import_requires_its_own_extra(
         with pytest.raises(ModuleNotFoundError) as error:
             import_module(namespace)
         assert f"papilio-tasks[{extra}]" in str(error.value)
+
+
+def test_sqs_driver_isolation_preserves_taskiq_imports() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if profile not in {"taskiq-sqs", "taskiq-aio-sqs"}:
+        pytest.skip("This installation does not select a single SQS driver.")
+
+    driver = "capo" if profile == "taskiq-sqs" else "aio"
+    script = """
+from importlib import import_module
+from sys import argv, modules
+
+from taskiq import compat
+
+before = vars(compat).copy()
+import_module(f"papilio_tasks.taskiq.brokers.sqs.{argv[1]}")
+assert vars(compat) == before
+other_driver = "taskiq_aio_sqs" if argv[1] == "capo" else "taskiq_sqs"
+assert other_driver not in modules
+"""
+    run([executable, "-I", "-c", script, driver], check=True)
 
 
 def test_rabbit_producer_provider_is_opt_in() -> None:

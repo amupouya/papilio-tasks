@@ -25,6 +25,8 @@ The Redis topology suite starts disposable Cluster and Sentinel deployments. Set
 
 The ZeroMQ installation job uses the `taskiq-zmq` extra and tests the publisher and worker over loopback TCP. Run `python -m pytest -q tests/integration/taskiq/brokers/zmq` to exercise the same paths locally.
 
+The SQS job installs one adapter per matrix entry and runs the wheel against ElasticMQ. With a disposable ElasticMQ endpoint in `PAPILIO_TEST_SQS_URL`, run `python -m pytest -q tests/integration/taskiq/brokers/sqs` to check the installed adapters locally. The tests create Standard and FIFO queues using emulator credentials.
+
 ## Versioning
 
 `pyproject.toml` is the package version source. Use Python version syntax and update the badges in both READMEs and the entry in `CHANGELOG.md` in the same change. A development preview uses `MAJOR.MINOR.PATCH.devN`, a release candidate uses `MAJOR.MINOR.PATCHrcN`, and a stable release uses `MAJOR.MINOR.PATCH`. [Python version specifications](https://packaging.python.org/en/latest/specifications/version-specifiers/)

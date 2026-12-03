@@ -10,4 +10,5 @@ Start with the Taskiq broker guide to run a task locally or deliver it through R
 | [NATS brokers](taskiq/nats.md) | Route modular tasks through Core NATS and JetStream |
 | [Kafka broker](taskiq/kafka.md) | Route modular tasks to Kafka topics and select worker subscriptions |
 | [ZeroMQ broker](taskiq/zmq.md) | Run modular tasks through one TCP publisher and subscriber |
+| [Amazon SQS brokers](taskiq/sqs.md) | Select an adapter and route modular tasks to Standard and FIFO queues |
 | [Development and releases](development.md) | Verification, versions and package release |

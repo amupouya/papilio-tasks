@@ -37,8 +37,10 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های 
 | NATS Core و JetStream | `python -m pip install '.[taskiq-nats]'` |
 | Kafka | `python -m pip install '.[taskiq-kafka]'` |
 | ZeroMQ | `python -m pip install '.[taskiq-zmq]'` |
+| Amazon SQS با Capo | `python -m pip install '.[taskiq-sqs]'` |
+| Amazon SQS با aiobotocore | `python -m pip install '.[taskiq-aio-sqs]'` |
 
-راهنمای بروکرهای [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md)، [Kafka](docs/taskiq/kafka.md) و [ZeroMQ](docs/taskiq/zmq.md) را ببینید. برای تزریق وابستگی، [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md) را ببینید.
+راهنمای بروکرهای [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md)، [Kafka](docs/taskiq/kafka.md)، [ZeroMQ](docs/taskiq/zmq.md) و [Amazon SQS](docs/taskiq/sqs.md) را ببینید. برای تزریق وابستگی، [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md) را ببینید.
 
 ## Powered by
 

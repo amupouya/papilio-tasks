@@ -37,8 +37,10 @@ Install the extra for the broker you use.
 | NATS Core and JetStream | `python -m pip install '.[taskiq-nats]'` |
 | Kafka | `python -m pip install '.[taskiq-kafka]'` |
 | ZeroMQ | `python -m pip install '.[taskiq-zmq]'` |
+| Amazon SQS (Capo) | `python -m pip install '.[taskiq-sqs]'` |
+| Amazon SQS (aiobotocore) | `python -m pip install '.[taskiq-aio-sqs]'` |
 
-See the broker guides for [Redis](docs/taskiq/redis.md), [NATS](docs/taskiq/nats.md), [Kafka](docs/taskiq/kafka.md) and [ZeroMQ](docs/taskiq/zmq.md). See the [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md) for dependency injection.
+See the broker guides for [Redis](docs/taskiq/redis.md), [NATS](docs/taskiq/nats.md), [Kafka](docs/taskiq/kafka.md), [ZeroMQ](docs/taskiq/zmq.md) and [Amazon SQS](docs/taskiq/sqs.md). See the [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md) for dependency injection.
 
 ## Powered by
 
