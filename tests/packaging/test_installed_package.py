@@ -6,6 +6,8 @@ from os import environ
 from subprocess import run
 from sys import executable
 
+import pytest
+
 TASKIQ_BACKENDS = (
     "taskiq-aio-kafka",
     "taskiq-aio-pika",
@@ -23,6 +25,7 @@ FASTSTREAM_BACKENDS = ("confluent", "kafka", "mqtt", "nats", "rabbit", "redis")
 FRAMEWORKS = {
     "base": set[str](),
     "taskiq": {"taskiq"},
+    "taskiq-rabbit": {"taskiq"},
     "faststream": {"faststream"},
     "all": {"faststream", "taskiq"},
 }
@@ -56,6 +59,28 @@ unexpected = roots - stdlib_module_names - {'papilio_tasks'}
 assert not unexpected, sorted(unexpected)
 """
     run([executable, "-I", "-c", script, *TASKIQ_NAMESPACES], check=True)
+
+
+@pytest.mark.parametrize(
+    ("backend", "extra", "profiles"),
+    (
+        ("memory", "taskiq", ("taskiq", "taskiq-rabbit", "all")),
+        ("rabbit", "taskiq-rabbit", ("taskiq-rabbit", "all")),
+    ),
+)
+def test_broker_import_requires_its_own_extra(
+    backend: str,
+    extra: str,
+    profiles: tuple[str, ...],
+) -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    namespace = f"papilio_tasks.taskiq.brokers.{backend}"
+    if profile in profiles:
+        import_module(namespace)
+    else:
+        with pytest.raises(ModuleNotFoundError) as error:
+            import_module(namespace)
+        assert f"papilio-tasks[{extra}]" in str(error.value)
 
 
 def test_wheel_installs_the_selected_integrations() -> None:
