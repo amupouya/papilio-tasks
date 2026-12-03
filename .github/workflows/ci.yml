@@ -33,7 +33,7 @@ jobs:
       - name: Install development tools
         run: |
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev '.[taskiq-rabbit]'
+          python -m pip install --group dev '.[taskiq-rabbit-dishka]'
       - name: Check style and types
         run: |
           ruff check .
@@ -84,6 +84,8 @@ jobs:
         include:
           - python-version: '3.11'
             profile: taskiq
+          - python-version: '3.11'
+            profile: taskiq-rabbit
           - python-version: '3.11'
             profile: faststream
           - python-version: '3.11'
@@ -147,13 +149,13 @@ jobs:
       - name: Verify installed brokers and real delivery
         working-directory: ${{ runner.temp }}
         env:
-          PAPILIO_TEST_PROFILE: taskiq-rabbit
+          PAPILIO_TEST_PROFILE: taskiq-rabbit-dishka
           PAPILIO_TEST_RABBITMQ_URL: amqp://papilio_test:papilio_test@127.0.0.1:${{ job.services.rabbitmq.ports['5672'] }}/
         shell: bash
         run: |
           wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group "$GITHUB_WORKSPACE/pyproject.toml:test" "${wheels[0]}[taskiq-rabbit]"
+          python -m pip install --group "$GITHUB_WORKSPACE/pyproject.toml:test" "${wheels[0]}[taskiq-rabbit-dishka]"
           python -m pip check
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \

@@ -26,6 +26,7 @@ FRAMEWORKS = {
     "base": set[str](),
     "taskiq": {"taskiq"},
     "taskiq-rabbit": {"taskiq"},
+    "taskiq-rabbit-dishka": {"taskiq", "dishka"},
     "faststream": {"faststream"},
     "all": {"faststream", "taskiq"},
 }
@@ -64,8 +65,12 @@ assert not unexpected, sorted(unexpected)
 @pytest.mark.parametrize(
     ("backend", "extra", "profiles"),
     (
-        ("memory", "taskiq", ("taskiq", "taskiq-rabbit", "all")),
-        ("rabbit", "taskiq-rabbit", ("taskiq-rabbit", "all")),
+        (
+            "memory",
+            "taskiq",
+            ("taskiq", "taskiq-rabbit", "taskiq-rabbit-dishka", "all"),
+        ),
+        ("rabbit", "taskiq-rabbit", ("taskiq-rabbit", "taskiq-rabbit-dishka", "all")),
     ),
 )
 def test_broker_import_requires_its_own_extra(
@@ -83,6 +88,31 @@ def test_broker_import_requires_its_own_extra(
         assert f"papilio-tasks[{extra}]" in str(error.value)
 
 
+def test_rabbit_producer_provider_is_opt_in() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if profile not in {"taskiq-rabbit", "taskiq-rabbit-dishka", "all"}:
+        pytest.skip("This installation does not include RabbitMQ.")
+
+    script = """
+from sys import modules
+
+import papilio_tasks.taskiq.brokers.rabbit
+
+assert 'dishka' not in modules
+"""
+    run([executable, "-I", "-c", script], check=True)
+
+    namespace = "papilio_tasks.taskiq.brokers.rabbit.dishka"
+    if profile == "taskiq-rabbit-dishka":
+        integration = import_module(namespace)
+        assert hasattr(integration, "RabbitProducerProvider")
+    else:
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[taskiq-rabbit-dishka\]"
+        ):
+            import_module(namespace)
+
+
 def test_wheel_installs_the_selected_integrations() -> None:
     profile = environ.get("PAPILIO_TEST_PROFILE", "base")
     package = distribution("papilio-tasks")
@@ -95,7 +125,7 @@ def test_wheel_installs_the_selected_integrations() -> None:
     assert typing_marker.is_file()
     assert package.metadata["License-Expression"] == "MIT"
 
-    for framework in ("taskiq", "faststream"):
+    for framework in ("taskiq", "faststream", "dishka"):
         spec = find_spec(framework)
         assert (spec is not None) == (framework in FRAMEWORKS[profile])
 

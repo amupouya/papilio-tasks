@@ -154,9 +154,11 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-Run `taskiq worker jobs_worker:broker --workers 1` and `python send_jobs.py` in separate terminals. The worker prints `Issued INV-42` and `Retried INV-42` after receiving them from the billing and priority queues. `rabbit.worker(queues="papilio-priority")` creates a worker for the priority queue alone.
+Run `taskiq worker jobs_worker:broker --workers 1` and `python send_jobs.py` in separate terminals. The worker prints `Issued INV-42` and `Retried INV-42` after receiving them from the billing and priority queues. `rabbit.worker(queues=("papilio-priority",))` creates a worker for the priority queue alone.
 
-The queue follows task, router and application defaults in that order. A router may choose an exchange. All resolved queues on the same exchange share a broker in the producer. Keep the producer context open for the sending process's lifetime. Include routers before constructing workers or entering a producer context.
+The queue follows task, router and application defaults in that order. A router may choose an exchange. All resolved queues on the same exchange share a broker in the producer. In a long-running application, enter `rabbit.producer()` in the sending process's lifespan and pass the same producer to handlers. That scope opens the connections once, `send` reuses them, and leaving the scope closes them. Include routers before constructing workers or entering a producer context.
+
+With an existing Dishka container, use the [RabbitMQ producer provider](rabbit-dishka.md) to manage that lifespan.
 
 ### Native configuration
 

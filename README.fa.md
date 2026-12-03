@@ -34,6 +34,8 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. بروکرهای
 | InMemory | `python -m pip install '.[taskiq]'` |
 | RabbitMQ | `python -m pip install '.[taskiq-rabbit]'` |
 
+برای تزریق وابستگی در طول عمر برنامه، [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md) را ببینید.
+
 ## Powered by
 
 [![Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF?style=flat-square)](https://taskiq-python.github.io/)

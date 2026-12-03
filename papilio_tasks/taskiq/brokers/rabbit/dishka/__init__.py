@@ -1,0 +1,1 @@
+from ._provider import RabbitProducerProvider as RabbitProducerProvider
