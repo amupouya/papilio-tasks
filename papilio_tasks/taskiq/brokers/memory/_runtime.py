@@ -1,10 +1,10 @@
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from functools import update_wrapper
 from types import FunctionType
 
 from taskiq.decor import AsyncTaskiqDecoratedTask
 
+from ..._functions import copy_task_function
 from ._native import InMemoryBroker
 from ._runner import InMemoryRunner
 
@@ -13,15 +13,7 @@ def _register_task(
     broker: InMemoryBroker, handler: FunctionType, name: str
 ) -> AsyncTaskiqDecoratedTask[..., object]:
     # Keep Taskiq's process-pool alias out of the application module.
-    local_handler = FunctionType(
-        handler.__code__,
-        handler.__globals__,
-        handler.__name__,
-        handler.__defaults__,
-        handler.__closure__,
-    )
-    update_wrapper(local_handler, handler)
-    local_handler.__kwdefaults__ = handler.__kwdefaults__
+    local_handler = copy_task_function(handler)
     local_handler.__module__ = __name__
     try:
         return broker.register_task(local_handler, task_name=name)

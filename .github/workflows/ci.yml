@@ -33,7 +33,7 @@ jobs:
       - name: Install development tools
         run: |
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev '.[taskiq-rabbit-dishka]'
+          python -m pip install --group dev '.[taskiq-rabbit-dishka,taskiq-redis]'
       - name: Check style and types
         run: |
           ruff check .
@@ -166,10 +166,45 @@ jobs:
             "$GITHUB_WORKSPACE"/tests/integration/taskiq/brokers/test_rabbit*.py \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/rabbit"
 
+  taskiq-redis:
+    name: Taskiq brokers on Redis
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      redis:
+        image: redis:8.10.3-trixie
+        ports:
+          - 6379/tcp
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: distributions
+          path: dist/
+      - name: Verify installed brokers and real delivery
+        working-directory: ${{ runner.temp }}
+        env:
+          PAPILIO_TEST_PROFILE: taskiq-redis
+          PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
+        shell: bash
+        run: |
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          python -m pip install --upgrade 'pip>=25.1'
+          python -m pip install --group "$GITHUB_WORKSPACE/pyproject.toml:test" "${wheels[0]}[taskiq-redis]"
+          python -m pip check
+          python -I -m pytest -q --import-mode=importlib \
+            "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/redis"
+
   publish-package:
     name: Publish to PyPI
     if: github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && inputs.publish
-    needs: [quality, installed-package, taskiq-brokers]
+    needs: [quality, installed-package, taskiq-brokers, taskiq-redis]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:

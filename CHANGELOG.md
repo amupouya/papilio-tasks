@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added modular routing for standalone Redis Lists, Pub/Sub and Streams with one producer broker per sending scope.
 - Added modular InMemory task registration and scoped local execution with typed native task handles.
 - Added RabbitMQ task routers with application defaults, per-router exchanges and queues, task queue overrides, and typed producer sends.
 - Exposed the native Taskiq InMemory and RabbitMQ brokers with their own optional installation extras and real delivery checks.

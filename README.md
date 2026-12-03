@@ -33,8 +33,9 @@ Install the extra for the broker you use.
 | --- | --- |
 | In-memory | `python -m pip install '.[taskiq]'` |
 | RabbitMQ | `python -m pip install '.[taskiq-rabbit]'` |
+| Redis | `python -m pip install '.[taskiq-redis]'` |
 
-For application-scoped dependency injection, see the [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md).
+See the [Redis routing guide](docs/taskiq/redis.md) and [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md).
 
 ## Powered by
 
