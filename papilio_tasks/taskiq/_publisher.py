@@ -26,6 +26,8 @@ def publication(
 
 
 class TaskProducer:
+    _kicker_type: type[AsyncKicker[..., object]] = AsyncKicker
+
     def __init__(
         self,
         broker: AsyncBroker,
@@ -45,9 +47,11 @@ class TaskProducer:
         )
         if target is None:
             raise ValueError(f"Task {handler!r} is not registered with this producer.")
-        result_type = cast("type[_Result] | None", target.return_type)
         labels = dict(target.labels)
-        return AsyncKicker(target.name, self._broker, labels, result_type)
+        kicker = self._kicker_type(
+            target.name, self._broker, labels, target.return_type
+        )
+        return cast("AsyncKicker[_Parameters, _Result]", kicker)
 
     @overload
     async def send(
