@@ -78,3 +78,5 @@ With JetStream, each app factory uses one stream for its task subjects. Set `str
 Enter `nats.producer()` once during a long-running sender's lifespan. It uses one connection for all app subjects and publishes JetStream tasks without creating a consumer. Finish outstanding sends before exiting the context.
 
 Use the same extra to [store Taskiq schedules in JetStream KV](schedulers.md#persist-schedules-in-nats).
+
+Use the [NATS Object Store result backend](results.md#store-results-in-nats-object-store) to retain results and progress in JetStream.

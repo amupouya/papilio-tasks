@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added NATS Object Store result storage with bucket configuration and metadata-only readiness checks.
 - Added a typed Taskiq result reader with bounded waits and native InMemory and Redis result backends.
 - Added the `papilio-tasks` CLI for workers and scheduler beats with native Taskiq options.
 - Added YDB schedule storage with native UUID records and startup that preserves pending schedules.

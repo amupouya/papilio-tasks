@@ -78,11 +78,42 @@ In a long-running application, enter the producer and reader contexts during sta
 - A failed task can have a stored result. Check `result.is_err` or call `result.raise_for_error()` to raise its stored exception.
 - Redis accepts `result_ex_time=` in seconds or `result_px_time=` in milliseconds. Use `keep_results=False` for consume-on-read results.
 
+## Store results in NATS Object Store
+
+Install `taskiq-nats` and use a server with JetStream enabled. The result backend uses the native Taskiq object names and serialized records. In the [NATS broker example](nats.md), use this broker factory with `NatsApp`.
+
+```python
+from os import environ
+
+from papilio_tasks.taskiq.brokers.nats import PullBasedJetStreamBroker
+from papilio_tasks.taskiq.results.nats import (
+    NATSObjectStoreResultBackend,
+    ObjectStoreConfig,
+)
+
+nats_url = environ["PAPILIO_NATS_URL"]
+
+
+def result_backend() -> NATSObjectStoreResultBackend[object]:
+    bucket = ObjectStoreConfig(bucket="billing_results", ttl=300)
+    return NATSObjectStoreResultBackend(nats_url, bucket_config=bucket)
+
+
+def broker_factory(*, subject: str) -> PullBasedJetStreamBroker:
+    broker = PullBasedJetStreamBroker(
+        nats_url, subject=subject, stream_name="papilio_jobs"
+    )
+    return broker.with_result_backend(result_backend())
+```
+
+Pass the same result backend factory to `open_results(result_backend)` in the reader application. The backend applies `bucket_config` when creating the Object Store. An existing bucket keeps its server-side configuration. Set `ttl` in seconds to expire results and progress. Set `keep_results=False` to delete a result after fetching it. Readiness checks use object metadata. Call `await task.get_progress()` to read recorded progress or get `None` if it is absent. [Taskiq NATS adapter](https://github.com/taskiq-python/taskiq-nats)
+
 ## Available backends
 
 | Backend | Public import | Extra |
 | --- | --- | --- |
 | InMemory and dummy | `papilio_tasks.taskiq.results.local` | `taskiq` |
 | Standalone Redis, Cluster and Sentinel | `papilio_tasks.taskiq.results.redis` | `taskiq-redis` |
+| NATS JetStream Object Store | `papilio_tasks.taskiq.results.nats` | `taskiq-nats` |
 
 `InMemoryResultBackend(max_stored_results=100)` keeps results in the current process and evicts old entries when it reaches the limit. The `InMemoryBroker` already uses it by default. Use Dummy when callers only send tasks. Its readiness method always returns true and it discards execution outcomes. [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis)

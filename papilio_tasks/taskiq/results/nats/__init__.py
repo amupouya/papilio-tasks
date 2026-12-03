@@ -1,0 +1,2 @@
+from ._backend import NATSObjectStoreResultBackend as NATSObjectStoreResultBackend
+from ._backend import ObjectStoreConfig as ObjectStoreConfig
