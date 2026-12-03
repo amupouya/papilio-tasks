@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added import-safe namespaces for Taskiq brokers, worker, CLI, result backends and scheduler sources.
 - Redesigned the bilingual README headers with a live CI badge and release links.
 - Added contributor guidance and a Taskiq design backlog. Usage guides will ship with their capabilities.
 - Separated packaging checks from mock-based unit and real-service integration test suites.

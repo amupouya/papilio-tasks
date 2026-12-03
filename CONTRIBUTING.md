@@ -35,3 +35,5 @@ Mirror the capability path under the appropriate suite and include `__init__.py`
 ## Submit a change
 
 Open a focused pull request that links the tracked task and reports the caller-visible change, commands run and any unverified service behavior. Describe compatibility effects on imports, behavior, wire formats or durable records when applicable. Update the changelog for user-facing changes and follow the [development and release guide](docs/development.md) for packaging.
+
+Maintainers record approved work in small commits by responsibility and push verified increments to `main`. Package release is a separate approved step.
