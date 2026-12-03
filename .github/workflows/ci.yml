@@ -369,24 +369,33 @@ jobs:
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/sqs"
-      - name: Verify native S3 result records on MinIO
+      - name: Verify native S3 result records on VersityGW
         working-directory: ${{ runner.temp }}
         env:
           PAPILIO_TEST_S3_ACCESS_KEY: papilio_test
           PAPILIO_TEST_S3_SECRET_KEY: papilio-test-secret
         shell: bash
         run: |
-          container=$(docker run --detach --rm --publish 127.0.0.1::9000 \
-            --env MINIO_ROOT_USER="$PAPILIO_TEST_S3_ACCESS_KEY" \
-            --env MINIO_ROOT_PASSWORD="$PAPILIO_TEST_S3_SECRET_KEY" \
-            minio/minio:RELEASE.2025-04-22T22-12-26Z server /data)
-          trap 'docker rm --force "$container" >/dev/null' EXIT
-          address=$(docker port "$container" 9000/tcp)
-          export PAPILIO_TEST_S3_URL="http://$address"
+          s3_service=$(mktemp -d)
+          package="$s3_service/versitygw.deb"
+          curl --fail --silent --show-error --location --retry 3 \
+            --connect-timeout 5 --max-time 60 --output "$package" \
+            https://github.com/versity/versitygw/releases/download/v1.7.0/versitygw_1.7.0_linux_amd64.deb
+          printf '%s  %s\n' 4389c34a99c46ceec808d0394559a9c995c4c754329021490938aa11cf05e382 \
+            "$package" | sha256sum --check
+          dpkg-deb --extract "$package" "$s3_service"
+          mkdir "$s3_service/data"
+          export ROOT_ACCESS_KEY="$PAPILIO_TEST_S3_ACCESS_KEY"
+          export ROOT_SECRET_KEY="$PAPILIO_TEST_S3_SECRET_KEY"
+          export PAPILIO_TEST_S3_URL=http://127.0.0.1:17070
+          "$s3_service/usr/bin/versitygw" --port 127.0.0.1:17070 --health /health \
+            posix "$s3_service/data" > "$s3_service/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
           if ! curl --fail --silent --show-error --retry 5 --retry-all-errors \
             --connect-timeout 2 --max-time 3 \
-            "$PAPILIO_TEST_S3_URL/minio/health/ready" >/dev/null; then
-            docker logs "$container"
+            "$PAPILIO_TEST_S3_URL/health" >/dev/null; then
+            cat "$s3_service/server.log"
             exit 1
           fi
           python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/results/s3"
