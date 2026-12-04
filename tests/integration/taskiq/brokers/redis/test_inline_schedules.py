@@ -14,10 +14,10 @@ from taskiq.receiver import Receiver
 from taskiq.task import AsyncTaskiqTask
 
 from papilio_tasks.taskiq import Cron, Interval, Retry, TaskOptions
-from papilio_tasks.taskiq.brokers.redis import (
-    RedisRouter,
+from papilio_tasks.taskiq.brokers.redis_stream import (
     RedisStreamApp,
     RedisStreamBroker,
+    RedisStreamRouter,
 )
 from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
 
@@ -32,7 +32,7 @@ def test_redis_uses_the_same_task_options_for_manual_retry_and_beat() -> None:
     prefix = f"papilio-{uuid4().hex}"
     default = f"{prefix}:billing"
     priority = f"{prefix}:priority"
-    billing = RedisRouter(queue=default)
+    billing = RedisStreamRouter(queue=default)
     policy: TaskOptions = {
         "name": "billing.close_day",
         "schedule": Cron("* * * * *", offset="Asia/Tehran", schedule_id="daily"),

@@ -12,9 +12,9 @@ Save the app and its first task in `redis_jobs.py`.
 from asyncio import run
 from os import environ
 
-from papilio_tasks.taskiq.brokers.redis import RedisRouter, RedisStreamApp
+from papilio_tasks.taskiq.brokers.redis_stream import RedisStreamApp, RedisStreamRouter
 
-billing = RedisRouter()
+billing = RedisStreamRouter()
 
 
 @billing.task(name="billing.invoice")
@@ -36,11 +36,11 @@ if __name__ == "__main__":
     run(main())
 ```
 
-Start `papilio-tasks broker run redis_jobs:broker --workers 1`, then run `python redis_jobs.py` from another terminal. The worker prints `Issued INV-42`. The explicit task name stays the same when the worker imports the module and the sender runs it as a script. Use `RedisListApp(url, queue=...)` for a Redis list or `RedisPubSubApp(url, queue=...)` for a channel.
+Start `papilio-tasks broker run redis_jobs:broker --workers 1`, then run `python redis_jobs.py` from another terminal. The worker prints `Issued INV-42`. The explicit task name stays the same when the worker imports the module and the sender runs it as a script. Import `RedisListApp` and `RedisListRouter` from `papilio_tasks.taskiq.brokers.redis_list` for a Redis list. For a channel, import `RedisPubSubApp` and `RedisPubSubRouter` from `papilio_tasks.taskiq.brokers.redis_pubsub`.
 
 ## Configure routing and delivery
 
-Set a destination on `RedisRouter(queue="billing")` or on a task with `@billing.task(queue="priority")`. A task setting takes precedence over its router and the application default. `redis.create_broker(queue="priority")` creates a worker for that destination. A native `RedisStreamBroker` factory can configure `additional_streams`; the worker then registers the tasks for those streams too.
+Set a destination on a broker's router, such as `RedisStreamRouter(queue="billing")`, or on a task with `@billing.task(queue="priority")`. A task setting takes precedence over its router and the application default. `redis.create_broker(queue="priority")` creates a worker for that destination. A native `RedisStreamBroker` factory can configure `additional_streams`; the worker then registers the tasks for those streams too.
 
 In a long-running sender, enter `redis.producer()` once during application startup. `send()` uses the same native broker across requests. Finish outstanding sends before exiting the context. For native per-send options such as a custom task ID or labels, use `producer.kicker(invoice)` within that context. Each destination used for an override needs a worker with that task registered.
 
@@ -87,7 +87,7 @@ Run `papilio-tasks broker run redis_jobs:broker` and `papilio-tasks scheduler be
 
 Keep the router and worker setup from the example. Choose a factory for the deployment.
 
-| Deployment | Broker classes in `papilio_tasks.taskiq.brokers.redis` |
+| Deployment | Native broker classes |
 | --- | --- |
 | Redis Cluster | `ListQueueClusterBroker`, `RedisStreamClusterBroker` |
 | Redis Sentinel | `ListQueueSentinelBroker`, `PubSubSentinelBroker`, `RedisStreamSentinelBroker` |
@@ -97,7 +97,10 @@ For Cluster, pass a reachable seed URL. The client discovers the nodes serving e
 ```python
 from functools import partial
 
-from papilio_tasks.taskiq.brokers.redis import RedisStreamApp, RedisStreamClusterBroker
+from papilio_tasks.taskiq.brokers.redis_stream import (
+    RedisStreamApp,
+    RedisStreamClusterBroker,
+)
 
 factory = partial(
     RedisStreamClusterBroker,
@@ -112,7 +115,10 @@ For Sentinel, pass the discovery endpoints and the monitored primary's service n
 ```python
 from functools import partial
 
-from papilio_tasks.taskiq.brokers.redis import ListQueueSentinelBroker, RedisListApp
+from papilio_tasks.taskiq.brokers.redis_list import (
+    ListQueueSentinelBroker,
+    RedisListApp,
+)
 
 endpoints = [("127.0.0.1", 26379)]
 factory = partial(ListQueueSentinelBroker, endpoints, "billing")

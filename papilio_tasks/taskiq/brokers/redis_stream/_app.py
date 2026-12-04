@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from contextlib import AbstractAsyncContextManager
 from types import FunctionType
-from typing import TYPE_CHECKING, Generic, Protocol, TypeVar
+from typing import TYPE_CHECKING, Protocol
 
 from ... import schedulers
 from ..._tools.registration import (
@@ -10,58 +10,48 @@ from ..._tools.registration import (
     registration_options,
 )
 from ...schedulers._inline import store_inline_schedules
-from ._native import (
-    ListQueueBroker,
-    ListQueueClusterBroker,
-    PubSubBroker,
-    RedisStreamBroker,
-    RedisStreamClusterBroker,
-)
-from ._producer import RedisProducer, open_producer
-from ._router import RedisRouter, Route
-from ._sentinel import (
-    ListQueueSentinelBroker,
-    PubSubSentinelBroker,
-    RedisStreamSentinelBroker,
-)
+from ._native import RedisStreamBroker, RedisStreamClusterBroker
+from ._producer import RedisStreamProducer, open_producer
+from ._router import RedisStreamRouter, Route
+from ._sentinel import RedisStreamSentinelBroker
 
 if TYPE_CHECKING:
     from taskiq import ScheduleSource
 
-
-_RedisBroker = (
-    ListQueueBroker
-    | ListQueueClusterBroker
-    | ListQueueSentinelBroker
-    | PubSubBroker
-    | PubSubSentinelBroker
-    | RedisStreamBroker
-    | RedisStreamClusterBroker
-    | RedisStreamSentinelBroker
-)
-Broker = TypeVar("Broker", bound=_RedisBroker)
-Broker_co = TypeVar("Broker_co", bound=_RedisBroker, covariant=True)
+NativeBroker = RedisStreamBroker | RedisStreamClusterBroker | RedisStreamSentinelBroker
 
 
-class BrokerFactory(Protocol[Broker_co]):
-    def __call__(self, *, queue_name: str) -> Broker_co: ...
+class BrokerFactory(Protocol):
+    def __call__(self, *, queue_name: str) -> NativeBroker: ...
 
 
 def _named_queue(queue: str) -> str:
     if not queue:
-        raise ValueError("RedisApp requires a named Redis destination.")
+        raise ValueError("RedisStreamApp requires a named Redis destination.")
     return queue
 
 
-class RedisApplication(Generic[Broker]):
-    """Compose Redis task routers on fresh, application-configured native brokers."""
+class RedisStreamApp:
+    """Compose Taskiq workers for this Redis transport."""
 
-    def __init__(self, *, queue: str, broker_factory: BrokerFactory[Broker]) -> None:
+    def __init__(
+        self,
+        url: str | None = None,
+        *,
+        queue: str,
+        consumer_id: str = "0",
+        broker_factory: BrokerFactory | None = None,
+    ) -> None:
+        factory = broker_factory
+        if factory is None:
+            if url is None:
+                raise ValueError("Provide a Redis URL or a stream broker factory.")
+            factory = _stream_factory(url, consumer_id)
         self._queue = _named_queue(queue)
-        self._broker_factory = broker_factory
+        self._broker_factory = factory
         self._routes: dict[str, Route] = {}
 
-    def include_router(self, router: RedisRouter) -> None:
+    def include_router(self, router: RedisStreamRouter) -> None:
         """Resolve task, router and application defaults in that order."""
         queue = self._queue if router.queue is None else _named_queue(router.queue)
         routes = self._routes.copy()
@@ -83,7 +73,7 @@ class RedisApplication(Generic[Broker]):
             handlers.add(handler)
         self._routes = routes
 
-    def create_broker(self, *, queue: str | None = None) -> Broker:
+    def create_broker(self, *, queue: str | None = None) -> NativeBroker:
         """Create a native worker broker for its configured destination or streams."""
         selected = self._queue if queue is None else _named_queue(queue)
         broker = self._broker_factory(queue_name=selected)
@@ -91,14 +81,14 @@ class RedisApplication(Generic[Broker]):
             raise ValueError(
                 f"Redis worker factory must configure {selected!r} as its queue."
             )
-        queues = self._worker_queues(broker, selected)
+        queues = _worker_streams(broker, selected)
         routes = [route for route in self._routes.values() if route.queue in queues]
         if not routes:
             raise ValueError(f"No tasks are registered for Redis worker {selected!r}.")
         for route in routes:
             handler = route.handler
             if not isinstance(handler, FunctionType):
-                raise TypeError("RedisRouter requires Python task functions.")
+                raise TypeError("RedisStreamRouter requires Python task functions.")
             broker.register_task(
                 copy_task_function(handler),
                 task_name=route.name,
@@ -112,9 +102,6 @@ class RedisApplication(Generic[Broker]):
             store_inline_schedules(broker, inline)
         return broker
 
-    def _worker_queues(self, _broker: Broker, queue: str) -> set[str]:
-        return {queue}
-
     def create_scheduler(
         self,
         *,
@@ -126,10 +113,26 @@ class RedisApplication(Generic[Broker]):
         broker = self.create_broker(queue=queue)
         return schedulers.Scheduler(broker, sources=sources, labels=labels)
 
-    def producer(self) -> AbstractAsyncContextManager[RedisProducer]:
+    def producer(self) -> AbstractAsyncContextManager[RedisStreamProducer]:
         """Start one native broker for use throughout the sending process lifespan."""
 
-        def factory() -> Broker:
+        def factory() -> NativeBroker:
             return self._broker_factory(queue_name=self._queue)
 
         return open_producer(factory, self._routes)
+
+
+def _worker_streams(broker: NativeBroker, queue: str) -> set[str]:
+    queues = {queue, *broker.additional_streams}
+    if isinstance(broker, RedisStreamClusterBroker):
+        slots = {broker.redis.keyslot(name) for name in queues}
+        if len(slots) > 1:
+            raise ValueError("Redis Cluster worker streams must share a hash slot.")
+    return queues
+
+
+def _stream_factory(url: str, consumer_id: str) -> BrokerFactory:
+    def create(*, queue_name: str) -> RedisStreamBroker:
+        return RedisStreamBroker(url, queue_name=queue_name, consumer_id=consumer_id)
+
+    return create

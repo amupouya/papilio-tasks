@@ -6,18 +6,28 @@ from uuid import uuid4
 
 import pytest
 from redis.asyncio import Redis
+from taskiq import AsyncBroker
 from taskiq.receiver import Receiver
 from taskiq.task import AsyncTaskiqTask
 
-from papilio_tasks.taskiq.brokers.redis import (
+from papilio_tasks.taskiq.brokers.redis_list import (
     ListQueueBroker,
+    RedisListApp,
+    RedisListRouter,
+)
+from papilio_tasks.taskiq.brokers.redis_pubsub import (
     PubSubBroker,
-    RedisApp,
-    RedisRouter,
+    RedisPubSubApp,
+    RedisPubSubRouter,
+)
+from papilio_tasks.taskiq.brokers.redis_stream import (
+    RedisStreamApp,
     RedisStreamBroker,
+    RedisStreamRouter,
 )
 
 _Broker = ListQueueBroker | PubSubBroker | RedisStreamBroker
+_Router = RedisListRouter | RedisPubSubRouter | RedisStreamRouter
 
 
 @pytest.mark.parametrize(
@@ -36,45 +46,79 @@ def test_redis_routes_tasks_to_native_workers(broker_type: type[_Broker]) -> Non
         brokers: list[_Broker] = []
         received: list[tuple[str, int]] = []
 
-        def factory(*, queue_name: str) -> _Broker:
-            if broker_type is RedisStreamBroker and queue_name == billing:
-                broker = RedisStreamBroker(
-                    url,
-                    queue_name=queue_name,
-                    additional_streams={priority: ">"},
-                    client_name=client_name,
-                )
-            else:
-                broker = broker_type(
-                    url, queue_name=queue_name, client_name=client_name
-                )
-            brokers.append(broker)
-            return broker
-
-        app = RedisApp(queue=default, broker_factory=factory)
-        reports = RedisRouter()
-        invoices = RedisRouter(queue=billing)
-
-        @reports.task
         async def report(value: int) -> int:
             received.append((default, value))
             return value
 
-        @invoices.task
         async def invoice(value: int) -> int:
             received.append((billing, value))
             return value
 
-        @invoices.task(queue=priority)
         async def retry(value: int) -> int:
             received.append((priority, value))
             return value
 
-        app.include_router(reports)
-        app.include_router(invoices)
+        def declare(reports: _Router, invoices: _Router) -> None:
+            reports.task(report)
+            invoices.task(invoice)
+            invoices.task(retry, queue=priority)
+
+        app: RedisListApp | RedisPubSubApp | RedisStreamApp
+        if broker_type is RedisStreamBroker:
+
+            def stream_factory(*, queue_name: str) -> RedisStreamBroker:
+                extra: dict[str, str | int] = (
+                    {priority: ">"} if queue_name == billing else {}
+                )
+                broker = RedisStreamBroker(
+                    url,
+                    queue_name=queue_name,
+                    additional_streams=extra,
+                    client_name=client_name,
+                )
+                brokers.append(broker)
+                return broker
+
+            app = RedisStreamApp(queue=default, broker_factory=stream_factory)
+            stream_reports = RedisStreamRouter()
+            stream_invoices = RedisStreamRouter(queue=billing)
+            declare(stream_reports, stream_invoices)
+            app.include_router(stream_reports)
+            app.include_router(stream_invoices)
+        elif broker_type is PubSubBroker:
+
+            def pubsub_factory(*, queue_name: str) -> PubSubBroker:
+                broker = PubSubBroker(
+                    url, queue_name=queue_name, client_name=client_name
+                )
+                brokers.append(broker)
+                return broker
+
+            app = RedisPubSubApp(queue=default, broker_factory=pubsub_factory)
+            pubsub_reports = RedisPubSubRouter()
+            pubsub_invoices = RedisPubSubRouter(queue=billing)
+            declare(pubsub_reports, pubsub_invoices)
+            app.include_router(pubsub_reports)
+            app.include_router(pubsub_invoices)
+        else:
+
+            def list_factory(*, queue_name: str) -> ListQueueBroker:
+                broker = ListQueueBroker(
+                    url, queue_name=queue_name, client_name=client_name
+                )
+                brokers.append(broker)
+                return broker
+
+            app = RedisListApp(queue=default, broker_factory=list_factory)
+            list_reports = RedisListRouter()
+            list_invoices = RedisListRouter(queue=billing)
+            declare(list_reports, list_invoices)
+            app.include_router(list_reports)
+            app.include_router(list_invoices)
+
         assert not brokers
 
-        async def consume(worker: _Broker, count: int) -> None:
+        async def consume(worker: AsyncBroker, count: int) -> None:
             deliveries = worker.listen()
             async with aclosing(deliveries):
                 receiver = Receiver(worker)

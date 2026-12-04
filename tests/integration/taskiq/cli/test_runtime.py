@@ -55,7 +55,7 @@ def test_cli_runs_worker_and_beat_over_redis(tmp_path: Path) -> None:
         from os import environ
 
         from taskiq import TaskiqEvents, TaskiqState
-        from papilio_tasks.taskiq.brokers.redis import ListQueueBroker
+        from papilio_tasks.taskiq.brokers.redis_list import ListQueueBroker
         from papilio_tasks.taskiq.middlewares import TaskLoggingMiddleware
         from papilio_tasks.taskiq.schedulers.composition import At, ScheduleRouter, Scheduler
         from papilio_tasks.taskiq.schedulers.sources.redis import ListRedisScheduleSource

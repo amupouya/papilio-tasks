@@ -14,11 +14,11 @@ from taskiq.cli.scheduler.run import run_scheduler
 from taskiq.receiver import Receiver
 from taskiq_redis import RedisClusterScheduleSource as NativeClusterSource
 
-from papilio_tasks.taskiq.brokers.redis import (
+from papilio_tasks.taskiq.brokers.redis_list import (
     ListQueueClusterBroker,
     ListQueueSentinelBroker,
-    RedisApp,
-    RedisRouter,
+    RedisListApp,
+    RedisListRouter,
 )
 from papilio_tasks.taskiq.schedulers import At, ScheduleConflictError, Scheduler
 from papilio_tasks.taskiq.schedulers.sources.redis import (
@@ -30,7 +30,7 @@ from ...._redis_topologies import HOST, Cluster, Sentinel, command
 
 
 async def _dispatch(
-    app: RedisApp[ListQueueClusterBroker] | RedisApp[ListQueueSentinelBroker],
+    app: RedisListApp,
     scheduler: Scheduler,
     source: ScheduleSource,
 ) -> None:
@@ -55,8 +55,8 @@ def test_cluster_dispatches_native_records_across_slots(cluster: Cluster) -> Non
     prefix = f"papilio-schedules-{uuid4().hex}"
     queue = f"{prefix}:jobs"
     factory = partial(ListQueueClusterBroker, cluster.url)
-    app = RedisApp(queue=queue, broker_factory=factory)
-    routes = RedisRouter()
+    app = RedisListApp(queue=queue, broker_factory=factory)
+    routes = RedisListRouter()
     received: list[int] = []
 
     @routes.task
@@ -116,8 +116,8 @@ def test_cluster_manages_a_schedule_after_its_slot_changes_primary(
     prefix = f"papilio-managed-{uuid4().hex}"
     queue = f"{prefix}:jobs"
     factory = partial(ListQueueClusterBroker, cluster.url)
-    app = RedisApp(queue=queue, broker_factory=factory)
-    routes = RedisRouter()
+    app = RedisListApp(queue=queue, broker_factory=factory)
+    routes = RedisListRouter()
     received: list[int] = []
 
     @routes.task
@@ -172,8 +172,8 @@ def test_sentinel_source_dispatches_after_primary_promotion(sentinel: Sentinel) 
     prefix = f"papilio-schedules-{uuid4().hex}"
     sentinels = [(HOST, sentinel.port)]
     factory = partial(ListQueueSentinelBroker, sentinels, sentinel.name)
-    app = RedisApp(queue=f"{prefix}:jobs", broker_factory=factory)
-    routes = RedisRouter()
+    app = RedisListApp(queue=f"{prefix}:jobs", broker_factory=factory)
+    routes = RedisListRouter()
     received: list[int] = []
 
     @routes.task

@@ -53,20 +53,20 @@ For a local application with several feature modules, use [`InMemoryApp`](broker
 Install the Redis extra. Use a running Redis instance or, if you have Docker, start a disposable one on your machine.
 
 ```bash
-python -m pip install 'papilio-tasks[taskiq-redis]'
+python -m pip install '.[taskiq-redis]'
 docker run --rm -d --name papilio-redis -p 127.0.0.1:6379:6379 redis:8.10.3-trixie
 ```
 
-The example uses `redis://127.0.0.1:6379/0`. Set `PAPILIO_REDIS_URL` in each terminal if you use a different instance.
+Run the installation command from a Papilio Tasks checkout. The example uses `redis://127.0.0.1:6379/0`. Set `PAPILIO_REDIS_URL` in each terminal if you use a different instance.
 
 ### Define tasks in the feature
 
 Create a `billing` directory with an empty `__init__.py`. Save the following code as `billing/tasks.py`. The router holds the feature's declarations and the application registers them when it calls `include_router()`.
 
 ```python
-from papilio_tasks.taskiq.brokers.redis import RedisRouter
+from papilio_tasks.taskiq.brokers.redis_list import RedisListRouter
 
-router = RedisRouter()
+router = RedisListRouter()
 
 
 @router.task(name="billing.total_cents")
@@ -76,13 +76,13 @@ async def total_cents(unit_cents: int, quantity: int) -> int:
 
 ### Compose the application
 
-Save this as `redis_jobs.py` beside the `billing` directory. The application adds the feature's router and exports the broker that the worker will load. A broker factory enables the Redis result backend for both sending and execution. For jobs whose results you never read, [`RedisApp.lists()`](redis.md) is sufficient.
+Save this as `redis_jobs.py` beside the `billing` directory. The application adds the feature's router and exports the broker that the worker will load. A broker factory enables the Redis result backend for both sending and execution. For jobs whose results you never read, [`RedisListApp`](redis.md) is sufficient.
 
 ```python
 from os import environ
 
 from billing.tasks import router as billing_router
-from papilio_tasks.taskiq.brokers.redis import ListQueueBroker, RedisApp
+from papilio_tasks.taskiq.brokers.redis_list import ListQueueBroker, RedisListApp
 from papilio_tasks.taskiq.results.redis import RedisAsyncResultBackend
 
 redis_url = environ.get("PAPILIO_REDIS_URL", "redis://127.0.0.1:6379/0")
@@ -94,7 +94,7 @@ def create_redis_broker(*, queue_name: str) -> ListQueueBroker:
     return broker.with_result_backend(results)
 
 
-app = RedisApp(queue="papilio-demo", broker_factory=create_redis_broker)
+app = RedisListApp(queue="papilio-demo", broker_factory=create_redis_broker)
 app.include_router(billing_router)
 broker = app.create_broker()
 ```
@@ -144,9 +144,9 @@ Add a second feature beside `billing`. Create a `reporting` directory with an em
 
 ```python
 from papilio_tasks.taskiq import Interval
-from papilio_tasks.taskiq.brokers.redis import RedisRouter
+from papilio_tasks.taskiq.brokers.redis_list import RedisListRouter
 
-router = RedisRouter()
+router = RedisListRouter()
 
 
 @router.task(name="reporting.heartbeat", schedule=Interval(5))
@@ -163,7 +163,7 @@ from reporting.tasks import router as reporting_router
 Then use this application setup at the end of `redis_jobs.py`.
 
 ```python
-app = RedisApp(queue="papilio-demo", broker_factory=create_redis_broker)
+app = RedisListApp(queue="papilio-demo", broker_factory=create_redis_broker)
 app.include_router(billing_router)
 app.include_router(reporting_router)
 broker = app.create_broker()

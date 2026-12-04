@@ -7,15 +7,21 @@ import pytest
 from taskiq.abc.broker import AsyncBroker
 from taskiq.receiver import Receiver
 
-from papilio_tasks.taskiq.brokers.redis import (
+from papilio_tasks.taskiq.brokers.redis_list import (
     ListQueueClusterBroker,
     ListQueueSentinelBroker,
-    PubSubSentinelBroker,
-    RedisApp,
     RedisListApp,
-    RedisRouter,
+    RedisListRouter,
+)
+from papilio_tasks.taskiq.brokers.redis_pubsub import (
+    PubSubSentinelBroker,
+    RedisPubSubApp,
+    RedisPubSubRouter,
+)
+from papilio_tasks.taskiq.brokers.redis_stream import (
     RedisStreamApp,
     RedisStreamClusterBroker,
+    RedisStreamRouter,
     RedisStreamSentinelBroker,
 )
 
@@ -47,14 +53,11 @@ def test_cluster_delivers_tasks_and_follows_a_promoted_replica(
     queue = f"{{{name}}}:jobs"
     extra = f"{{{name}}}:priority"
     received: list[int] = []
-    router = RedisRouter()
 
-    @router.task
     async def publish(value: int) -> int:
         received.append(value)
         return value
 
-    @router.task(queue=extra)
     async def prioritize(value: int) -> None:
         received.append(value)
 
@@ -67,10 +70,17 @@ def test_cluster_delivers_tasks_and_follows_a_promoted_replica(
             queue=queue,
             broker_factory=partial(stream_factory, additional_streams={extra: ">"}),
         )
+        stream_router = RedisStreamRouter()
+        stream_router.task(publish)
+        stream_router.task(prioritize, queue=extra)
+        app.include_router(stream_router)
     else:
         list_factory = partial(ListQueueClusterBroker, cluster.url, client_name=name)
         app = RedisListApp(queue=queue, broker_factory=list_factory)
-    app.include_router(router)
+        list_router = RedisListRouter()
+        list_router.task(publish)
+        list_router.task(prioritize, queue=extra)
+        app.include_router(list_router)
 
     async def verify() -> None:
         worker = app.create_broker()
@@ -111,22 +121,49 @@ def test_sentinel_delivers_tasks_and_releases_discovery_clients(
 ) -> None:
     name = f"papilio-{uuid4().hex}"
     sentinels = [(HOST, sentinel.port)]
-    factory = partial(
-        broker_type,
-        sentinels,
-        sentinel.name,
-        client_name=name,
-        sentinel_kwargs={"client_name": name},
-    )
-    app = RedisApp(queue=name, broker_factory=factory)
-    router = RedisRouter()
     received: list[int] = []
 
-    @router.task
     async def publish(value: int) -> None:
         received.append(value)
 
-    app.include_router(router)
+    options = {"client_name": name}
+    app: RedisListApp | RedisPubSubApp | RedisStreamApp
+    if broker_type is ListQueueSentinelBroker:
+        list_factory = partial(
+            ListQueueSentinelBroker,
+            sentinels,
+            sentinel.name,
+            client_name=name,
+            sentinel_kwargs=options,
+        )
+        app = RedisListApp(queue=name, broker_factory=list_factory)
+        list_router = RedisListRouter()
+        list_router.task(publish)
+        app.include_router(list_router)
+    elif broker_type is PubSubSentinelBroker:
+        pubsub_factory = partial(
+            PubSubSentinelBroker,
+            sentinels,
+            sentinel.name,
+            client_name=name,
+            sentinel_kwargs=options,
+        )
+        app = RedisPubSubApp(queue=name, broker_factory=pubsub_factory)
+        pubsub_router = RedisPubSubRouter()
+        pubsub_router.task(publish)
+        app.include_router(pubsub_router)
+    else:
+        stream_factory = partial(
+            RedisStreamSentinelBroker,
+            sentinels,
+            sentinel.name,
+            client_name=name,
+            sentinel_kwargs=options,
+        )
+        app = RedisStreamApp(queue=name, broker_factory=stream_factory)
+        stream_router = RedisStreamRouter()
+        stream_router.task(publish)
+        app.include_router(stream_router)
 
     async def verify() -> None:
         primary = await to_thread(sentinel.primary_port)

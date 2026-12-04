@@ -26,7 +26,7 @@ class Declaration:
 
 
 @dataclass(frozen=True, slots=True, eq=False)
-class RedisRouter:
+class RedisListRouter:
     """Collect a feature's task functions and default Redis destination."""
 
     queue: str | None = None
@@ -71,7 +71,7 @@ class RedisRouter:
         def declare(function: _Task) -> _Task:
             handler = function
             if not isinstance(handler, FunctionType):
-                raise TypeError("RedisRouter requires Python task functions.")
+                raise TypeError("RedisListRouter requires Python task functions.")
             self._tasks.append(Declaration(handler, queue, options))
             return function
 

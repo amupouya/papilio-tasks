@@ -15,7 +15,11 @@ from taskiq.cli.scheduler.run import run_scheduler
 from taskiq.receiver import Receiver
 from taskiq.serializers import PickleSerializer
 
-from papilio_tasks.taskiq.brokers.redis import ListQueueBroker, RedisApp, RedisRouter
+from papilio_tasks.taskiq.brokers.redis_list import (
+    ListQueueBroker,
+    RedisListApp,
+    RedisListRouter,
+)
 from papilio_tasks.taskiq.schedulers import (
     At,
     Cron,
@@ -49,7 +53,7 @@ def test_redis_persists_and_delivers_one_time_schedule(
         def factory(*, queue_name: str) -> ListQueueBroker:
             return ListQueueBroker(redis_url, queue_name=queue_name)
 
-        routes = RedisRouter(queue=destination)
+        routes = RedisListRouter(queue=destination)
         received: list[int] = []
 
         @routes.task
@@ -57,7 +61,7 @@ def test_redis_persists_and_delivers_one_time_schedule(
             received.append(value)
             return value
 
-        app = RedisApp(queue=f"{prefix}:default", broker_factory=factory)
+        app = RedisListApp(queue=f"{prefix}:default", broker_factory=factory)
         app.include_router(routes)
         source = source_type(redis_url, prefix=prefix, client_name=prefix)
         scheduler = app.create_scheduler(queue=destination, sources=[source])
@@ -145,13 +149,13 @@ def test_redis_list_changes_the_record_and_dispatch_index_together() -> None:
     def factory(*, queue_name: str) -> ListQueueBroker:
         return PausingBroker(url, queue_name=queue_name)
 
-    routes = RedisRouter(queue=destination)
+    routes = RedisListRouter(queue=destination)
 
     @routes.task
     async def invoice(value: int, context: Context = _CONTEXT) -> None:
         received.append((value, context.message.labels["schedule_id"]))
 
-    app = RedisApp(queue=destination, broker_factory=factory)
+    app = RedisListApp(queue=destination, broker_factory=factory)
     app.include_router(routes)
     source = ListRedisScheduleSource(url, prefix=prefix)
     scheduler = app.create_scheduler(queue=destination, sources=[source])

@@ -7,14 +7,14 @@ from ..._tools.publishing import TaskProducer, publication
 from ._router import Route
 
 
-class RedisProducer(TaskProducer):
-    """Send tasks with the module destinations resolved by a RedisApp."""
+class RedisListProducer(TaskProducer):
+    """Send tasks with the module destinations resolved by a RedisListApp."""
 
 
 @asynccontextmanager
 async def open_producer(
     factory: Callable[[], AsyncBroker], routes: Mapping[str, Route]
-) -> AsyncGenerator[RedisProducer, None]:
+) -> AsyncGenerator[RedisListProducer, None]:
     broker = factory()
     try:
         publications = {
@@ -23,7 +23,7 @@ async def open_producer(
             )
             for route in routes.values()
         }
-        producer = RedisProducer(broker, publications)
+        producer = RedisListProducer(broker, publications)
         await broker.startup()
         try:
             yield producer

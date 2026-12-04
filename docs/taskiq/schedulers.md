@@ -64,18 +64,18 @@ Build the scheduler once per process after including the task routers. Inline sc
 
 ## Compose schedules
 
-Install the `taskiq` extra for native and modular schedules. The example uses `taskiq-redis` and a running Redis instance for delivery.
+From a project checkout, install the `taskiq-redis` extra. The example uses a running Redis instance for delivery.
 
 ```bash
-python -m pip install 'papilio-tasks[taskiq-redis]'
+python -m pip install '.[taskiq-redis]'
 ```
 
 ```python
 # billing.py
-from papilio_tasks.taskiq.brokers.redis import RedisRouter
+from papilio_tasks.taskiq.brokers.redis_list import RedisListRouter
 from papilio_tasks.taskiq.schedulers.composition import Cron, ScheduleRouter
 
-tasks = RedisRouter(queue="billing")
+tasks = RedisListRouter(queue="billing")
 schedules = ScheduleRouter()
 
 
@@ -93,15 +93,14 @@ schedules.add(
 
 ```python
 # billing_jobs.py
-from functools import partial
 from os import environ
 
-from papilio_tasks.taskiq.brokers.redis import ListQueueBroker, RedisApp
+from papilio_tasks.taskiq.brokers.redis_list import RedisListApp
 
 import billing
 
 redis_url = environ.get("PAPILIO_REDIS_URL", "redis://127.0.0.1:6379/0")
-app = RedisApp(queue="billing", broker_factory=partial(ListQueueBroker, redis_url))
+app = RedisListApp(redis_url, queue="billing")
 app.include_router(billing.tasks)
 
 broker = app.create_broker()
