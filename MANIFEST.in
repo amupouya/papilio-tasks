@@ -1,4 +1,4 @@
-include README.fa.md CHANGELOG.md CONTRIBUTING.md
+include README.fa.md CHANGELOG.md CONTRIBUTING.md DEVELOPMENT.md
 include assets/logo-dark.webp assets/logo-light.webp
 include .github/workflows/ci.yml
 recursive-include docs *.md

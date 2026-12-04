@@ -13,7 +13,7 @@
   </p>
   <p>
     <a href="README.fa.md">فارسی</a> ·
-    <a href="docs/README.md">Design</a> ·
+    <a href="docs/README.md">Documentation</a> ·
     <a href="CONTRIBUTING.md">Contributing</a> ·
     <a href="https://github.com/amupouya/papilio-tasks/releases">Releases</a>
   </p>
@@ -21,9 +21,7 @@
 
 ## Project status
 
-Version 3.0.0 provides the Taskiq integration for typed tasks, modular broker routing, persisted schedules and optional Dishka dependencies. [Broker quickstart](docs/taskiq/brokers.md)
-
-Build and verify the distribution from this checkout with the [development and release guide](docs/development.md).
+Version 3.0.0 provides the Taskiq integration for typed tasks, modular broker routing, persisted schedules and optional Dishka dependencies. [Learn Taskiq with Papilio Tasks](docs/README.md)
 
 ## Quickstart
 

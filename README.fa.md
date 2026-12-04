@@ -13,7 +13,7 @@
   </p>
   <p>
     <a href="README.md">English</a> ·
-    <a href="docs/README.md">طراحی</a> ·
+    <a href="docs/README.md">راهنمای یادگیری</a> ·
     <a href="CONTRIBUTING.md">مشارکت</a> ·
     <a href="https://github.com/amupouya/papilio-tasks/releases">انتشارها</a>
   </p>
@@ -21,9 +21,7 @@
 
 ## وضعیت پروژه
 
-نسخهٔ 3.0.0 یکپارچگی Taskiq برای تسک‌های تایپ‌دار، مسیریابی ماژولار بروکر، زمان‌بندی پایدار و تزریق وابستگی اختیاری با Dishka را ارائه می‌کند. [راهنمای شروع با بروکرها](docs/taskiq/brokers.md)
-
-روش ساخت و بررسی بسته از همین پوشه در [راهنمای توسعه و انتشار](docs/development.md) آمده است.
+نسخهٔ 3.0.0 یکپارچگی Taskiq برای تسک‌های تایپ‌دار، مسیریابی ماژولار بروکر، زمان‌بندی پایدار و تزریق وابستگی اختیاری با Dishka را ارائه می‌کند. [یادگیری Taskiq با Papilio Tasks](docs/README.md)
 
 ## شروع سریع
 
