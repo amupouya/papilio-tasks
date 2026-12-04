@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from papilio_tasks.faststream.brokers.rabbit import (
     RabbitApp,
+    RabbitBroker,
     RabbitEvent,
     RabbitExchange,
     RabbitMessage,
@@ -95,7 +96,7 @@ def test_quorum_retry_recovers_and_dead_letters_exhausted_or_permanent_failures(
                 assert await observed.get() is permanent
                 assert attempts["invalid"] == 1
         finally:
-            broker = app.create_broker()
+            broker = RabbitBroker(rabbit_url)
             async with broker:
                 native_queue = await broker.declare_queue(queue)
                 await native_queue.delete(if_unused=False, if_empty=False)

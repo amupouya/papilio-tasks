@@ -2,7 +2,6 @@ from asyncio import Queue, run, sleep, timeout
 from uuid import uuid4
 
 import pytest
-from faststream import FastStream
 from faststream.mqtt import MQTTMessage
 from pydantic import BaseModel
 from sqlalchemy import MetaData, select
@@ -52,8 +51,6 @@ def test_mqtt_outbox_waits_for_a_successful_puback(
 
     receiver = MQTTApp(mqtt_url)
     receiver.include_router(router)
-    broker = receiver.create_broker()
-    consumer = FastStream(broker)
     sender = MQTTApp(mqtt_url)
 
     async def verify() -> None:
@@ -77,7 +74,7 @@ def test_mqtt_outbox_waits_for_a_successful_puback(
                 rejected_row = await writer.publish(rejected, payload)
                 accepted_row = await writer.publish(reading, payload)
 
-            async with timeout(18), consumer, relay:
+            async with timeout(18), receiver, relay:
                 value, name, event_id, content_type = await deliveries.get()
                 assert (value, name, content_type) == (
                     42,

@@ -10,8 +10,10 @@ from uuid import uuid4
 
 _APPLICATION = """\
 from asyncio import run
+from collections.abc import AsyncIterator
 from os import environ
 
+from dishka import Provider, Scope, provide
 from sqlalchemy import MetaData
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -19,6 +21,8 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from papilio_tasks.faststream.brokers.rabbit import (
     RabbitApp, RabbitEvent, RabbitExchange, RabbitQueue, RabbitRouter,
 )
+from papilio_tasks.faststream.dependencies.dishka import FromDishka
+from papilio_tasks.faststream.middlewares import BaseMiddleware
 from papilio_tasks.faststream.outbox.postgresql import PostgresOutbox, make_outbox_table
 
 prefix = environ["TEST_PREFIX"]
@@ -34,12 +38,30 @@ queue = RabbitQueue(f"{prefix}.billing", routing_key="placed", auto_delete=True)
 event = RabbitEvent(str, name="orders.placed", exchange=exchange, routing_key="placed")
 router = RabbitRouter(queue=queue)
 
+class Billing:
+    def invoice(self, order_id: str) -> None:
+        print(f"Invoiced {order_id}", flush=True)
+
+class BillingProvider(Provider):
+    @provide(scope=Scope.APP)
+    async def billing(self) -> AsyncIterator[Billing]:
+        try:
+            yield Billing()
+        finally:
+            print("Billing service closed", flush=True)
+
+class ObserveDelivery(BaseMiddleware):
+    async def on_receive(self) -> None:
+        print("Billing worker received delivery", flush=True)
+
 @router.subscriber(event)
-async def invoice(order_id: str) -> None:
-    print(f"Invoiced {order_id}", flush=True)
+async def invoice(order_id: str, billing: FromDishka[Billing]) -> None:
+    billing.invoice(order_id)
 
 worker = RabbitApp(rabbit_url)
 worker.include_router(router)
+worker.add_middleware(ObserveDelivery)
+worker.use_dishka(BillingProvider())
 publisher = RabbitApp(rabbit_url)
 relay = outbox.create_relay(engine, target=publisher)
 
@@ -116,8 +138,10 @@ def test_faststream_cli_runs_worker_and_outbox_as_separate_processes(
             with relay_process as (relay, relay_log):
                 _wait(relay, relay_log, "FastStream app started successfully")
                 _wait(worker, worker_log, "Invoiced ORD-42")
+                assert "Billing worker received delivery" in worker_log.read_text()
             assert relay.returncode == 0, relay_log.read_text()
         assert worker.returncode == 0, worker_log.read_text()
+        assert worker_log.read_text().count("Billing service closed") == 1
     finally:
         cleanup = [
             executable,

@@ -5,7 +5,7 @@ from .._app import App
 from .._connection import connected
 from ._native import Channel, NativeRouter, RabbitBroker
 from ._producer import RabbitProducer
-from ._router import RabbitRouter, Subscription
+from ._router import RabbitRouter
 
 
 def _create_broker(url: str) -> RabbitBroker:
@@ -24,7 +24,7 @@ class RabbitApp(App):
     ) -> None:
         self._url = url
         self._broker_factory = broker_factory
-        self._subscriptions: dict[str, Subscription] = {}
+        self._subscriptions: set[str] = set()
         self._consumer = self._broker_factory(self._url)
         super().__init__(self._consumer)
 
@@ -39,19 +39,12 @@ class RabbitApp(App):
                     f"Queue {name!r} already has a subscriber. "
                     "Use a separate queue for another event or consumer."
                 )
-            subscriptions[name] = declaration
+            subscriptions.add(name)
         native_router = NativeRouter()
         for declaration in declarations:
             declaration.register(native_router)
         self._consumer.include_router(native_router)
         self._subscriptions = subscriptions
-
-    def create_broker(self) -> RabbitBroker:
-        """Create a native consumer broker without connecting it."""
-        broker = self._broker_factory(self._url)
-        for declaration in self._subscriptions.values():
-            declaration.register(broker)
-        return broker
 
     @asynccontextmanager
     async def producer(self) -> AsyncGenerator[RabbitProducer]:

@@ -2,8 +2,6 @@ from asyncio import Queue, run, sleep, timeout
 from uuid import uuid4
 
 import pytest
-from faststream import FastStream
-from faststream.nats import NatsMessage
 from pydantic import BaseModel
 from sqlalchemy import MetaData, select
 from sqlalchemy.engine import make_url
@@ -13,6 +11,7 @@ from papilio_tasks.faststream.brokers.nats import (
     JStream,
     NatsApp,
     NatsEvent,
+    NatsMessage,
     NatsRouter,
 )
 from papilio_tasks.faststream.outbox.postgresql import PostgresOutbox, make_outbox_table
@@ -51,8 +50,6 @@ def test_outbox_waits_for_jetstream_and_preserves_delivery_metadata(
 
     receiver = NatsApp(nats_url)
     receiver.include_router(router)
-    broker = receiver.create_broker()
-    consumer = FastStream(broker)
     sender = NatsApp(nats_url)
 
     async def verify() -> None:
@@ -87,7 +84,7 @@ def test_outbox_waits_for_jetstream_and_preserves_delivery_metadata(
                     await sleep(0.1)
 
                 # The relay has already tried to send before the stream existed.
-                async with consumer:
+                async with receiver:
                     order_id, name, event_id, deduplication_id = await deliveries.get()
                     assert (order_id, name) == ("ORD-42", "orders.placed")
                     assert event_id and deduplication_id == event_id

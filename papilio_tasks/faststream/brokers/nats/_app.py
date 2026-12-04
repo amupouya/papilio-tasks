@@ -41,13 +41,6 @@ class NatsApp(App):
         self._consumer.include_router(native_router)
         self._subscriptions = subscriptions
 
-    def create_broker(self) -> NatsBroker:
-        """Create a native consumer broker without connecting it."""
-        broker = self._broker_factory(self._servers)
-        for declaration in self._subscriptions.values():
-            declaration.register(broker)
-        return broker
-
     @asynccontextmanager
     async def producer(self) -> AsyncGenerator[NatsProducer]:
         """Open a publisher-only broker for reuse across sends."""

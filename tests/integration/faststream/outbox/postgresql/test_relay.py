@@ -4,8 +4,6 @@ from uuid import uuid4
 
 import pytest
 from dishka import Provider, Scope, make_async_container
-from faststream import FastStream
-from faststream.rabbit import RabbitMessage
 from faststream_outbox import OutboxBroker
 from pydantic import BaseModel
 from sqlalchemy import Column, MetaData, String, Table, insert, select
@@ -14,8 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from papilio_tasks.faststream.brokers.rabbit import (
     RabbitApp,
+    RabbitBroker,
     RabbitEvent,
     RabbitExchange,
+    RabbitMessage,
     RabbitQueue,
     RabbitRouter,
 )
@@ -85,8 +85,8 @@ def test_outbox_uses_existing_session_and_relays_stored_destinations(
 
     receiver = RabbitApp(rabbit_url)
     receiver.include_router(router)
-    receiver_broker = receiver.create_broker()
-    consumer = FastStream(receiver_broker)
+    receiver_broker = receiver.broker
+    assert isinstance(receiver_broker, RabbitBroker)
     sender = RabbitApp(rabbit_url)
 
     async def verify() -> None:
@@ -123,7 +123,7 @@ def test_outbox_uses_existing_session_and_relays_stored_destinations(
 
             async with timeout(15), AsyncExitStack() as stack:
                 await stack.enter_async_context(container)
-                stack.push_async_callback(receiver_broker.stop)
+                stack.push_async_callback(receiver.stop)
                 await receiver_broker.connect()
                 await receiver_broker.declare_exchange(order_exchange)
                 await receiver_broker.declare_exchange(stock_exchange)
@@ -159,7 +159,7 @@ def test_outbox_uses_existing_session_and_relays_stored_destinations(
                             break
                     await sleep(0.02)
 
-                await consumer.start()
+                await receiver.start()
                 rows = [await deliveries.get() for _ in range(5)]
                 assert {row[:2] for row in rows} == {
                     (order_placed.name, "ORD-42"),

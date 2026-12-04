@@ -2,7 +2,6 @@ from asyncio import Queue, run, sleep, timeout
 from uuid import uuid4
 
 import pytest
-from faststream import FastStream
 from faststream.kafka import KafkaMessage
 from pydantic import BaseModel
 from sqlalchemy import MetaData, select
@@ -79,8 +78,6 @@ def test_outbox_routes_stored_payloads_to_two_kafka_topics(
 
     receiver = KafkaApp(kafka_servers)
     receiver.include_router(router)
-    receiver_broker = receiver.create_broker()
-    consumer = FastStream(receiver_broker)
     sender = target_factory(kafka_servers)
 
     async def verify() -> None:
@@ -100,7 +97,7 @@ def test_outbox_routes_stored_payloads_to_two_kafka_topics(
                 await writer.publish(order_placed, order)
                 await writer.publish_many(stock_reserved, [StockReserved(sku="SKU-9")])
 
-            async with timeout(28), consumer, relay:
+            async with timeout(28), receiver, relay:
                 first = await deliveries.get()
                 second = await deliveries.get()
                 assert {first[:3], second[:3]} == {

@@ -39,13 +39,6 @@ class RedisStreamApp(App):
         self._consumer.include_router(native_router)
         self._subscriptions = subscriptions
 
-    def create_broker(self) -> RedisBroker:
-        """Create a fresh native consumer broker without connecting it."""
-        broker = self._broker_factory(self._url)
-        for declaration in self._subscriptions.values():
-            declaration.register(broker)
-        return broker
-
     @asynccontextmanager
     async def producer(self) -> AsyncGenerator[RedisStreamProducer]:
         """Open a sending connection for reuse across publications."""

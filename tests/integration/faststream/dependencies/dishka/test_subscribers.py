@@ -9,8 +9,18 @@ from faststream import FastStream
 from faststream.context import ContextRepo
 from pydantic import BaseModel
 
-from papilio_tasks.faststream.brokers.nats import NatsApp, NatsEvent, NatsRouter
-from papilio_tasks.faststream.brokers.rabbit import RabbitApp, RabbitEvent, RabbitRouter
+from papilio_tasks.faststream.brokers.nats import (
+    NatsApp,
+    NatsBroker,
+    NatsEvent,
+    NatsRouter,
+)
+from papilio_tasks.faststream.brokers.rabbit import (
+    RabbitApp,
+    RabbitBroker,
+    RabbitEvent,
+    RabbitRouter,
+)
 from papilio_tasks.faststream.dependencies.dishka import (
     FastStreamProvider,
     FromDishka,
@@ -84,8 +94,10 @@ def test_dishka_isolates_concurrent_subscribers_and_closes_the_owned_container(
     rabbit.include_router(billing)
     nats = NatsApp(nats_url)
     nats.include_router(notices)
-    rabbit_broker = rabbit.create_broker()
-    nats_broker = nats.create_broker()
+    rabbit_broker = rabbit.broker
+    nats_broker = nats.broker
+    assert isinstance(rabbit_broker, RabbitBroker)
+    assert isinstance(nats_broker, NatsBroker)
     worker = FastStream(rabbit_broker, nats_broker)
     resources = Resources()
     container = make_async_container(resources, FastStreamProvider())

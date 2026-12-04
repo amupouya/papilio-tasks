@@ -23,26 +23,27 @@ order_placed = RabbitEvent(
 
 def test_router_snapshot_is_independent_and_conflicts_are_atomic() -> None:
     orders = RabbitRouter(queue="orders")
-    first = RabbitApp("amqp://unused")
-    second = RabbitApp("amqp://unused")
 
     @orders.subscriber(order_placed)
     async def place_order(event: OrderPlaced) -> None: ...
 
-    first.include_router(orders)
-
-    @orders.subscriber(order_placed, queue="archive")
-    async def archive_order(event: OrderPlaced) -> None: ...
-
-    second.include_router(orders)
-    with pytest.raises(ValueError, match="already has a subscriber"):
+    with patch.object(RabbitBroker, "connect") as connect:
+        first = RabbitApp("amqp://unused")
+        second = RabbitApp("amqp://unused")
         first.include_router(orders)
 
-    with patch.object(RabbitBroker, "connect") as connect:
-        first_broker = first.create_broker()
-        second_broker = second.create_broker()
+        @orders.subscriber(order_placed, queue="archive")
+        async def archive_order(event: OrderPlaced) -> None: ...
+
+        second.include_router(orders)
+        with pytest.raises(ValueError, match="already has a subscriber"):
+            first.include_router(orders)
         connect.assert_not_called()
 
+    first_broker = first.broker
+    second_broker = second.broker
+    assert isinstance(first_broker, RabbitBroker)
+    assert isinstance(second_broker, RabbitBroker)
     assert len(first_broker.subscribers) == 1
     assert len(second_broker.subscribers) == 2
     assert set(first_broker.subscribers).isdisjoint(second_broker.subscribers)

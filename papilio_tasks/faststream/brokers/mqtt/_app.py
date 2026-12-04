@@ -5,7 +5,7 @@ from .._app import App
 from .._connection import connected
 from ._native import MQTTBroker, NativeRouter
 from ._producer import MQTTProducer
-from ._router import MQTTRouter, Subscription
+from ._router import MQTTRouter
 
 
 class MQTTApp(App):
@@ -19,7 +19,7 @@ class MQTTApp(App):
     ) -> None:
         self._url = url
         self._broker_factory = broker_factory
-        self._subscriptions: dict[str, Subscription] = {}
+        self._subscriptions: set[str] = set()
         self._consumer = self._broker_factory(self._url)
         super().__init__(self._consumer)
 
@@ -33,19 +33,12 @@ class MQTTApp(App):
                 raise ValueError(
                     f"An MQTT subscriber is already registered for filter {topic_filter!r}."
                 )
-            subscriptions[topic_filter] = declaration
+            subscriptions.add(topic_filter)
         native_router = NativeRouter()
         for declaration in declarations:
             declaration.register(native_router)
         self._consumer.include_router(native_router)
         self._subscriptions = subscriptions
-
-    def create_broker(self) -> MQTTBroker:
-        """Create a native consumer broker without connecting it."""
-        broker = self._broker_factory(self._url)
-        for declaration in self._subscriptions.values():
-            declaration.register(broker)
-        return broker
 
     @asynccontextmanager
     async def producer(self) -> AsyncGenerator[MQTTProducer]:
