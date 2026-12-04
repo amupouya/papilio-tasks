@@ -39,7 +39,7 @@ jobs:
         run: |
           wheels=(dist/*.whl)
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-outbox-postgresql-dishka]"
+          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-outbox-postgresql-dishka]"
       - name: Check style and types
         run: |
           ruff check .
@@ -109,6 +109,8 @@ jobs:
             profile: faststream-confluent
           - python-version: '3.11'
             profile: faststream-nats
+          - python-version: '3.11'
+            profile: faststream-redis
           - python-version: '3.11'
             profile: faststream-outbox-postgresql
           - python-version: '3.11'
@@ -555,6 +557,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
+      redis:
+        image: redis:8.10.3-trixie
+        ports:
+          - 6379/tcp
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 12
       rabbitmq:
         image: rabbitmq:4.4.1-alpine
         env:
@@ -585,7 +592,8 @@ jobs:
       - name: Verify installed FastStream delivery and outbox
         working-directory: ${{ runner.temp }}
         env:
-          PAPILIO_TEST_PROFILE: faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-outbox-postgresql-dishka
+          PAPILIO_TEST_PROFILE: faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-outbox-postgresql-dishka
+          PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
           PAPILIO_TEST_KAFKA_SERVERS: 127.0.0.1:19092
           PAPILIO_TEST_RABBITMQ_URL: amqp://papilio_test:papilio_test@127.0.0.1:${{ job.services.rabbitmq.ports['5672'] }}/
           PAPILIO_TEST_POSTGRESQL_DSN: postgresql://papilio_test:papilio_test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/papilio_test
