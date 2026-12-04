@@ -7,8 +7,9 @@ from taskiq.kicker import AsyncKicker
 from taskiq.schedule_sources import LabelScheduleSource
 
 from .._inline import inline_schedules
-from .._managed import DispatchRecord, DispatchSource, ManagedScheduleSource
+from .._managed import ManagedScheduleSource
 from ..triggers import Trigger
+from ._dispatch import DispatchRecord, DispatchSource
 from ._records import inline_record, resolve_task, schedule_record, task_labels
 from ._router import ScheduleRouter
 from ._source import RouterScheduleSource
@@ -60,6 +61,9 @@ class Scheduler(TaskiqScheduler):
         if isinstance(source, DispatchSource):
             source = source.source
             if isinstance(task, DispatchRecord):
+                if task.one_time:
+                    await task.dispatch_once(source, self.broker)
+                    return
                 task = task.stored
         await super().on_ready(source, task)
 

@@ -189,6 +189,12 @@ def test_redis_list_changes_the_record_and_dispatch_index_together() -> None:
             future = datetime.now(UTC) + timedelta(days=1)
             future_index = time_index(future)
             await redis.set(future_index, "wrong type")
+            rejected_id = "rejected"
+            with pytest.raises(ResponseError, match="schedule index must be a list"):
+                await scheduler.schedule(
+                    writer, invoice, At(future, schedule_id=rejected_id), 43
+                )
+            assert await scheduler.get_schedule(writer, rejected_id) is None
             with pytest.raises(ResponseError, match="schedule index must be a list"):
                 await job.reschedule(At(future))
             assert job.trigger == At(due)

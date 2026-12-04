@@ -4,7 +4,7 @@ from taskiq import AsyncBroker, BrokerMessage
 from taskiq.acks import AckableMessage
 
 
-class Publication(AsyncBroker):
+class TrackedPublication(AsyncBroker):
     """Record one kicker's transport outcome without changing the running broker."""
 
     def __init__(self, broker: AsyncBroker) -> None:

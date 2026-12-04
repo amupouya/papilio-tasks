@@ -190,6 +190,8 @@ Use `await job.unschedule()` to delete the record. A change retains the schedule
 
 Use the Papilio source on both the writing application and beat. Beat skips paused records and checks stored revisions before enqueueing. A dispatch already admitted to the broker can still complete. Other sources retain their existing scheduling operations. [Taskiq scheduler and handle](https://taskiq-python.github.io/guide/scheduling-tasks.html)
 
+A due one-time record on a Papilio-managed source becomes eligible again on the next source refresh if beat cannot confirm publication. After a confirmed send, beat retries failed cleanup without another send while that process remains active. Run one active beat per schedule namespace or coordinate beat instances in your deployment. A lost confirmation or a restart before cleanup can lead to redelivery.
+
 ## Choose Redis Cluster or Sentinel
 
 The `taskiq-redis` extra also provides key-backed schedule sources for Cluster and Sentinel. Use the same connection settings, prefix and serializer in the scheduler and the writing application. Both sources use the native key format `{prefix}:{schedule_id}`. Use a separate prefix for the standalone list source, which stores its records in a different format.

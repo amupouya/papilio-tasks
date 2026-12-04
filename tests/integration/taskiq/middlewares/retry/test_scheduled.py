@@ -1,23 +1,29 @@
-from asyncio import create_task, run, sleep, timeout
+from asyncio import Event, create_task, run, sleep, timeout
 from contextlib import AsyncExitStack, aclosing
 from logging import INFO
 from os import environ
 from uuid import uuid4
 
 import pytest
-from taskiq import ScheduledTask
+from taskiq import BrokerMessage, ScheduledTask, TaskiqMessage, TaskiqMiddleware
 from taskiq.brokers.inmemory_broker import InmemoryResultBackend
 from taskiq.cli.scheduler.args import SchedulerArgs
 from taskiq.cli.scheduler.run import run_scheduler
 from taskiq.receiver import Receiver
 
 from papilio_tasks.taskiq import Retry
-from papilio_tasks.taskiq.brokers.rabbit import RabbitApp, RabbitRouter
+from papilio_tasks.taskiq.brokers.rabbit import (
+    AioPikaBroker,
+    Exchange,
+    Queue,
+    RabbitApp,
+    RabbitRouter,
+)
 from papilio_tasks.taskiq.middlewares import SmartRetryMiddleware, TaskLoggingMiddleware
 from papilio_tasks.taskiq.schedulers.composition import Scheduler
 
 
-def test_smart_retry_dispatches_a_stored_attempt_through_beat(
+def test_smart_retry_recovers_a_stored_attempt_without_restarting_beat(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     rabbit_url = environ.get("PAPILIO_TEST_RABBITMQ_URL")
@@ -31,11 +37,47 @@ def test_smart_retry_dispatches_a_stored_attempt_through_beat(
     router = RabbitRouter(queue=name)
     received: list[str] = []
     stored: list[ScheduledTask] = []
+    publications: list[tuple[str, str]] = []
+    refreshed_while_sending = Event()
+    release_send = Event()
+    cleanup_calls: list[str] = []
+
+    class FailFirstSend(AioPikaBroker):
+        async def kick(self, message: BrokerMessage) -> None:
+            if self.is_scheduler_process:
+                schedule_id = str(message.labels["schedule_id"])
+                publications.append((message.task_id, schedule_id))
+                if len(publications) == 1:
+                    raise ConnectionError("The first beat publication failed")
+                await release_send.wait()
+            await super().kick(message)
+
+    class FailAfterSend(TaskiqMiddleware):
+        def post_send(self, message: TaskiqMessage) -> None:
+            raise RuntimeError("The beat post-send hook failed")
+
+    def factory(url: str, exchange: Exchange, queues: list[Queue]) -> AioPikaBroker:
+        return FailFirstSend(url, exchange=exchange, task_queues=queues)
 
     class ObserveSource(ListRedisScheduleSource):
         async def add_schedule(self, schedule: ScheduledTask) -> None:
             await super().add_schedule(schedule)
             stored.append(schedule)
+
+    class FailFirstCleanup(ListRedisScheduleSource):
+        async def get_schedules(self) -> list[ScheduledTask]:
+            schedules = await super().get_schedules()
+            if len(publications) == 2 and not release_send.is_set():
+                refreshed_while_sending.set()
+            if len(cleanup_calls) == 1:
+                return []
+            return schedules
+
+        async def post_send(self, task: ScheduledTask) -> None:
+            cleanup_calls.append(task.schedule_id)
+            if len(cleanup_calls) == 1:
+                raise ConnectionError("The first cleanup could not reach Redis")
+            await super().post_send(task)
 
     @router.task(retry=Retry(max_retries=1, on=(TimeoutError,)))
     async def report(value: str) -> str:
@@ -44,11 +86,12 @@ def test_smart_retry_dispatches_a_stored_attempt_through_beat(
             raise TimeoutError("Report temporarily unavailable")
         return value
 
-    app = RabbitApp(rabbit_url, exchange=name, queue=name)
+    app = RabbitApp(rabbit_url, exchange=name, queue=name, broker_factory=factory)
     app.include_router(router)
     writer = ObserveSource(redis_url, prefix=name)
-    source = ListRedisScheduleSource(redis_url, prefix=name)
-    scheduler = Scheduler(app.worker(), sources=[source])
+    source = FailFirstCleanup(redis_url, prefix=name)
+    beat = app.worker().with_middlewares(FailAfterSend())
+    scheduler = Scheduler(beat, sources=[source])
     backend = InmemoryResultBackend[str]()
     worker = app.worker().with_result_backend(backend)
     log_name = "papilio_tasks.taskiq.tasks"
@@ -78,6 +121,10 @@ def test_smart_retry_dispatches_a_stored_attempt_through_beat(
             )
             runtime = create_task(run_scheduler(arguments))
             try:
+                await refreshed_while_sending.wait()
+                assert await writer.read_schedule(stored[0].schedule_id) is not None
+                assert not await backend.is_result_ready(job.task_id)
+                release_send.set()
                 await receiver.callback(await anext(deliveries), raise_err=True)
                 final = await backend.get_result(job.task_id)
                 assert final.raise_for_error().return_value == "INV-42"
@@ -86,7 +133,10 @@ def test_smart_retry_dispatches_a_stored_attempt_through_beat(
                 assert [vars(record)["task_retry_count"] for record in logs] == [0, 1]
                 while await writer.get_schedules():
                     await sleep(0.1)
+                assert publications == [(job.task_id, stored[0].schedule_id)] * 2
+                assert cleanup_calls == [stored[0].schedule_id] * 2
             finally:
+                release_send.set()
                 runtime.cancel()
                 await runtime
 

@@ -1,5 +1,6 @@
 from collections.abc import Iterable
 from logging import getLogger
+from uuid import NAMESPACE_URL, uuid5
 
 try:
     from taskiq import TaskiqMessage, TaskiqResult
@@ -12,8 +13,8 @@ except ModuleNotFoundError as error:
         "Retry middleware requires papilio-tasks[taskiq].", name=error.name
     ) from error
 
+from ..._tools._publication import TrackedPublication
 from ._policy import policy_for
-from ._publication import Publication
 
 __all__ = ["RetryMiddleware", "SimpleRetryMiddleware", "SmartRetryMiddleware"]
 
@@ -71,10 +72,15 @@ class SmartRetryMiddleware(_NativeSmartRetry):
         # The transport delay belongs to this publication, not to the stored job.
         kicker.labels.pop("delay", None)
         if self.schedule_source is not None:
+            attempt: object = kicker.labels.get("_retries")
+            if type(attempt) is int and kicker.custom_schedule_id is None:
+                name = f"papilio-taskiq/retry/{message.task_id}/{attempt}"
+                schedule_id = uuid5(NAMESPACE_URL, name)
+                kicker.with_schedule_id(schedule_id.hex)
             await super().on_send(kicker, message, delay)
             return
 
-        publication = Publication(kicker.broker)
+        publication = TrackedPublication(kicker.broker)
         kicker.with_broker(publication)
         try:
             if delay == 0:
