@@ -14,6 +14,7 @@ from papilio_tasks.faststream.brokers.rabbit import (
 )
 from papilio_tasks.faststream.brokers.rabbit.dishka import RabbitProducerProvider
 from papilio_tasks.faststream.dependencies.dishka import FromDishka
+from papilio_tasks.faststream.middlewares import BaseMiddleware
 
 
 class OrderPlaced(BaseModel):
@@ -45,6 +46,11 @@ def test_publisher_without_subscribers_reaches_two_feature_routers(
     )
     billed: Queue[str] = Queue()
     notified: Queue[str] = Queue()
+    observed: Queue[None] = Queue()
+
+    class ObserveMessage(BaseMiddleware):
+        async def on_receive(self) -> None:
+            observed.put_nowait(None)
 
     @billing.subscriber(order_placed)
     async def create_invoice(event: OrderPlaced, service: FromDishka[Billing]) -> None:
@@ -57,6 +63,7 @@ def test_publisher_without_subscribers_reaches_two_feature_routers(
     receiver = RabbitApp(rabbit_url)
     receiver.include_router(billing)
     receiver.include_router(notifications)
+    receiver.add_middleware(ObserveMessage)
     provider = Provider()
     provider.provide(Billing, scope=Scope.REQUEST)
     receiver.use_dishka(provider)
@@ -73,5 +80,6 @@ def test_publisher_without_subscribers_reaches_two_feature_routers(
                 await producer.publish(order_placed, event)
                 outcomes = await gather(billed.get(), notified.get())
                 assert outcomes == [order_id, order_id]
+                await gather(observed.get(), observed.get())
 
     run(verify())
