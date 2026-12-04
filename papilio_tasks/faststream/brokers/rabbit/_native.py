@@ -2,12 +2,16 @@ try:
     from faststream import AckPolicy
     from faststream.rabbit import Channel, RabbitBroker, RabbitExchange, RabbitQueue
     from faststream.rabbit.types import AioPikaSendableMessage
-except ModuleNotFoundError as error:
-    if error.name not in {"faststream", "aio_pika"}:
+except ImportError as error:
+    missing = error if isinstance(error, ModuleNotFoundError) else error.__cause__
+    if not isinstance(missing, ModuleNotFoundError) or missing.name not in {
+        "faststream",
+        "aio_pika",
+    }:
         raise
     raise ModuleNotFoundError(
         "Install papilio-tasks[faststream-rabbit] to use FastStream with RabbitMQ.",
-        name=error.name,
+        name=missing.name,
     ) from error
 
 __all__ = [
