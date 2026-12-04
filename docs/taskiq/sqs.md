@@ -136,3 +136,40 @@ For individual sends, `producer.kicker(retry).with_labels(group_id="customer-42"
 Taskiq deletes the message when it acknowledges it. An unacknowledged message becomes visible again when its visibility timeout expires. Use idempotent handlers and set visibility for the task's processing time. CI verifies both adapters against ElasticMQ. [SQS visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
 
 Both extras also provide S3 result storage. Attach the selected result backend in the broker factory and retrieve results by task ID from a separate process. [S3 result storage](results.md#store-results-in-amazon-s3)
+
+## Schedule and retry SQS tasks
+
+Add this task to `billing_tasks.py` on the same `billing` router.
+
+```python
+from papilio_tasks.taskiq import Cron, Retry
+
+
+@billing.task(
+    name="billing.close_day",
+    queue="papilio-priority.fifo",
+    group_id="invoices",
+    schedule=Cron("0 2 * * *", offset="Asia/Tehran"),
+    retry=Retry(2, on=(TimeoutError,)),
+    labels={"feature": "billing"},
+)
+async def close_day() -> None:
+    print("Closed billing day", flush=True)
+```
+
+Expose the worker and scheduler from the app configured for either adapter.
+
+```python
+# sqs_worker.py
+from sqs_app import sqs
+
+from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
+from papilio_tasks.taskiq.schedulers import Scheduler
+
+broker = sqs.worker().with_middlewares(SimpleRetryMiddleware())
+scheduler = Scheduler(sqs.worker())
+```
+
+Run the worker with `papilio-tasks broker run sqs_worker:broker` and beat with `papilio-tasks scheduler beat sqs_worker:scheduler`. Beat sends `close_day` to the FIFO queue at 02:00 Tehran time. Use `Interval(seconds)` for fixed intervals or `ScheduleRouter.add()` for calls with arguments. [Scheduler guide](schedulers.md)
+
+Both adapters send retries and beat publications directly to SQS. A FIFO retry keeps the original task ID and message group and uses a deduplication ID derived from the attempt. A later retry joins the group in publish order. Use `SmartRetryMiddleware(schedule_source=...)` for per-task FIFO delays. [Amazon SQS FIFO delivery](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-understanding-logic.html) · [SQS message timers](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-message-timers.html) · [Scheduled retry guide](middlewares.md#delay-the-next-attempt)

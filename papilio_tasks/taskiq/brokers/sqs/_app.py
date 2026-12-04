@@ -4,7 +4,12 @@ from functools import partial
 from types import FunctionType
 from typing import Generic, TypeVar, cast
 
-from ..._tools.registration import copy_task_function
+from ..._tools.registration import (
+    copy_task_function,
+    registration_name,
+    registration_options,
+)
+from ...schedulers._inline import store_inline_schedules
 from ._binding import SQSBinding
 from ._producer import SQSProducer, open_producer
 from ._router import Route, SQSRouter, validate_queue_name
@@ -28,13 +33,23 @@ class SQSApp(Generic[_Broker]):
             self._queue if router.queue is None else validate_queue_name(router.queue)
         )
         routes = self._routes.copy()
-        for handler, override, group in router.tasks:
-            name = f"{handler.__module__}:{handler.__name__}"
+        handlers = {route.handler for route in routes.values()}
+        for declaration in router.declarations:
+            handler = declaration.handler
+            options = declaration.options
+            name = registration_name(handler, options)
             if name in routes:
                 raise ValueError(f"Task {name!r} is already registered.")
+            if handler in handlers:
+                raise ValueError(f"Task handler for {name!r} is already registered.")
+            override, group = declaration.queue, declaration.group_id
             destination = queue if override is None else validate_queue_name(override)
             group_id = router.group_id if group is None else group
-            routes[name] = Route(handler, name, destination, group_id)
+            schedule, labels = registration_options(
+                name, options, route_labels={"queue", "queue_name", "group_id"}
+            )
+            routes[name] = Route(handler, name, destination, group_id, schedule, labels)
+            handlers.add(handler)
         self._routes = routes
 
     def _broker(self, queues: tuple[str, ...]) -> _Broker:
@@ -56,12 +71,19 @@ class SQSApp(Generic[_Broker]):
         if not destinations or destinations.difference(available):
             raise ValueError("SQS worker requires queues with registered tasks.")
         broker = self._broker(selected)
-        for route in self._routes.values():
-            if route.queue in destinations:
-                original = cast(FunctionType, route.handler)
-                handler = copy_task_function(original)
-                labels = route.labels(broker.queue_label)
-                broker.register_task(handler, task_name=route.name, **labels)
+        routes = [
+            route for route in self._routes.values() if route.queue in destinations
+        ]
+        for route in routes:
+            original = cast(FunctionType, route.handler)
+            handler = copy_task_function(original)
+            labels = route.labels(broker.queue_label)
+            broker.register_task(handler, task_name=route.name, **labels)
+        inline = {
+            route.name: route.schedule for route in routes if route.schedule is not None
+        }
+        if inline:
+            store_inline_schedules(broker, inline)
         return broker
 
     def producer(self) -> AbstractAsyncContextManager[SQSProducer]:

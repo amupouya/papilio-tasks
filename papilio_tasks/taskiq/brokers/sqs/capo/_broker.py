@@ -1,5 +1,7 @@
+from taskiq import BrokerMessage
+
 from ...._tools.capo import support_legacy_import
-from .._binding import SQSBinding
+from .._binding import SQSBinding, retry_deduplication_id
 
 try:
     with support_legacy_import():
@@ -26,6 +28,22 @@ class SQSBroker(_NativeBroker, SQSBinding):
     @property
     def queue_names(self) -> tuple[str, ...]:
         return tuple(self._queues_by_name)
+
+    async def kick(self, message: BrokerMessage) -> None:
+        publication = self._publication_message(message)
+        await super().kick(publication)
+
+    async def _build_kick_kwargs(
+        self, message: BrokerMessage, queue: SQSQueue, queue_url: str
+    ) -> dict[str, object]:
+        kwargs: dict[str, object] = await super()._build_kick_kwargs(
+            message, queue, queue_url
+        )
+        if queue.get("is_fifo", queue["name"].endswith(".fifo")):
+            deduplication_id = retry_deduplication_id(message)
+            if deduplication_id is not None:
+                kwargs["message_deduplication_id"] = deduplication_id
+        return kwargs
 
     async def startup(self) -> None:
         self._closed = False

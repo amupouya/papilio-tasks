@@ -1,7 +1,9 @@
 from contextlib import AsyncExitStack
-from typing import Self
+from typing import Self, cast
 
-from .._binding import SQSBinding
+from taskiq import BrokerMessage
+
+from .._binding import SQSBinding, retry_deduplication_id
 
 try:
     from taskiq_aio_sqs import SQSBroker as _NativeBroker
@@ -25,6 +27,25 @@ class SQSBroker(_NativeBroker, SQSBinding):
     @property
     def queue_names(self) -> tuple[str, ...]:
         return tuple(self._queues)
+
+    async def kick(self, message: BrokerMessage) -> None:
+        publication = self._publication_message(message)
+        await super().kick(publication)
+
+    async def build_kick_kwargs(
+        self,
+        message: BrokerMessage,
+        queue: SQSQueue | None = None,
+        queue_url: str | None = None,
+    ) -> dict[str, object]:
+        native = await super().build_kick_kwargs(message, queue, queue_url)  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+        kwargs = cast("dict[str, object]", native)
+        resolved_queue = queue or self._default_queue
+        if resolved_queue.is_fifo:
+            deduplication_id = retry_deduplication_id(message)
+            if deduplication_id is not None:
+                kwargs["MessageDeduplicationId"] = deduplication_id
+        return kwargs
 
     def with_queues(self, *queues: SQSQueue) -> Self:
         super().with_queues(*queues)
