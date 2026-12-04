@@ -16,6 +16,7 @@ python -m pip install './dist/papilio_tasks-4.0.0-py3-none-any.whl[dramatiq-redi
 | `dramatiq-redis` | Redis broker, with a URL or an existing synchronous Redis client |
 | `dramatiq-rabbitmq` | RabbitMQ broker, with native connection, queue, priority, and publisher confirmation options |
 | `dramatiq-cli` | Worker command with Rich terminal output |
+| `dramatiq-dishka` | [Worker services and an application-scoped producer](dishka.md) |
 | `dramatiq-all` | Both broker drivers and Rich terminal output |
 
 Start a local Redis instance or use an existing server. Set `REDIS_URL` in the worker and sender environments.

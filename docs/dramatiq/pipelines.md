@@ -98,6 +98,8 @@ In an API, event consumer, or scheduler, open the producer once in that process'
 
 Use a new broker in the producer factory. A Papilio Redis broker closes its own connections on scope exit and leaves a caller-supplied Redis client or connection pool with its existing owner.
 
+If the sender already uses Dishka, [provide the producer through its application container](dishka.md#share-a-producer-in-the-sending-application).
+
 ## Use native composition for custom steps
 
 Use `pipeline` and `group` from `papilio_tasks.dramatiq.pipelines` for dynamic messages or advanced native options. Build every job on `producer.broker` so its transport matches the producer. For example, start two independent invoice pipelines as one group inside the producer scope.

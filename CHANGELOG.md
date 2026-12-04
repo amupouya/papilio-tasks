@@ -4,6 +4,7 @@
 
 - Add typed Dramatiq feature routers for RabbitMQ, Redis, and the in-process Stub broker. Run workers with `papilio-dramatiq worker run`, with a Rich startup panel and native log records.
 - Define reusable Dramatiq pipelines with typed actor links and submit actors, pipelines, or native groups through an application-scoped async producer.
+- Add optional Dishka injection for Dramatiq actors, a request scope for each attempt, and an application-scoped producer provider.
 
 ## 4.0.0
 

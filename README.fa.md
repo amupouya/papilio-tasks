@@ -5,7 +5,7 @@
   </picture>
   <h1>Papilio Tasks</h1>
   <p>تسک‌های پس‌زمینه، زمان‌بندی و رویدادها برای برنامه‌های ماژولار پایتون</p>
-  <p>ساخته‌شده با <a href="https://taskiq-python.github.io/">Taskiq</a> و <a href="https://faststream.ag2.ai/">FastStream</a></p>
+  <p>ساخته‌شده با <a href="https://taskiq-python.github.io/">Taskiq</a>، <a href="https://faststream.ag2.ai/">FastStream</a> و <a href="https://dramatiq.io/">Dramatiq</a></p>
   <p>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#400"><img alt="نسخهٔ ۴.۰.۰ مخزن" src="https://img.shields.io/badge/version-4.0.0-087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
@@ -27,7 +27,7 @@
 | --- | --- |
 | [**Taskiq**](#اجرای-اولین-تسک-با-taskiq) | تسک‌ها را به صف ماژول مربوط بفرستید، نتیجه را بخوانید و زمان‌بندی‌های cron یا interval را با فرایند جداگانهٔ beat اجرا کنید. |
 | [**FastStream**](#ارسال-اولین-رویداد-با-faststream) | رویدادهای تایپ‌دار را به مصرف‌کننده‌های مستقل بفرستید، تحویل مجدد بومی را تنظیم کنید و از Outbox و Inbox تراکنشی با PostgreSQL استفاده کنید. |
-| [**Dramatiq**](docs/dramatiq/quickstart.md) | actorهای هر قابلیت را در ماژول خودش تعریف کنید، pipeline تایپ‌دار بسازید و از برنامهٔ async روی RabbitMQ یا Redis کار بفرستید. در wheel ساخته‌شده از همین مخزن در دسترس است. |
+| [**Dramatiq**](docs/dramatiq/quickstart.md) | actorهای هر قابلیت را در ماژول خودش تعریف کنید، pipeline تایپ‌دار بسازید و از برنامهٔ async روی RabbitMQ یا Redis کار بفرستید. [تزریق با Dishka](docs/dramatiq/dishka.md) اختیاری است. در wheel ساخته‌شده از همین مخزن در دسترس است. |
 
 ## اجرای اولین تسک با Taskiq
 
