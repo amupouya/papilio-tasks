@@ -4,7 +4,7 @@ from functools import partial
 from types import FunctionType
 from typing import Generic, TypeVar, cast
 
-from ..._functions import copy_task_function
+from ..._tools.registration import copy_task_function
 from ._broker import YdbBroker, validate_topic
 from ._producer import YdbProducer, open_producer
 from ._router import Route, YdbRouter

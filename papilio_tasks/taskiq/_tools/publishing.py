@@ -1,13 +1,14 @@
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Coroutine, Mapping
 from dataclasses import dataclass
-from inspect import Signature
 from types import FunctionType
 from typing import ParamSpec, TypeVar, cast, get_type_hints, overload
 
 from taskiq import AsyncBroker
 from taskiq.kicker import AsyncKicker
 from taskiq.task import AsyncTaskiqTask
+
+from .wire import validate_wire_arguments
 
 _Parameters = ParamSpec("_Parameters")
 _Result = TypeVar("_Result")
@@ -25,21 +26,6 @@ def publication(
 ) -> Publication:
     return_type = get_type_hints(handler).get("return")
     return Publication(name, labels, return_type)
-
-
-def validate_wire_arguments(
-    handler: Callable[..., object],
-    args: tuple[object, ...],
-    kwargs: Mapping[str, object],
-) -> None:
-    wire = getattr(handler, "__papilio_wire_signature__", None)
-    if isinstance(wire, Signature):
-        dependency_names: tuple[str, ...] = getattr(
-            handler, "__papilio_dependency_parameters__", ()
-        )
-        if any(name in kwargs for name in dependency_names):
-            raise TypeError("Dishka task dependencies are provided by the worker.")
-        wire.bind(*args, **kwargs)
 
 
 class TaskPublisher(ABC):

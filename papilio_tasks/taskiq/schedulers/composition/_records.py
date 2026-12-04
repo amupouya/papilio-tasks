@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from taskiq import AsyncBroker, ScheduledTask
 from taskiq.decor import AsyncTaskiqDecoratedTask
 
-from ..._publisher import validate_wire_arguments
+from ..._tools.wire import validate_wire_arguments
 from ._triggers import Cron, Interval, Trigger
 
 

@@ -3,7 +3,7 @@ from contextlib import AbstractAsyncContextManager
 from types import FunctionType
 from typing import Generic, TypeVar
 
-from ..._functions import copy_task_function
+from ..._tools.registration import copy_task_function
 from ._broker import NativeBroker
 from ._producer import PostgreSQLProducer, open_producer
 from ._router import PostgreSQLRouter

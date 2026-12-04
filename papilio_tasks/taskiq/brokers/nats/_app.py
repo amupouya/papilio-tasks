@@ -6,7 +6,7 @@ from hashlib import blake2s
 from types import FunctionType
 from typing import Generic, Protocol, TypeVar, cast
 
-from ..._functions import copy_task_function
+from ..._tools.registration import copy_task_function
 from ._brokers import NatsBroker, PullBasedJetStreamBroker, PushBasedJetStreamBroker
 from ._native import ConsumerConfig
 from ._producer import NatsProducer, NatsTransport, open_producer

@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from types import FunctionType
 from typing import cast
 
-from ..._publisher import TaskProducer, publication
+from ..._tools.publishing import TaskProducer, publication
 from ._broker import ZeroMQBroker
 
 

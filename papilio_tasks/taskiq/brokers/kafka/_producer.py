@@ -2,7 +2,7 @@ from collections.abc import AsyncGenerator, Callable, Mapping
 from contextlib import asynccontextmanager
 from typing import ParamSpec, TypeVar, cast
 
-from ..._publisher import TaskProducer, publication
+from ..._tools.publishing import TaskProducer, publication
 from ._broker import AioKafkaBroker
 from ._native import TASK_TOPIC_LABEL, AioKafkaKicker
 from ._router import Route

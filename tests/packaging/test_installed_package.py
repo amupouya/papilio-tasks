@@ -47,16 +47,16 @@ FRAMEWORKS = {
 
 TASKIQ_NAMESPACES = (
     "papilio_tasks.taskiq",
+    "papilio_tasks.taskiq._tools",
+    "papilio_tasks.taskiq._tools.wire",
     "papilio_tasks.taskiq.brokers",
     "papilio_tasks.taskiq.cli",
     "papilio_tasks.taskiq.dependencies",
     "papilio_tasks.taskiq.middlewares",
     "papilio_tasks.taskiq.results",
     "papilio_tasks.taskiq.results.s3",
-    "papilio_tasks.taskiq.router",
     "papilio_tasks.taskiq.schedulers",
     "papilio_tasks.taskiq.schedulers.sources",
-    "papilio_tasks.taskiq.worker",
 )
 
 

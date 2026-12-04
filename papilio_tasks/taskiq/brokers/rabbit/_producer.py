@@ -5,7 +5,7 @@ from typing import ParamSpec, TypeVar, cast, overload
 from taskiq.decor import AsyncTaskiqDecoratedTask
 from taskiq.task import AsyncTaskiqTask
 
-from ..._publisher import validate_wire_arguments
+from ..._tools.wire import validate_wire_arguments
 from ._broker import BrokerFactory, build_broker
 from ._topology import Route
 

@@ -6,7 +6,7 @@ try:
     from taskiq import TaskiqResult
     from taskiq.serializers import JSONSerializer
 
-    from ...._capo_compat import support_legacy_import
+    from ...._tools.capo import support_legacy_import
 
     with support_legacy_import():
         from taskiq_sqs import S3ResultBackend as _NativeBackend

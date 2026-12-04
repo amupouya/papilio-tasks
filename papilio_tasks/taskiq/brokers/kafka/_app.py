@@ -4,7 +4,7 @@ from functools import partial
 from types import FunctionType
 from typing import Protocol, cast
 
-from ..._functions import copy_task_function
+from ..._tools.registration import copy_task_function
 from ._broker import AioKafkaBroker
 from ._native import TASK_TOPIC_LABEL
 from ._producer import KafkaProducer, open_producer

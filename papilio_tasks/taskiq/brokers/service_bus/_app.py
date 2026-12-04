@@ -4,7 +4,7 @@ from functools import partial
 from types import FunctionType
 from typing import Generic, TypeVar, cast
 
-from ..._functions import copy_task_function
+from ..._tools.registration import copy_task_function
 from ._broker import ServiceBusBroker
 from ._entities import Destination, Queue, Source, Topic
 from ._producer import ServiceBusProducer, open_producer

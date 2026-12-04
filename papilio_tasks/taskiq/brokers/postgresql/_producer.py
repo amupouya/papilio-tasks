@@ -5,7 +5,7 @@ from typing import ParamSpec, TypeVar
 
 from taskiq.kicker import AsyncKicker
 
-from ..._publisher import TaskProducer, TaskPublisher, publication
+from ..._tools.publishing import TaskProducer, TaskPublisher, publication
 from ._broker import NativeBroker
 
 _Parameters = ParamSpec("_Parameters")

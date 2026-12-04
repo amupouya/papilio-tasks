@@ -4,7 +4,7 @@ from types import FunctionType
 
 from taskiq.decor import AsyncTaskiqDecoratedTask
 
-from ..._functions import copy_task_function
+from ..._tools.registration import copy_task_function
 from ._native import InMemoryBroker
 from ._runner import InMemoryRunner
 

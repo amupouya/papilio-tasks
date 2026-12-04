@@ -2,7 +2,7 @@ from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from types import FunctionType
 
-from ..._functions import copy_task_function
+from ..._tools.registration import copy_task_function
 from ._broker import ZeroMQBroker
 from ._producer import ZeroMQProducer, open_producer
 from ._router import ZeroMQRouter

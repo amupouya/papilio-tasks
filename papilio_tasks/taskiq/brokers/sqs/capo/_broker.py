@@ -1,4 +1,4 @@
-from ...._capo_compat import support_legacy_import
+from ...._tools.capo import support_legacy_import
 from .._binding import SQSBinding
 
 try:

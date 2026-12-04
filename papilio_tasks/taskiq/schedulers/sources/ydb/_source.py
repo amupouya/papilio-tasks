@@ -14,7 +14,7 @@ try:
     from ydb.aio.query import QuerySession, QuerySessionPool
     from ydb.retries import RetrySettings
 
-    from ...._ydb_query import open_query_pool
+    from ...._tools.ydb import open_query_pool
 except ModuleNotFoundError as error:
     if error.name not in {"pydantic", "taskiq", "taskiq_ydb", "ydb"}:
         raise

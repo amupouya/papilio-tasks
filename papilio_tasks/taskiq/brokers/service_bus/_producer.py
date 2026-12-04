@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator, Callable, Mapping
 from contextlib import asynccontextmanager
 
-from ..._publisher import TaskProducer, publication
+from ..._tools.publishing import TaskProducer, publication
 from ._broker import ServiceBusBroker
 from ._router import Route
 
