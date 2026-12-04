@@ -67,4 +67,15 @@ python -m pip install 'papilio-tasks[taskiq-rabbit,taskiq-redis]'
 | `taskiq-postgres-schedule` | [Store schedules in PostgreSQL](taskiq/schedulers.md#persist-schedules-in-postgresql) independently of the broker |
 | `taskiq-all` | Install every supported Taskiq transport and schedule store in one environment. Add `taskiq-dishka` if needed. |
 
+## Install FastStream
+
+For the [modular events tutorial](faststream/quickstart.md), install RabbitMQ, the CLI and subscriber injection.
+
+```bash
+python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli,faststream-dishka]'
+papilio-faststream --help
+```
+
+The transport extras are `faststream-rabbit`, `faststream-redis`, `faststream-nats`, `faststream-kafka` for AIOKafka, `faststream-confluent` and `faststream-mqtt`. The two Kafka driver extras can be installed independently. Use `faststream-all` for all FastStream transports and the CLI. Add `faststream-outbox-postgresql` and `faststream-inbox-postgresql-dishka` for the [reliability tutorial](faststream/reliability.md).
+
 Next, [run your first task](taskiq/quickstart.md) or go straight to the guide for your broker.

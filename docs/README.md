@@ -22,6 +22,11 @@ Keep task definitions, destinations, and retry or schedule declarations with the
 | Share a database client or another service with tasks | [Inject dependencies into tasks and service methods](taskiq/dishka.md) |
 | Send from another application using Dishka | [Provide a RabbitMQ producer](taskiq/rabbit-dishka.md) |
 
+## Build with FastStream
+
+- [Build a modular event application](faststream/quickstart.md) with one publisher, two feature routers, and Dishka.
+- [Configure redelivery, Outbox and Inbox](faststream/reliability.md) and run the worker and relay as separate processes.
+
 ## Choose a broker
 
 Each transport guide shows its installation extra, application configuration and first send. See the [complete extras table](installation.md#choose-a-transport) for the corresponding package names.
