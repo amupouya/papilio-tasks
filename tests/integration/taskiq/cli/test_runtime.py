@@ -56,10 +56,12 @@ def test_cli_runs_worker_and_beat_over_redis(tmp_path: Path) -> None:
 
         from taskiq import TaskiqEvents, TaskiqState
         from papilio_tasks.taskiq.brokers.redis import ListQueueBroker
+        from papilio_tasks.taskiq.middlewares import TaskLoggingMiddleware
         from papilio_tasks.taskiq.schedulers.composition import At, ScheduleRouter, Scheduler
         from papilio_tasks.taskiq.schedulers.sources.redis import ListRedisScheduleSource
 
         broker = ListQueueBroker(environ["PAPILIO_TEST_REDIS_URL"], queue_name=environ["PAPILIO_CLI_QUEUE"])
+        broker.with_middlewares(TaskLoggingMiddleware())
 
         @broker.on_event(TaskiqEvents.WORKER_STARTUP)
         async def ready(state: TaskiqState) -> None:
@@ -75,6 +77,8 @@ def test_cli_runs_worker_and_beat_over_redis(tmp_path: Path) -> None:
 
         @broker.task
         async def invoice(value: int) -> None:
+            if value < 0:
+                raise ValueError("Invalid invoice number")
             print(f"invoice {value}", flush=True)
 
         class Schedules(ListRedisScheduleSource):
@@ -85,6 +89,7 @@ def test_cli_runs_worker_and_beat_over_redis(tmp_path: Path) -> None:
         def create_scheduler() -> Scheduler:
             schedules = ScheduleRouter()
             schedules.add(invoice, At(datetime.now(UTC)), 42)
+            schedules.add(invoice, At(datetime.now(UTC)), -1)
             store = Schedules(environ["PAPILIO_TEST_REDIS_URL"], prefix=environ["PAPILIO_CLI_QUEUE"] + ":schedules")
             scheduler = Scheduler(broker, sources=[store])
             scheduler.include_router(schedules)
@@ -141,12 +146,14 @@ def test_cli_runs_worker_and_beat_over_redis(tmp_path: Path) -> None:
                 start_new_session=True,
             )
         stack.callback(_close, beat)
-        _wait_for_output(worker, worker_log, "invoice 42")
+        _wait_for_output(worker, worker_log, "Task runtime:invoice succeeded in")
+        _wait_for_output(worker, worker_log, "Task runtime:invoice failed in")
 
         beat.terminate()
         assert beat.wait(timeout=8) == 0, beat_log.read_text()
         beat_output = beat_log.read_text()
         assert "Sending task" in beat_output
+        assert "Task runtime:invoice succeeded in" not in beat_output
         assert "beat closed" in beat_output
         assert "schedule source closed" in beat_output
         assert "\x1b[" not in beat_output
@@ -154,6 +161,9 @@ def test_cli_runs_worker_and_beat_over_redis(tmp_path: Path) -> None:
         assert worker.wait(timeout=8) == 0, worker_log.read_text()
         output = worker_log.read_text()
         assert "Executing task" in output
+        assert output.count("Task runtime:invoice succeeded in") == 1
+        assert output.count("Task runtime:invoice failed in") == 1
+        assert "ValueError: Invalid invoice number" in output
         assert output.count("invoice 42") == 1
         assert output.count("worker closed") == 2
         assert "\x1b[" not in output

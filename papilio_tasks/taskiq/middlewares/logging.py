@@ -43,9 +43,11 @@ class TaskLoggingMiddleware(TaskiqMiddleware):
 
         self._logger.log(
             level,
-            "Task %s %s",
+            "Task %s %s in %.2f s (id=%s)",
             message.task_name,
             outcome,
+            result.execution_time,
+            message.task_id,
             extra={
                 "task_id": message.task_id,
                 "task_name": message.task_name,

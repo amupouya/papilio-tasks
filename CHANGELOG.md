@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Include the task duration and ID in the completion message emitted by `TaskLoggingMiddleware`. Use a compact startup panel.
+
 ## 3.0.0
 
 - Replaced the Taskiq application methods `worker()` and `scheduler()` with `create_broker()` and `create_scheduler()`. Call `create_scheduler()` when the application runs beat. The CLI continues to accept the configured broker and scheduler objects.

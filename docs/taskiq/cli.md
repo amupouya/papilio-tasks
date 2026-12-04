@@ -2,9 +2,11 @@
 
 The `papilio-tasks` command ships with the base package. Run `papilio-tasks --help` or `papilio-tasks --version` to see the commands and installed version. To run a worker or scheduler, install the extra for your broker.
 
-Worker and beat startup show a Rich panel with the Papilio wordmark, installed version and import target once on the parent terminal. The panel omits the wordmark in narrow terminals. Redirected output contains the regular runtime logs. Set `NO_COLOR=1` for an unstyled ASCII panel.
+Worker and beat startup show a compact panel with the installed version, process role and import target once on the parent terminal. Redirected output contains the runtime logs. Set `NO_COLOR=1` for an unstyled ASCII panel.
 
-Interactive runs mark each native Taskiq message with a colored severity rail, including startup, dispatch, execution, error and shutdown. Rich renders tracebacks from failed tasks. `--log-level` controls verbosity. Redirecting stderr, setting `NO_COLOR=1` or passing a custom worker `--log-format` uses Taskiq's plain logging. Use `--no-configure-logging` when your application configures its own logging. A custom receiver remains responsible for logging setup in a fresh worker process. To also log the outcome of every task attempt, attach [`TaskLoggingMiddleware`](middlewares.md#log-task-attempts) to the broker.
+Interactive runs mark native Taskiq messages with a colored severity rail and render failed-task tracebacks with Rich. `--log-level` controls verbosity. Redirecting stderr, setting `NO_COLOR=1` or passing a custom worker `--log-format` keeps plain logs. Use `--no-configure-logging` when your application configures its own logging.
+
+Attach [`TaskLoggingMiddleware`](middlewares.md#log-task-attempts) to the broker that executes your tasks for a completion line with the task name, outcome, duration and ID. A beat using a shared broker logs dispatch and the worker logs execution. InMemory beat can do both in one process. [Try it locally](brokers.md#schedule-and-retry-local-tasks)
 
 ## Run a worker and a scheduler
 

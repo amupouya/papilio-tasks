@@ -96,7 +96,10 @@ from papilio_tasks.taskiq.brokers.memory import (
     InMemoryBroker,
     InMemoryRouter,
 )
-from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
+from papilio_tasks.taskiq.middlewares import (
+    SimpleRetryMiddleware,
+    TaskLoggingMiddleware,
+)
 
 billing = InMemoryRouter()
 
@@ -112,7 +115,7 @@ async def refresh() -> None:
 
 def broker_factory() -> InMemoryBroker:
     broker = InMemoryBroker()
-    return broker.with_middlewares(SimpleRetryMiddleware())
+    return broker.with_middlewares(SimpleRetryMiddleware(), TaskLoggingMiddleware())
 
 
 app = InMemoryApp(broker_factory=broker_factory)
@@ -120,7 +123,7 @@ app.include_router(billing)
 scheduler = app.create_scheduler()
 ```
 
-Run `papilio-tasks scheduler beat local_beat:scheduler`. The beat process executes `refresh` on its first tick and every 30 seconds. It drains running jobs and immediate retries on shutdown. The same application supports manual execution with `await runner.task(refresh).kiq()` inside `app.run()`. Each runtime has its own broker and in-memory results. [Scheduler guide](schedulers.md) · [Retry middleware guide](middlewares.md#retry-selected-task-errors)
+Run `papilio-tasks scheduler beat local_beat:scheduler`. Beat runs `refresh` on its first tick and every 30 seconds. The task prints `Refreshed billing cache`, and `TaskLoggingMiddleware` reports the attempt's outcome. Press Ctrl+C to stop and drain running jobs and immediate retries. [Scheduler guide](schedulers.md) · [Retry middleware guide](middlewares.md#retry-selected-task-errors)
 
 ## Deliver a task through RabbitMQ
 
