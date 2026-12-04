@@ -12,6 +12,8 @@ from ._native import (
     RabbitExchange,
     RabbitQueue,
 )
+from ._retry_middleware import RetryFailures
+from .retry import RabbitRetryQueue
 
 _Payload = TypeVar("_Payload", bound=AioPikaSendableMessage)
 _Parameters = ParamSpec("_Parameters")
@@ -27,6 +29,20 @@ class Subscription:
     handler: Callable[..., object]
 
     def register(self, router: NativeRouter | RabbitBroker) -> None:
+        if isinstance(self.queue, RabbitRetryQueue):
+            if self.ack_policy not in (None, AckPolicy.REJECT_ON_ERROR):
+                raise ValueError("RabbitRetryQueue requires AckPolicy.REJECT_ON_ERROR.")
+            middleware = RetryFailures(self.queue.retry_on)
+            retrying = NativeRouter(middlewares=[middleware])
+            subscriber = retrying.subscriber(
+                self.queue,
+                self.exchange,
+                channel=self.channel,
+                ack_policy=AckPolicy.REJECT_ON_ERROR,
+            )
+            subscriber(self.handler)
+            router.include_router(retrying)
+            return
         if self.ack_policy is None:
             subscriber = router.subscriber(
                 self.queue, self.exchange, channel=self.channel

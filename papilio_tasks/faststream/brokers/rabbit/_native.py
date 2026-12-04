@@ -1,6 +1,12 @@
 try:
     from faststream import AckPolicy
-    from faststream.rabbit import Channel, RabbitBroker, RabbitExchange, RabbitQueue
+    from faststream.rabbit import (
+        Channel,
+        RabbitBroker,
+        RabbitExchange,
+        RabbitMessage,
+        RabbitQueue,
+    )
     from faststream.rabbit import RabbitRouter as NativeRouter
     from faststream.rabbit.types import AioPikaSendableMessage
 except ImportError as error:
@@ -22,5 +28,6 @@ __all__ = [
     "NativeRouter",
     "RabbitBroker",
     "RabbitExchange",
+    "RabbitMessage",
     "RabbitQueue",
 ]

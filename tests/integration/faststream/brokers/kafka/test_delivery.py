@@ -7,6 +7,7 @@ from faststream.kafka import KafkaMessage
 from pydantic import BaseModel
 
 from papilio_tasks.faststream.brokers.kafka import (
+    AckPolicy,
     KafkaApp,
     KafkaEvent,
     KafkaProducer,
@@ -24,12 +25,18 @@ def test_publisher_without_subscribers_reaches_two_consumer_groups(
 ) -> None:
     prefix = f"papilio.events.{uuid4().hex[:12]}"
     order_placed = KafkaEvent(OrderPlaced, name="orders.placed", topic=prefix)
-    billing = KafkaRouter(group_id=f"{prefix}.billing", auto_offset_reset="earliest")
+    billing = KafkaRouter(
+        group_id=f"{prefix}.billing",
+        auto_offset_reset="earliest",
+        ack_policy=AckPolicy.NACK_ON_ERROR,
+    )
     notifications = KafkaRouter(
         group_id=f"{prefix}.notifications", auto_offset_reset="earliest"
     )
     billed: Queue[tuple[str, bytes | None]] = Queue()
     notified: Queue[tuple[str, bytes | None]] = Queue()
+
+    attempts: dict[str, list[int]] = {}
 
     @billing.subscriber(order_placed)
     async def create_invoice(event: OrderPlaced, message: KafkaMessage) -> None:
@@ -37,6 +44,12 @@ def test_publisher_without_subscribers_reaches_two_consumer_groups(
         assert not isinstance(record, tuple)
         key = record.key
         assert isinstance(key, bytes)
+        offset = record.offset
+        assert offset is not None
+        tries = attempts.setdefault(event.order_id, [])
+        tries.append(offset)
+        if len(tries) == 1:
+            raise TimeoutError("Temporary failure")
         billed.put_nowait((event.order_id, key))
 
     @notifications.subscriber(order_placed)
@@ -66,5 +79,7 @@ def test_publisher_without_subscribers_reaches_two_consumer_groups(
                 await producer.publish(order_placed, event, key=key)
                 outcomes = await gather(billed.get(), notified.get())
                 assert outcomes == [(order_id, key), (order_id, key)]
+                first, second = attempts[order_id]
+                assert first == second
 
     run(verify())

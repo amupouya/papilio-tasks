@@ -17,6 +17,7 @@ from papilio_tasks.faststream.brokers.redis_pubsub import (
     RedisPubSubRouter,
 )
 from papilio_tasks.faststream.brokers.redis_stream import (
+    AckPolicy,
     RedisStreamApp,
     RedisStreamEvent,
     RedisStreamProducer,
@@ -67,9 +68,18 @@ def test_redis_modules_consume_the_same_stream_independently(redis_url: str) -> 
     billed: Queue[str] = Queue()
     notified: Queue[list[str]] = Queue()
     announced: Queue[tuple[str, str, str]] = Queue()
+    attempts: list[str] = []
+    claim = StreamSub(
+        stream, group="billing", consumer="worker-1", claim_min_idle_time=200
+    )
 
-    @billing.subscriber(order_placed)
+    @billing.subscriber(
+        order_placed, subscription=claim, ack_policy=AckPolicy.NACK_ON_ERROR
+    )
     async def create_invoice(event: OrderPlaced) -> None:
+        attempts.append(event.order_id)
+        if len(attempts) == 1:
+            raise TimeoutError("Temporary failure")
         billed.put_nowait(event.order_id)
 
     batch = StreamSub(stream, group="notifications", consumer="worker-1", batch=True)
@@ -103,6 +113,7 @@ def test_redis_modules_consume_the_same_stream_independently(redis_url: str) -> 
             entry = await producer.publish(order_placed, order, maxlen=100)
             assert b"-" in entry
             assert await gather(billed.get(), notified.get()) == ["ORD-42", ["ORD-42"]]
+            assert attempts == ["ORD-42", "ORD-42"]
             headers = {"source": "orders"}
             assert await pubsub.publish(notice, order, headers=headers) == 1
             assert await announced.get() == ("ORD-42", "orders.notice", "orders")
