@@ -145,13 +145,18 @@ def test_cli_runs_worker_and_beat_over_redis(tmp_path: Path) -> None:
 
         beat.terminate()
         assert beat.wait(timeout=8) == 0, beat_log.read_text()
-        assert "beat closed" in beat_log.read_text()
-        assert "schedule source closed" in beat_log.read_text()
+        beat_output = beat_log.read_text()
+        assert "Sending task" in beat_output
+        assert "beat closed" in beat_output
+        assert "schedule source closed" in beat_output
+        assert "\x1b[" not in beat_output
         worker.terminate()
         assert worker.wait(timeout=8) == 0, worker_log.read_text()
         output = worker_log.read_text()
+        assert "Executing task" in output
         assert output.count("invoice 42") == 1
         assert output.count("worker closed") == 2
+        assert "\x1b[" not in output
 
     invalid = run(
         [_CLI, "scheduler", "beat", "runtime:invalid", *options],

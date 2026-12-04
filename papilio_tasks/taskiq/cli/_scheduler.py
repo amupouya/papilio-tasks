@@ -8,6 +8,7 @@ from taskiq.cli.scheduler.args import SchedulerArgs
 from taskiq.cli.scheduler.run import run_scheduler
 
 from ._banner import show_banner
+from ._logging import terminal_logging
 from ._validation import UsageError, command_name, validate_target
 
 
@@ -27,7 +28,9 @@ def beat(command: str, arguments: Sequence[str]) -> int:
             raise UsageError(f"{name} must be finite and positive.")
     if isinstance(target, str):
         show_banner("Taskiq beat", target)
-    asyncio.run(_serve(config))
+    level = config.log_level.value if config.configure_logging else None
+    with terminal_logging(level):
+        asyncio.run(_serve(config))
     return 0
 
 

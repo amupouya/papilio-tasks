@@ -4,6 +4,8 @@ The `papilio-tasks` command ships with the base package. Run `papilio-tasks --he
 
 Worker and beat startup show a Rich panel with the Papilio wordmark, installed version and import target once on the parent terminal. The panel omits the wordmark in narrow terminals. Redirected output contains the regular runtime logs. Set `NO_COLOR=1` for an unstyled ASCII panel.
 
+Interactive runs also render Taskiq's startup, dispatch, execution, error and shutdown logs with Rich. `--log-level` controls verbosity. Redirecting stderr, setting `NO_COLOR=1` or passing a custom worker `--log-format` uses Taskiq's plain logging. Use `--no-configure-logging` when your application configures its own logging. A custom receiver remains responsible for logging setup in a fresh worker process. To also log the outcome of every task attempt, attach [`TaskLoggingMiddleware`](middlewares.md#log-task-attempts) to the broker.
+
 ## Run a worker and a scheduler
 
 The [Redis scheduler example](schedulers.md#compose-schedules) defines the targets below. Install the Redis extra from the published package.
