@@ -58,7 +58,7 @@ billing = postgres.create_broker()
 priority = postgres.create_broker(channel="papilio_priority")
 ```
 
-Start `taskiq worker pg_worker:billing --workers 1` and `taskiq worker pg_worker:priority --workers 1` in separate terminals. Put the sender in `send_pg.py`.
+Start `papilio-tasks broker run pg_worker:billing --workers 1` and `papilio-tasks broker run pg_worker:priority --workers 1` in separate terminals. Put the sender in `send_pg.py`.
 
 ```python
 from asyncio import run

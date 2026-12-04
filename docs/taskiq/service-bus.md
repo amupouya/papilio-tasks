@@ -66,7 +66,7 @@ queue_worker = bus.create_broker()
 topic_worker = bus.create_broker(Subscription("papilio-priority", "billing-worker"))
 ```
 
-Start `taskiq worker bus_worker:queue_worker --workers 1` and `taskiq worker bus_worker:topic_worker --workers 1` in separate terminals. Put the sender in `send_bus.py`.
+Start `papilio-tasks broker run bus_worker:queue_worker --workers 1` and `papilio-tasks broker run bus_worker:topic_worker --workers 1` in separate terminals. Put the sender in `send_bus.py`.
 
 ```python
 from asyncio import run

@@ -68,7 +68,7 @@ if __name__ == "__main__":
     run(main())
 ```
 
-Start `taskiq worker kafka_worker:broker --workers 1`, then run `python send_kafka.py`. The worker prints `Issued INV-42`.
+Start `papilio-tasks broker run kafka_worker:broker --workers 1`, then run `python send_kafka.py`. The worker prints `Issued INV-42`.
 
 ## Configure topics and offsets
 

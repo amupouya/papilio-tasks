@@ -2,6 +2,10 @@
 
 Put each feature's schedules beside its tasks. Taskiq dispatches due messages to the broker and a worker executes the registered tasks. Dishka dependencies are resolved by the worker when the task runs.
 
+- [Declare a schedule with its task](#schedule-a-rabbitmq-task-where-it-is-declared) when the schedule is part of the feature.
+- [Compose a ScheduleRouter](#compose-schedules) when you need several schedules for one task or need to pass arguments.
+- [Persist and change schedules](#persist-a-schedule-from-an-application) when the application or its users can add, pause, or move them at runtime.
+
 ## Schedule a RabbitMQ task where it is declared
 
 Run `python -m pip install 'papilio-tasks[taskiq-rabbit]'` and set `RABBITMQ_URL` to the URL of a running RabbitMQ instance. Save this example as `billing.py`.
@@ -34,7 +38,7 @@ scheduler = app.create_scheduler()
 Run the worker and beat in separate processes.
 
 ```bash
-papilio-tasks broker run billing:worker
+papilio-tasks broker run billing:broker
 papilio-tasks scheduler beat billing:scheduler
 ```
 
@@ -77,7 +81,7 @@ schedules = ScheduleRouter()
 
 @tasks.task
 async def invoice(customer: str) -> None:
-    print(f"Invoice for {customer}")
+    print(f"Invoice for {customer}", flush=True)
 
 
 schedules.add(
@@ -90,12 +94,13 @@ schedules.add(
 ```python
 # billing_jobs.py
 from functools import partial
+from os import environ
 
 from papilio_tasks.taskiq.brokers.redis import ListQueueBroker, RedisApp
 
 import billing
 
-redis_url = "redis://127.0.0.1:6379/0"
+redis_url = environ.get("PAPILIO_REDIS_URL", "redis://127.0.0.1:6379/0")
 app = RedisApp(queue="billing", broker_factory=partial(ListQueueBroker, redis_url))
 app.include_router(billing.tasks)
 
@@ -129,7 +134,7 @@ Router declarations get a stable ID from the registered task name and the order 
 
 Use `ListRedisScheduleSource` for new standalone Redis deployments. `RedisScheduleSource` is available for existing key-based records and is deprecated upstream. Construct instances with the same Redis URL and prefix in the scheduler and the application writing schedules.
 
-Update the scheduler in `billing_jobs.py` to poll the Redis source.
+In `billing_jobs.py`, add this import to the other imports, then replace the scheduler definition and its `include_router()` call with the following configuration.
 
 ```python
 from papilio_tasks.taskiq.schedulers.sources.redis import ListRedisScheduleSource
@@ -141,15 +146,16 @@ scheduler = app.create_scheduler(
 scheduler.include_router(billing.schedules)
 ```
 
-The Taskiq CLI starts and closes its sources. In the application that writes schedules, start a separate source at startup and close it during shutdown. The schedule can be written before the scheduler process starts.
+The Taskiq CLI starts and closes its sources. The application opens its own source to write schedules. Save this as `schedule_invoice.py`, beside `billing_jobs.py`.
 
 ```python
+import asyncio
 from datetime import UTC, datetime, timedelta
+
+from billing_jobs import billing, redis_url, schedule_prefix, scheduler
 
 from papilio_tasks.taskiq.schedulers.composition import At
 from papilio_tasks.taskiq.schedulers.sources.redis import ListRedisScheduleSource
-
-from billing_jobs import billing, redis_url, schedule_prefix, scheduler
 
 
 async def schedule_invoice() -> str:
@@ -165,7 +171,20 @@ async def schedule_invoice() -> str:
         return scheduled.schedule_id
     finally:
         await store.shutdown()
+
+
+if __name__ == "__main__":
+    print(asyncio.run(schedule_invoice()))
 ```
+
+Run `python schedule_invoice.py` and keep the schedule ID it prints. The new job is due in five minutes. Run the worker and beat from the same directory if you want to see it execute. The stored schedule can also be created before those processes start.
+
+```bash
+papilio-tasks broker run billing_jobs:broker --workers 1
+papilio-tasks scheduler beat billing_jobs:scheduler --update-interval 10
+```
+
+Beat reads the Redis source and sends the job when it becomes due. The worker prints `Invoice for Ava`.
 
 Reuse the source across requests in a long-lived application. Call `await scheduled.unschedule()` or `await store.delete_schedule(schedule_id)` to delete a pending record. Use `scheduled.reschedule()` to change an existing trigger. The list source updates the stored record and its dispatch index together.
 
@@ -192,10 +211,12 @@ async def move_schedule(
 
     print(job.status, job.trigger)
     await job.pause()
-    tomorrow = datetime.now(UTC) + timedelta(days=1)
-    await job.reschedule(At(tomorrow))
+    later = datetime.now(UTC) + timedelta(minutes=10)
+    await job.reschedule(At(later))
     await job.resume()
 ```
+
+Call `move_schedule(scheduler, store, schedule_id)` from the application that owns the open source. It reads the stored status and trigger, pauses dispatch, moves the job ten minutes into the future, and resumes it under the same ID. Leave it paused by skipping the final call if the job should stay inactive.
 
 Use `await job.unschedule()` to delete the record. A change retains the schedule ID, registered task name, destination and arguments. If a record is changed or removed before a write, `ScheduleConflictError` from `papilio_tasks.taskiq.schedulers` tells the caller to read it again before retrying. An overdue one-time schedule can run on the next scheduler tick after resume. Each trigger on the same task has its own schedule ID and handle.
 

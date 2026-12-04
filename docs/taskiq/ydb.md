@@ -51,7 +51,7 @@ from ydb_app import ydb
 broker = ydb.create_broker()
 ```
 
-Start `taskiq worker ydb_worker:broker --workers 1`. Put the sender in `send_ydb.py`.
+Start `papilio-tasks broker run ydb_worker:broker --workers 1`. Put the sender in `send_ydb.py`.
 
 ```python
 from asyncio import run

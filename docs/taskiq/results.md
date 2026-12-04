@@ -2,6 +2,8 @@
 
 A broker transports tasks. Its worker records the execution outcome through the configured result backend. A producer can retain the returned task ID and a separate application can read the stored result with `open_results()`. [Taskiq result backend contract](https://taskiq-python.github.io/extending-taskiq/result-backend.html)
 
+Use the [Redis tutorial](quickstart.md#run-the-worker-and-send-a-job) to wait for a result in the sender. Use the example below when your application needs to retrieve the result later by ID, for example in a status endpoint.
+
 ## Send through RabbitMQ and store results in Redis
 
 Install the extra for each service. Set `PAPILIO_RABBITMQ_URL` and `PAPILIO_REDIS_URL` to the running services.
@@ -12,6 +14,7 @@ python -m pip install 'papilio-tasks[taskiq-rabbit,taskiq-redis]'
 
 ```python
 # billing.py
+import asyncio
 from os import environ
 
 from papilio_tasks.taskiq.brokers.rabbit import (
@@ -39,7 +42,7 @@ def broker_factory(url: str, exchange: Exchange, queues: list[Queue]) -> AioPika
 billing = RabbitRouter()
 
 
-@billing.task
+@billing.task(name="billing.invoice")
 async def invoice(value: int) -> int:
     return value
 
@@ -65,9 +68,29 @@ async def read_invoice(task_id: str) -> int:
         task = reader.task(task_id, return_type=int)
         result = await task.wait_result(timeout=5)
         return result.raise_for_error().return_value
+
+
+async def main() -> None:
+    task_id = await submit_invoice()
+    print(f"Submitted {task_id}")
+    print(await read_invoice(task_id))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Start the worker with `papilio-tasks broker run billing:worker`. Calling `submit_invoice()` returns the ID. Calling `read_invoice(task_id)` returns `42`, including in a process with no broker connection.
+Start the worker, then open a second terminal and run the script.
+
+```bash
+papilio-tasks broker run billing:worker --workers 1
+```
+
+```bash
+python billing.py
+```
+
+The sender prints the submitted task ID followed by `42`. The producer closes before `read_invoice()` runs. The reader connects only to Redis and can use the same ID in a separate process.
 
 In a long-running application, enter the producer and reader contexts during startup and reuse them across requests. Each scope owns its own backend instance. Use the same Redis destination, key prefix and serializer in both the worker and reader. Use `ResultReader(backend)` when the caller already manages that backend's lifetime.
 

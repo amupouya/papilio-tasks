@@ -60,7 +60,7 @@ if __name__ == "__main__":
     run(main())
 ```
 
-Run `python send_zmq.py`, then start `taskiq worker zmq_worker:broker --workers 1` in another terminal while the publisher waits. The worker prints `Issued INV-42`.
+Run `python send_zmq.py`, then start `papilio-tasks broker run zmq_worker:broker --workers 1` in another terminal while the publisher waits. The worker prints `Issued INV-42`.
 
 ## Connection ownership and delivery
 

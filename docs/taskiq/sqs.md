@@ -106,7 +106,7 @@ from sqs_app import sqs
 broker = sqs.create_broker()
 ```
 
-Start `taskiq worker sqs_worker:broker --workers 1`. Put the sender in `send_sqs.py`.
+Start `papilio-tasks broker run sqs_worker:broker --workers 1`. Put the sender in `send_sqs.py`.
 
 ```python
 from asyncio import run
