@@ -17,6 +17,8 @@ Setup reuses `.venv` and installs the development group and all broker extras, i
 
 The [CI workflow](../.github/workflows/ci.yml) builds a wheel from the source distribution and checks the installed wheel outside the checkout on Linux. The base install runs across Python 3.11 through 3.14. Taskiq-only, RabbitMQ without Dishka, FastStream-only and combined profiles run in separate jobs. The combined profile runs on the oldest and newest Python in the matrix.
 
+Run the full local suite with `python -m pytest -q --ignore=tests/packaging/test_installed_package.py`. The installed-wheel suite checks which optional dependencies are present and absent. Run it in a fresh environment with the extra and `PAPILIO_TEST_PROFILE` from the matching CI job.
+
 See [CONTRIBUTING.md](../CONTRIBUTING.md#test-the-observable-contract) for mock-based unit tests, real-service integration tests and installed-wheel checks.
 
 The Taskiq-only installation job runs the InMemory suite from the built wheel. Service jobs exercise RabbitMQ, Redis, NATS and Kafka with their own installation extras. For local checks, set `PAPILIO_TEST_RABBITMQ_URL`, `PAPILIO_TEST_REDIS_URL`, `PAPILIO_TEST_NATS_URL` or `PAPILIO_TEST_KAFKA_SERVERS` for the available services, then run `python -m pytest -q tests/integration/taskiq/brokers`. Start NATS with JetStream enabled.
