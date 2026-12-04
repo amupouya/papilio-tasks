@@ -39,7 +39,7 @@ jobs:
         run: |
           wheels=(dist/*.whl)
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-outbox-postgresql-dishka]"
+          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka]"
       - name: Check style and types
         run: |
           ruff check .
@@ -111,6 +111,8 @@ jobs:
             profile: faststream-nats
           - python-version: '3.11'
             profile: faststream-redis
+          - python-version: '3.11'
+            profile: faststream-mqtt
           - python-version: '3.11'
             profile: faststream-outbox-postgresql
           - python-version: '3.11'
@@ -592,7 +594,7 @@ jobs:
       - name: Verify installed FastStream delivery and outbox
         working-directory: ${{ runner.temp }}
         env:
-          PAPILIO_TEST_PROFILE: faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-outbox-postgresql-dishka
+          PAPILIO_TEST_PROFILE: faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka
           PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
           PAPILIO_TEST_KAFKA_SERVERS: 127.0.0.1:19092
           PAPILIO_TEST_RABBITMQ_URL: amqp://papilio_test:papilio_test@127.0.0.1:${{ job.services.rabbitmq.ports['5672'] }}/
@@ -604,6 +606,16 @@ jobs:
           trap 'docker rm --force "${containers[@]}" >/dev/null' EXIT
           endpoint=$(docker port "$nats" 4222/tcp)
           export PAPILIO_TEST_NATS_URL="nats://$endpoint"
+          mqtt_config=$(mktemp -d)
+          chmod 755 "$mqtt_config"
+          printf '%s\n' 'listener 1883' 'allow_anonymous true' 'acl_file /mosquitto/verify/acl' > "$mqtt_config/mosquitto.conf"
+          printf '%s\n' 'topic read papilio/#' 'topic write papilio/allowed/#' > "$mqtt_config/acl"
+          mqtt=$(docker run --detach --rm --publish 127.0.0.1::1883 \
+            --mount "type=bind,src=$mqtt_config,dst=/mosquitto/verify,readonly" \
+            eclipse-mosquitto:2.0.22 mosquitto -c /mosquitto/verify/mosquitto.conf)
+          containers+=("$mqtt")
+          endpoint=$(docker port "$mqtt" 1883/tcp)
+          export PAPILIO_TEST_MQTT_URL="mqtt://$endpoint"
           container=$(docker run --detach --rm --network host \
             --env KAFKA_NODE_ID=1 \
             --env KAFKA_PROCESS_ROLES=broker,controller \
