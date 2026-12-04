@@ -25,3 +25,11 @@ def kafka_servers() -> str:
     if servers is None:
         pytest.skip("Set PAPILIO_TEST_KAFKA_SERVERS to run FastStream delivery tests.")
     return servers
+
+
+@pytest.fixture
+def nats_url() -> str:
+    url = environ.get("PAPILIO_TEST_NATS_URL")
+    if url is None:
+        pytest.skip("Set PAPILIO_TEST_NATS_URL to run FastStream delivery tests.")
+    return url
