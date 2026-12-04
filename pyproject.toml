@@ -19,6 +19,7 @@ Releases = "https://github.com/amupouya/papilio-tasks/releases"
 
 [project.scripts]
 papilio-tasks = "papilio_tasks.taskiq.cli._main:main"
+papilio-faststream = "papilio_tasks.faststream.cli._main:main"
 
 [project.optional-dependencies]
 taskiq = ["taskiq>=0.13,<0.14", "rich>=14.1,<16"]
@@ -39,6 +40,7 @@ taskiq-all = [
     "papilio-tasks[taskiq-zmq,taskiq-rabbit,taskiq-redis,taskiq-nats,taskiq-kafka,taskiq-sqs,taskiq-aio-sqs,taskiq-postgresql,taskiq-postgres-schedule,taskiq-ydb,taskiq-service-bus]",
 ]
 faststream = ["faststream>=0.7.9,<0.8"]
+faststream-cli = ["faststream[cli]>=0.7.9,<0.8"]
 faststream-dishka = ["papilio-tasks[faststream]", "dishka>=1.10.1,<2", "dishka-faststream>=0.7.1,<0.8"]
 faststream-rabbit = ["faststream[rabbit]>=0.7.9,<0.8"]
 faststream-rabbit-dishka = ["papilio-tasks[faststream-rabbit]", "dishka>=1.10.1,<2"]
@@ -55,7 +57,7 @@ faststream-confluent-dishka = ["papilio-tasks[faststream-confluent]", "dishka>=1
 faststream-mqtt = ["faststream[mqtt]>=0.7.9,<0.8", "zmqtt>=0.2.4,<0.3"]
 faststream-mqtt-dishka = ["papilio-tasks[faststream-mqtt]", "dishka>=1.10.1,<2"]
 faststream-all = [
-    "papilio-tasks[faststream-rabbit,faststream-redis,faststream-nats,faststream-kafka,faststream-confluent,faststream-mqtt]",
+    "papilio-tasks[faststream-cli,faststream-rabbit,faststream-redis,faststream-nats,faststream-kafka,faststream-confluent,faststream-mqtt]",
 ]
 all = ["papilio-tasks[taskiq-all,faststream-all]"]
 

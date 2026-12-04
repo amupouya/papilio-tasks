@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Run FastStream consumers and outbox relays with `papilio-faststream worker run` and `papilio-faststream outbox run`. Install the optional `faststream-cli` extra for the native runtime options.
 - Run the transport-specific FastStream app directly with the native CLI or an async context. Configure application-owned subscriber dependencies with `app.use_dishka(*providers)`.
 - Move Taskiq and FastStream Redis brokers into standalone `redis_list`, `redis_stream` and `redis_pubsub` packages. Each package exports its own app, router and producer. Replace Taskiq `RedisApp.lists(url, queue=...)` with `RedisListApp(url, queue=...)` and use the corresponding app and router for Streams or Pub/Sub. Prepare task argument metadata when opening a Taskiq producer.
 - Add optional Dishka injection for FastStream subscribers. Each subscriber invocation gets its own request scope across the application's configured brokers.

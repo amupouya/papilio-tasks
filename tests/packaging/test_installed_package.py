@@ -42,6 +42,7 @@ FRAMEWORKS = {
     "taskiq-ydb": {"taskiq"},
     "taskiq-service-bus": {"taskiq"},
     "faststream": {"faststream"},
+    "faststream-cli": {"faststream"},
     "faststream-dishka": {"dishka", "faststream"},
     "faststream-rabbit": {"faststream"},
     "faststream-kafka": {"faststream"},
@@ -145,6 +146,27 @@ def test_installed_cli_help_version_and_optional_runtime() -> None:
     )
     assert invalid.returncode == 2
     assert "--loop-interval" in invalid.stderr
+
+
+def test_faststream_cli_forwards_native_run_options() -> None:
+    filename = "papilio-faststream.exe" if os.name == "nt" else "papilio-faststream"
+    cli = Path(get_path("scripts"), filename)
+    help_result = run([cli, "--help"], check=True, capture_output=True, text=True)
+    assert "worker" in help_result.stdout and "outbox" in help_result.stdout
+    version_result = run([cli, "--version"], check=True, capture_output=True, text=True)
+    assert version_result.stdout.strip() == distribution("papilio-tasks").version
+
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    for group in ("worker", "outbox"):
+        command = [cli, group, "run", "--help"]
+        result = run(command, capture_output=True, text=True, check=False)
+        if profile in {"faststream-cli", "all"}:
+            assert result.returncode == 0
+            assert f"papilio-faststream {group} run" in result.stdout
+            assert "--workers" in result.stdout and "--log-level" in result.stdout
+        else:
+            assert result.returncode == 2
+            assert "papilio-tasks[faststream-cli]" in result.stderr
 
 
 @pytest.mark.parametrize(
