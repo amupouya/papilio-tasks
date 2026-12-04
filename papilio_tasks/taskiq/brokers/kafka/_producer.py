@@ -29,7 +29,7 @@ async def open_producer(
 ) -> AsyncGenerator[KafkaProducer, None]:
     publications = {
         route.handler: publication(
-            route.handler, route.name, **{TASK_TOPIC_LABEL: route.topic}
+            route.handler, route.name, **{TASK_TOPIC_LABEL: route.topic}, **route.labels
         )
         for route in routes.values()
     }

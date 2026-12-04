@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added typed names, recurring schedules, retry policies and labels to Kafka task declarations.
 - Added typed names, recurring schedules, retry policies and labels to Core NATS and JetStream task declarations.
 - Added typed names, recurring schedules, retry policies and labels to Redis task declarations.
 - Kept due persisted retries eligible after beat publication failures and retried cleanup after confirmed publication.
