@@ -1,6 +1,7 @@
 from asyncio import Queue, run, sleep, timeout
 from uuid import uuid4
 
+import pytest
 from faststream import FastStream
 from faststream.kafka import KafkaMessage
 from pydantic import BaseModel
@@ -8,6 +9,7 @@ from sqlalchemy import MetaData, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from papilio_tasks.faststream.brokers.confluent import KafkaApp as ConfluentApp
 from papilio_tasks.faststream.brokers.kafka import KafkaApp, KafkaEvent, KafkaRouter
 from papilio_tasks.faststream.outbox.postgresql import PostgresOutbox, make_outbox_table
 
@@ -20,8 +22,11 @@ class StockReserved(BaseModel):
     sku: str
 
 
+@pytest.mark.parametrize("target_factory", [KafkaApp, ConfluentApp])
 def test_outbox_routes_stored_payloads_to_two_kafka_topics(
-    postgres_dsn: str, kafka_servers: str
+    postgres_dsn: str,
+    kafka_servers: str,
+    target_factory: type[KafkaApp] | type[ConfluentApp],
 ) -> None:
     suffix = uuid4().hex[:12]
     metadata = MetaData()
@@ -76,7 +81,7 @@ def test_outbox_routes_stored_payloads_to_two_kafka_topics(
     receiver.include_router(router)
     receiver_broker = receiver.create_broker()
     consumer = FastStream(receiver_broker)
-    sender = KafkaApp(kafka_servers)
+    sender = target_factory(kafka_servers)
 
     async def verify() -> None:
         url = make_url(postgres_dsn).set(drivername="postgresql+asyncpg")

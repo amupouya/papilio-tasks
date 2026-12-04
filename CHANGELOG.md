@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add FastStream Confluent Kafka apps, consumer-group routers and typed producers. Relay existing Kafka outbox records with either installed Kafka driver.
 - Add FastStream AIOKafka apps, consumer-group routers and typed producers. Relay PostgreSQL outbox events to Kafka using the stored topic, key and event ID.
 - Add FastStream RabbitMQ feature routers, application-owned consumer brokers and typed producers, with an optional Dishka producer provider.
 - Add an optional PostgreSQL outbox adapter for FastStream. Bind a writer to an existing SQLAlchemy session, write events in bounded batches, and relay stored destinations to RabbitMQ.
