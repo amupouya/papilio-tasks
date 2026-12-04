@@ -39,7 +39,7 @@ jobs:
         run: |
           wheels=(dist/*.whl)
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-outbox-postgresql-dishka]"
+          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-outbox-postgresql-dishka]"
       - name: Check style and types
         run: |
           ruff check .
@@ -107,6 +107,8 @@ jobs:
             profile: faststream-kafka
           - python-version: '3.11'
             profile: faststream-confluent
+          - python-version: '3.11'
+            profile: faststream-nats
           - python-version: '3.11'
             profile: faststream-outbox-postgresql
           - python-version: '3.11'
@@ -548,7 +550,7 @@ jobs:
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/service_bus"
 
   faststream-rabbit-postgresql:
-    name: FastStream RabbitMQ, Kafka and PostgreSQL outbox
+    name: FastStream delivery and PostgreSQL outbox
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -583,12 +585,17 @@ jobs:
       - name: Verify installed FastStream delivery and outbox
         working-directory: ${{ runner.temp }}
         env:
-          PAPILIO_TEST_PROFILE: faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-outbox-postgresql-dishka
+          PAPILIO_TEST_PROFILE: faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-outbox-postgresql-dishka
           PAPILIO_TEST_KAFKA_SERVERS: 127.0.0.1:19092
           PAPILIO_TEST_RABBITMQ_URL: amqp://papilio_test:papilio_test@127.0.0.1:${{ job.services.rabbitmq.ports['5672'] }}/
           PAPILIO_TEST_POSTGRESQL_DSN: postgresql://papilio_test:papilio_test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/papilio_test
         run: |
           bash "$GITHUB_WORKSPACE/scripts/install-test-wheel.sh"
+          nats=$(docker run --detach --rm --publish 127.0.0.1::4222 nats:2.11.8-alpine -js)
+          containers=("$nats")
+          trap 'docker rm --force "${containers[@]}" >/dev/null' EXIT
+          endpoint=$(docker port "$nats" 4222/tcp)
+          export PAPILIO_TEST_NATS_URL="nats://$endpoint"
           container=$(docker run --detach --rm --network host \
             --env KAFKA_NODE_ID=1 \
             --env KAFKA_PROCESS_ROLES=broker,controller \
@@ -600,7 +607,7 @@ jobs:
             --env KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 \
             --env KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0 \
             --env KAFKA_AUTO_CREATE_TOPICS_ENABLE=false apache/kafka:3.9.2)
-          trap 'docker rm --force "$container" >/dev/null' EXIT
+          containers+=("$container")
           if ! timeout 45 bash -c 'until (: >/dev/tcp/127.0.0.1/19092) 2>/dev/null; do sleep 1; done'; then
             docker logs "$container"
             exit 1
