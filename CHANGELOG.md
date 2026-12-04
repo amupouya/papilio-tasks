@@ -6,6 +6,7 @@
 
 - Add the [FastStream quickstart](docs/faststream/quickstart.md) and [reliability guide](docs/faststream/reliability.md) for modular subscribers, retry, Outbox and Inbox.
 - Add `RabbitRetryQueue` for bounded delivery attempts and broker-managed dead lettering on RabbitMQ quorum queues. Verify native JetStream limits, Kafka offset redelivery, and Redis Streams pending delivery recovery.
+- Document automatic FastStream retries, RabbitMQ delayed retry policies, and JetStream delayed acknowledgements. Export the native `NatsMessage` subscriber dependency from the NATS adapter.
 - Run FastStream consumers and outbox relays with `papilio-faststream worker run` and `papilio-faststream outbox run`. Install the optional `faststream-cli` extra for the native runtime options.
 - Show the Papilio startup panel in interactive FastStream worker and relay commands.
 - Attach native FastStream middleware with `app.add_middleware()`.

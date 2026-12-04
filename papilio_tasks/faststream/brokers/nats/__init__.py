@@ -1,4 +1,11 @@
-from ._native import AckPolicy, ConsumerConfig, JStream, NatsBroker, PullSub
+from ._native import (
+    AckPolicy,
+    ConsumerConfig,
+    JStream,
+    NatsBroker,
+    NatsMessage,
+    PullSub,
+)
 
 # isort: split
 from ._app import NatsApp
@@ -13,6 +20,7 @@ __all__ = [
     "NatsApp",
     "NatsBroker",
     "NatsEvent",
+    "NatsMessage",
     "NatsProducer",
     "NatsRouter",
     "PullSub",

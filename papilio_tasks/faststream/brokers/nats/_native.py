@@ -1,6 +1,13 @@
 try:
     from faststream import AckPolicy
-    from faststream.nats import ConsumerConfig, JStream, NatsBroker, PubAck, PullSub
+    from faststream.nats import (
+        ConsumerConfig,
+        JStream,
+        NatsBroker,
+        NatsMessage,
+        PubAck,
+        PullSub,
+    )
     from faststream.nats import NatsRouter as NativeRouter
     from faststream.types import SendableMessage
 except ImportError as error:
@@ -21,6 +28,7 @@ __all__ = [
     "JStream",
     "NativeRouter",
     "NatsBroker",
+    "NatsMessage",
     "PubAck",
     "PullSub",
     "SendableMessage",

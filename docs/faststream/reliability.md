@@ -4,16 +4,7 @@ Continue with the [modular RabbitMQ quickstart](quickstart.md). This guide uses 
 
 ## Choose a native delivery policy
 
-| Transport | Native behavior and Papilio configuration |
-| --- | --- |
-| RabbitMQ quorum queue | Use `RabbitRetryQueue` for bounded broker redelivery and a dead-letter exchange. Select the transient exceptions with `retry_on=`. |
-| NATS JetStream | Set `ConsumerConfig(max_deliver=...)` and `AckPolicy.NACK_ON_ERROR` on a durable subscription. The limit includes the original delivery. A max-deliveries advisory reports exhaustion. |
-| AIOKafka or Confluent Kafka | Set `AckPolicy.NACK_ON_ERROR` on the consumer group. FastStream seeks the failed partition back to the offset. The policy has no native count limit or dead-letter destination. |
-| Redis Streams | Use a consumer group with `StreamSub(..., claim_min_idle_time=...)` and `AckPolicy.NACK_ON_ERROR` to recover pending entries. This option takes milliseconds and uses Redis 8.4 or newer. A reclaim timeout needs to exceed normal processing time. |
-| Redis Lists, Redis Pub/Sub and Core NATS | Delivery to the handler has no broker-managed failed-handler redelivery policy through these adapters. |
-| MQTT | QoS controls delivery of the MQTT message. The FastStream adapter does not provide a retry count or dead-letter policy for handler failures. |
-
-The broker keeps these semantics when an application uses the same event contract on different transports. [RabbitMQ quorum queues](https://www.rabbitmq.com/docs/quorum-queues) · [JetStream consumers](https://docs.nats.io/nats-concepts/jetstream/consumers) · [FastStream acknowledgements](https://faststream.ag2.ai/latest/getting-started/acknowledgement/) · [Redis XREADGROUP](https://redis.io/docs/latest/commands/xreadgroup/)
+This example uses `RabbitRetryQueue` to limit redeliveries of transient errors and route exhausted deliveries to a dead-letter exchange. See [native retry options](retry.md) for automatic redelivery, broker delays and other transports.
 
 ## Install PostgreSQL support
 
