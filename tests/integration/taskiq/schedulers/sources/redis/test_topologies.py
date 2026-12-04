@@ -2,8 +2,12 @@ from asyncio import create_task, gather, run, sleep, timeout, to_thread
 from contextlib import aclosing
 from datetime import UTC, datetime, timedelta
 from functools import partial
+from typing import cast
 from uuid import uuid4
 
+import pytest
+from redis.asyncio import Redis
+from redis.cluster import LoadBalancingStrategy
 from taskiq import ScheduledTask, ScheduleSource
 from taskiq.cli.scheduler.args import SchedulerArgs
 from taskiq.cli.scheduler.run import run_scheduler
@@ -16,7 +20,7 @@ from papilio_tasks.taskiq.brokers.redis import (
     RedisApp,
     RedisRouter,
 )
-from papilio_tasks.taskiq.schedulers.composition import At, Scheduler
+from papilio_tasks.taskiq.schedulers import At, ScheduleConflictError, Scheduler
 from papilio_tasks.taskiq.schedulers.sources.redis import (
     RedisClusterScheduleSource,
     RedisSentinelScheduleSource,
@@ -106,6 +110,64 @@ def test_cluster_dispatches_native_records_across_slots(cluster: Cluster) -> Non
     run(verify())
 
 
+def test_cluster_manages_a_schedule_after_its_slot_changes_primary(
+    cluster: Cluster,
+) -> None:
+    prefix = f"papilio-managed-{uuid4().hex}"
+    queue = f"{prefix}:jobs"
+    factory = partial(ListQueueClusterBroker, cluster.url)
+    app = RedisApp(queue=queue, broker_factory=factory)
+    routes = RedisRouter()
+    received: list[int] = []
+
+    @routes.task
+    async def report(value: int) -> None:
+        received.append(value)
+
+    app.include_router(routes)
+
+    async def verify() -> None:
+        source = RedisClusterScheduleSource(
+            cluster.url,
+            prefix=prefix,
+            load_balancing_strategy=LoadBalancingStrategy.ROUND_ROBIN,
+        )
+        scheduler = Scheduler(app.worker(), sources=[source])
+        try:
+            future = At(datetime.now(UTC) + timedelta(days=1), schedule_id="report")
+            job = await scheduler.schedule(source, report, future, 42)
+            dispatched = job.task
+            await job.pause()
+            await to_thread(cluster.promote_replica, f"{prefix}:{job.schedule_id}")
+
+            current = await scheduler.get_schedule(source, job.schedule_id)
+            assert current is not None
+            assert current.status == "paused"
+            assert current.trigger == At(future.time)
+            assert await source.get_schedules() == []
+
+            now = At(datetime.now(UTC))
+            await current.reschedule(now)
+            with pytest.raises(ScheduleConflictError):
+                await job.unschedule()
+            await current.resume()
+            await source.post_send(dispatched)
+            await _dispatch(app, scheduler, source)
+            assert received == [42]
+            reconnected = RedisClusterScheduleSource(cluster.url, prefix=prefix)
+            try:
+                assert (
+                    await scheduler.get_schedule(reconnected, current.schedule_id)
+                    is None
+                )
+            finally:
+                await reconnected.shutdown()
+        finally:
+            await source.shutdown()
+
+    run(verify())
+
+
 def test_sentinel_source_dispatches_after_primary_promotion(sentinel: Sentinel) -> None:
     prefix = f"papilio-schedules-{uuid4().hex}"
     sentinels = [(HOST, sentinel.port)]
@@ -135,9 +197,29 @@ def test_sentinel_source_dispatches_after_primary_promotion(sentinel: Sentinel) 
             before = await to_thread(command, sentinel.port, "CLIENT", "LIST")
             assert f"name={prefix} " in before
 
+            future = At(datetime.now(UTC) + timedelta(days=1), schedule_id="report")
+            job = await scheduler.schedule(source, report, future, 42)
+            await job.pause()
+            key = f"{prefix}:{job.schedule_id}"
+            primary_port = await to_thread(sentinel.primary_port)
+            async with Redis(host=HOST, port=primary_port) as primary:
+                expected = await primary.get(key)
+            assert expected is not None
+            replicas = await source.sentinel.discover_replicas(sentinel.name)
+            [(host, port)] = cast("list[tuple[str, int]]", replicas)
+            async with timeout(10), Redis(host=host, port=port) as replica:
+                while await replica.get(key) != expected:
+                    await sleep(0.05)
+
             await to_thread(sentinel.promote_replica)
-            due = datetime.now(UTC)
-            await scheduler.schedule(source, report, At(due), 42)
+            current = await scheduler.get_schedule(source, job.schedule_id)
+            assert current is not None
+            assert current.status == "paused"
+            assert current.trigger == At(future.time)
+            await current.reschedule(At(datetime.now(UTC)))
+            with pytest.raises(ScheduleConflictError):
+                await job.resume()
+            await current.resume()
             await _dispatch(app, scheduler, source)
             assert received == [42]
         finally:

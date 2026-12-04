@@ -35,5 +35,6 @@ def test_cluster_scan_batches_reads_and_skips_concurrently_deleted_records() -> 
         patch.object(source.redis, "scan_iter", new=scan),
         patch.object(source.redis, "mget_nonatomic", new=AsyncMock(side_effect=read)),
     ):
-        assert run(source.get_schedules()) == [schedule]
+        (record,) = run(source.get_schedules())
+        assert record.model_dump() == schedule.model_dump()
     assert requests == [keys[:50], keys[50:]]

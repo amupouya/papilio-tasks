@@ -1,8 +1,6 @@
 from collections.abc import AsyncIterator, Awaitable
 from datetime import UTC, datetime
-from hashlib import sha256
 from typing import cast
-from uuid import uuid4
 
 try:
     from redis.asyncio import Redis
@@ -18,9 +16,8 @@ except ModuleNotFoundError as error:
     ) from error
 
 from ..._managed import ManagedScheduleSource, ScheduleConflictError, StoredSchedule
+from ._records import new_record, read_record, record_payload
 
-_REVISION = "_papilio_schedule_revision"
-_PAUSED = "_papilio_schedule_paused"
 _CHANGE_SCHEDULE = """
 local expected = ARGV[2]
 if ARGV[1] == 'missing' then
@@ -82,17 +79,7 @@ class ListRedisScheduleSource(_ListSource, ManagedScheduleSource):
     def _decode(self, encoded: bytes | str) -> StoredSchedule:
         if isinstance(encoded, str):
             encoded = encoded.encode(self._connection_pool.get_encoder().encoding)
-        decoded: object = self._serializer.loadb(encoded)
-        if not isinstance(decoded, dict):
-            raise TypeError("A Redis schedule must contain a record.")
-        fields = cast("dict[str, object]", decoded)
-        revision = fields.get(_REVISION)
-        if not isinstance(revision, str):
-            # Native Taskiq writes carry no token. Its serialized data is the snapshot.
-            revision = f"legacy:{sha256(encoded).hexdigest()}"
-        return StoredSchedule.from_record(
-            fields, revision, paused=fields.get(_PAUSED) is True
-        )
+        return read_record(self._serializer, encoded)
 
     async def read_schedule(self, schedule_id: str) -> StoredSchedule | None:
         async with Redis(connection_pool=self._connection_pool) as redis:
@@ -102,10 +89,8 @@ class ListRedisScheduleSource(_ListSource, ManagedScheduleSource):
     async def write_schedule(
         self, task: ScheduledTask, *, revision: str | None = None, paused: bool = False
     ) -> StoredSchedule:
-        token = uuid4().hex
-        payload = task.model_dump(mode="json")
-        payload.update({_REVISION: token, _PAUSED: paused})
-        record = StoredSchedule.from_record(payload, token, paused=paused)
+        record = new_record(task, paused=paused)
+        payload = record_payload(record)
         encoded = self._serializer.dumpb(payload)
         await self._change(task.schedule_id, revision, encoded, self._index_key(record))
         return record

@@ -73,6 +73,10 @@ def test_redis_persists_and_delivers_one_time_schedule(
                     writer, invoice, Interval(60, schedule_id="cancel-me"), 99
                 )
                 assert_type(cancelled, ScheduleHandle[int])
+                await cancelled.pause()
+                paused = await scheduler.get_schedule(writer, cancelled.schedule_id)
+                assert paused is not None
+                assert paused.status == "paused"
                 await cancelled.unschedule()
                 created = await scheduler.schedule(
                     writer,

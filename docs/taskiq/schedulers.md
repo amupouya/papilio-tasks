@@ -162,7 +162,7 @@ The list source reads one-time schedules for the current minute and can recover 
 
 ## Change a persisted schedule
 
-With `ListRedisScheduleSource` or `NATSKeyValueScheduleSource`, keep the handle returned by `schedule()` or recover it with `get_schedule()` after a restart. Use an open source with the same store and prefix as beat.
+With the Papilio Redis or NATS KV schedule sources, keep the handle returned by `schedule()` or recover it with `get_schedule()` after a restart. Use an open source with the same store and prefix as beat.
 
 ```python
 from datetime import UTC, datetime, timedelta
@@ -211,7 +211,7 @@ sentinel_store = RedisSentinelScheduleSource(
 )
 ```
 
-Pass the source for your deployment in `Scheduler(broker, sources=[store])`. Cluster scans the configured prefix on its primary nodes and reads records in batches across slots. Sentinel resolves the named primary for each operation and follows promotions. Both sources replace a record when a write uses an existing schedule ID.
+Pass the source for your deployment in `Scheduler(broker, sources=[store])`. Cluster scans the configured prefix on its primary nodes and reads records in batches across slots. Sentinel resolves the named primary for each operation and follows promotions. Both sources keep each management write within the record's key and check its revision before applying the change. Lookup and dispatch admission use the primary for that key. Cluster uses `GETEX` for that read, which requires Redis 6.2 or newer. The deprecated standalone `RedisScheduleSource` offers the same management API for existing key-based deployments. [Redis GETEX](https://redis.io/docs/latest/commands/getex/) · [Redis Sentinel](https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/)
 
 ## Persist schedules in NATS
 

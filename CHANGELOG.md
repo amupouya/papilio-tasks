@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added schedule management to Redis Cluster, Redis Sentinel and legacy standalone key-based sources.
 - Added schedule management to standalone Redis list sources with atomic record and index updates.
 - Added lookup, reschedule, pause and resume for NATS KV schedules through `papilio_tasks.taskiq.schedulers`.
 - Added `service_task` to register a Dishka-provided instance method with its typed arguments for producers and schedules.
