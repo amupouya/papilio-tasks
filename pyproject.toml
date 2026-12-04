@@ -51,7 +51,8 @@ faststream-kafka = ["faststream[kafka]>=0.7.9,<0.8"]
 faststream-kafka-dishka = ["papilio-tasks[faststream-kafka]", "dishka>=1.10.1,<2"]
 faststream-confluent = ["faststream[confluent]>=0.7.9,<0.8"]
 faststream-confluent-dishka = ["papilio-tasks[faststream-confluent]", "dishka>=1.10.1,<2"]
-faststream-mqtt = ["faststream[mqtt]>=0.7.9,<0.8"]
+faststream-mqtt = ["faststream[mqtt]>=0.7.9,<0.8", "zmqtt>=0.2.4,<0.3"]
+faststream-mqtt-dishka = ["papilio-tasks[faststream-mqtt]", "dishka>=1.10.1,<2"]
 faststream-all = [
     "papilio-tasks[faststream-rabbit,faststream-redis,faststream-nats,faststream-kafka,faststream-confluent,faststream-mqtt]",
 ]

@@ -47,6 +47,7 @@ FRAMEWORKS = {
     "faststream-confluent": {"faststream"},
     "faststream-nats": {"faststream"},
     "faststream-redis": {"faststream"},
+    "faststream-mqtt": {"faststream"},
     "faststream-outbox-postgresql": {"faststream"},
     "all": {"faststream", "taskiq"},
 }
@@ -381,6 +382,7 @@ def test_faststream_transport_and_outbox_storage_are_independent() -> None:
     confluent = "papilio_tasks.faststream.brokers.confluent"
     nats = "papilio_tasks.faststream.brokers.nats"
     redis = "papilio_tasks.faststream.brokers.redis"
+    mqtt = "papilio_tasks.faststream.brokers.mqtt"
     postgres = "papilio_tasks.faststream.outbox.postgresql"
     if profile in {"faststream-rabbit", "all"}:
         assert import_module(rabbit).RabbitApp.__name__ == "RabbitApp"
@@ -397,6 +399,12 @@ def test_faststream_transport_and_outbox_storage_are_independent() -> None:
     if profile in {"faststream-redis", "all"}:
         assert import_module(redis).RedisApp.__name__ == "RedisApp"
         assert find_spec("faststream_outbox") is None
+    if profile in {"faststream-mqtt", "all"}:
+        assert import_module(mqtt).MQTTApp.__name__ == "MQTTApp"
+        assert find_spec("faststream_outbox") is None
+    if profile == "faststream-mqtt":
+        assert find_spec("aio_pika") is None
+        assert find_spec("taskiq") is None
     if profile == "faststream-redis":
         assert find_spec("aio_pika") is None
         assert find_spec("taskiq") is None
@@ -436,6 +444,10 @@ def test_faststream_transport_and_outbox_storage_are_independent() -> None:
             ModuleNotFoundError, match=r"papilio-tasks\[faststream-redis\]"
         ):
             import_module(redis)
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[faststream-mqtt\]"
+        ):
+            import_module(mqtt)
         with pytest.raises(
             ModuleNotFoundError, match=r"papilio-tasks\[faststream-outbox-postgresql\]"
         ):

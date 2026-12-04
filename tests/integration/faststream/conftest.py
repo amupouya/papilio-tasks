@@ -41,3 +41,11 @@ def redis_url() -> str:
     if url is None:
         pytest.skip("Set PAPILIO_TEST_REDIS_URL to run FastStream delivery tests.")
     return url
+
+
+@pytest.fixture
+def mqtt_url() -> str:
+    url = environ.get("PAPILIO_TEST_MQTT_URL")
+    if url is None:
+        pytest.skip("Set PAPILIO_TEST_MQTT_URL to run FastStream delivery tests.")
+    return url
