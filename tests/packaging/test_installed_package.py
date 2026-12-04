@@ -5,6 +5,7 @@ from importlib.resources import files
 from importlib.util import find_spec
 from os import environ
 from pathlib import Path
+from re import sub
 from subprocess import run
 from sys import executable
 from sysconfig import get_path
@@ -163,8 +164,9 @@ def test_faststream_cli_forwards_native_run_options() -> None:
         result = run(command, capture_output=True, text=True, check=False)
         if profile in {"faststream-cli", "all"}:
             assert result.returncode == 0
-            assert f"papilio-faststream {group} run" in result.stdout
-            assert "--workers" in result.stdout and "--log-level" in result.stdout
+            rendered = sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+            assert f"papilio-faststream {group} run" in rendered
+            assert "--workers" in rendered and "--log-level" in rendered
         else:
             assert result.returncode == 2
             assert "papilio-tasks[faststream-cli]" in result.stderr

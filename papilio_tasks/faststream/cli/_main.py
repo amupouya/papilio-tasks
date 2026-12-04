@@ -3,6 +3,8 @@ from argparse import ArgumentParser
 from collections.abc import Sequence
 from importlib.metadata import version
 
+from ..._cli.banner import show_banner
+
 _NAME = "papilio-faststream"
 
 
@@ -34,10 +36,28 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         from faststream.cli import cli
+        from typer.main import get_group
     except ModuleNotFoundError as error:
         if error.name not in {"faststream", "typer"}:
             raise
         parser.exit(2, f"{_NAME}: install papilio-tasks[faststream-cli].\n")
 
-    cli(["run", *arguments[2:]], prog_name=f"{_NAME} {route.group}")
+    commands = get_group(cli)
+    if sys.stderr.isatty():
+        runner = commands.commands["run"]
+        callback = runner.callback
+        assert callback is not None
+        mode = (
+            "FastStream worker"
+            if route.group == "worker"
+            else "FastStream outbox relay"
+        )
+
+        def run_with_banner(*, app: str, **options: object) -> object:
+            show_banner(mode, app)
+            return callback(app=app, **options)
+
+        runner.callback = run_with_banner
+
+    commands.main(["run", *arguments[2:]], prog_name=f"{_NAME} {route.group}")
     return 0

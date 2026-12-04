@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from taskiq.cli.worker.args import WorkerArgs
 from taskiq.cli.worker.run import run_worker
 
-from ._banner import show_banner
+from ..._cli.banner import show_banner
 from ._logging import terminal_logging
 from ._validation import UsageError, command_name, validate_target
 

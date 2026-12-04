@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Run FastStream consumers and outbox relays with `papilio-faststream worker run` and `papilio-faststream outbox run`. Install the optional `faststream-cli` extra for the native runtime options.
+- Show the Papilio startup panel in interactive FastStream worker and relay commands.
 - Attach native FastStream middleware with `app.add_middleware()`.
 - Add an opt-in PostgreSQL inbox that records consumer message IDs in the application's existing transaction, with an optional Dishka provider.
 - Run the transport-specific FastStream app directly with the native CLI or an async context. Configure application-owned subscriber dependencies with `app.use_dishka(*providers)`.

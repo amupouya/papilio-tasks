@@ -5,7 +5,7 @@ from os import environ
 
 
 def show_banner(mode: str, target: str) -> None:
-    """Show startup context once in the interactive CLI process."""
+    """Render a startup panel on an interactive CLI's error stream."""
     stream = sys.stderr
     if not stream.isatty():
         return
