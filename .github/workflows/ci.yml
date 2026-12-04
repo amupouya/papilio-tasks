@@ -128,6 +128,10 @@ jobs:
           - python-version: '3.11'
             profile: dramatiq-dishka
           - python-version: '3.11'
+            profile: dramatiq-memcached
+          - python-version: '3.11'
+            profile: dramatiq-prometheus
+          - python-version: '3.11'
             profile: dramatiq-rabbitmq
           - python-version: '3.11'
             profile: dramatiq-redis
@@ -172,7 +176,7 @@ jobs:
         run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/dependencies/dishka"
 
   dramatiq-brokers:
-    name: Dramatiq brokers on RabbitMQ and Redis
+    name: Dramatiq delivery and native stores
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -191,6 +195,13 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 12
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211:11211
+        options: >-
+          --health-cmd "printf 'version\r\nquit\r\n' | nc -w 2 127.0.0.1 11211 | grep VERSION"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -200,13 +211,14 @@ jobs:
         with:
           name: distributions
           path: dist/
-      - name: Test worker delivery over both brokers
+      - name: Test delivery, results, and rate limits
         working-directory: ${{ runner.temp }}
         env:
           PAPILIO_TEST_RABBITMQ_URL: amqp://guest:guest@127.0.0.1:5672/
           PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+          PAPILIO_TEST_MEMCACHED_ADDRESS: 127.0.0.1:11211
         run: |
-          bash "$GITHUB_WORKSPACE/scripts/install-test-wheel.sh" dramatiq-all,dramatiq-dishka
+          bash "$GITHUB_WORKSPACE/scripts/install-test-wheel.sh" dramatiq-all,dramatiq-dishka,dramatiq-memcached
           python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/dramatiq"
 
   taskiq-brokers:

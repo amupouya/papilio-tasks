@@ -4,10 +4,14 @@ from dramatiq.middleware import (
     Callbacks,
     CurrentMessage,
     GroupCallbacks,
+    Interrupt,
     Middleware,
+    MiddlewareError,
     Pipelines,
     Retries,
+    Shutdown,
     ShutdownNotifications,
+    SkipMessage,
     TimeLimit,
 )
 
@@ -17,9 +21,13 @@ __all__ = [
     "Callbacks",
     "CurrentMessage",
     "GroupCallbacks",
+    "Interrupt",
     "Middleware",
+    "MiddlewareError",
     "Pipelines",
     "Retries",
+    "Shutdown",
     "ShutdownNotifications",
+    "SkipMessage",
     "TimeLimit",
 ]

@@ -56,6 +56,8 @@ FRAMEWORKS = {
     "dramatiq": {"dramatiq"},
     "dramatiq-cli": {"dramatiq"},
     "dramatiq-dishka": {"dramatiq", "dishka"},
+    "dramatiq-memcached": {"dramatiq"},
+    "dramatiq-prometheus": {"dramatiq"},
     "dramatiq-rabbitmq": {"dramatiq"},
     "dramatiq-redis": {"dramatiq"},
     "all": {"dramatiq", "faststream", "taskiq"},
@@ -454,6 +456,30 @@ def test_dramatiq_dishka_has_its_own_extra() -> None:
             ModuleNotFoundError, match=r"papilio-tasks\[dramatiq-dishka\]"
         ):
             import_module(namespace)
+
+
+@pytest.mark.parametrize(
+    ("namespace", "extra", "export"),
+    [
+        ("results.redis", "dramatiq-redis", "RedisBackend"),
+        ("rate_limits.redis", "dramatiq-redis", "RedisBackend"),
+        ("results.memcached", "dramatiq-memcached", "MemcachedBackend"),
+        ("rate_limits.memcached", "dramatiq-memcached", "MemcachedBackend"),
+        ("middlewares.prometheus", "dramatiq-prometheus", "Prometheus"),
+    ],
+)
+def test_dramatiq_operational_features_remain_optional(
+    namespace: str, extra: str, export: str
+) -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if not profile.startswith("dramatiq"):
+        pytest.skip("Dramatiq isolation is checked in its own profiles.")
+    feature = f"papilio_tasks.dramatiq.{namespace}"
+    if profile == extra:
+        assert hasattr(import_module(feature), export)
+    else:
+        with pytest.raises(ModuleNotFoundError, match=rf"papilio-tasks\[{extra}\]"):
+            import_module(feature)
 
 
 def test_dramatiq_cli_delegates_native_worker_options() -> None:

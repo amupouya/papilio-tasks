@@ -65,6 +65,8 @@ faststream-all = [
 dramatiq = ["dramatiq>=2.2.1,<2.3"]
 dramatiq-cli = ["papilio-tasks[dramatiq]", "rich>=14.1,<16"]
 dramatiq-dishka = ["papilio-tasks[dramatiq]", "dishka>=1.10.1,<2"]
+dramatiq-memcached = ["dramatiq[memcached]>=2.2.1,<2.3"]
+dramatiq-prometheus = ["dramatiq[prometheus]>=2.2.1,<2.3"]
 dramatiq-rabbitmq = ["dramatiq[rabbitmq]>=2.2.1,<2.3"]
 dramatiq-redis = ["dramatiq[redis]>=2.2.1,<2.3"]
 dramatiq-all = ["papilio-tasks[dramatiq-cli,dramatiq-rabbitmq,dramatiq-redis]"]
