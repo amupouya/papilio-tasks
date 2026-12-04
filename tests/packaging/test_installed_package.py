@@ -219,7 +219,9 @@ def test_common_taskiq_middleware_imports_are_available_when_selected() -> None:
             ),
         ),
         ("rabbit", "taskiq-rabbit", ("taskiq-rabbit", "taskiq-rabbit-dishka", "all")),
-        ("redis", "taskiq-redis", ("taskiq-redis", "all")),
+        ("redis_list", "taskiq-redis", ("taskiq-redis", "all")),
+        ("redis_stream", "taskiq-redis", ("taskiq-redis", "all")),
+        ("redis_pubsub", "taskiq-redis", ("taskiq-redis", "all")),
         ("nats", "taskiq-nats", ("taskiq-nats", "all")),
         ("kafka", "taskiq-kafka", ("taskiq-kafka", "all")),
         ("zmq", "taskiq-zmq", ("taskiq-zmq", "all")),
@@ -382,9 +384,14 @@ def test_faststream_transport_and_outbox_storage_are_independent() -> None:
     kafka = "papilio_tasks.faststream.brokers.kafka"
     confluent = "papilio_tasks.faststream.brokers.confluent"
     nats = "papilio_tasks.faststream.brokers.nats"
-    redis = "papilio_tasks.faststream.brokers.redis"
+    redis_list = "papilio_tasks.faststream.brokers.redis_list"
+    redis_stream = "papilio_tasks.faststream.brokers.redis_stream"
+    redis_pubsub = "papilio_tasks.faststream.brokers.redis_pubsub"
     mqtt = "papilio_tasks.faststream.brokers.mqtt"
     postgres = "papilio_tasks.faststream.outbox.postgresql"
+    assert find_spec("papilio_tasks.faststream.brokers.redis") is None
+    assert find_spec("papilio_tasks.faststream.brokers._kafka") is None
+    assert find_spec("papilio_tasks.taskiq.brokers.redis") is None
     if profile in {"faststream-rabbit", "all"}:
         assert import_module(rabbit).RabbitApp.__name__ == "RabbitApp"
         assert find_spec("faststream_outbox") is None
@@ -398,8 +405,9 @@ def test_faststream_transport_and_outbox_storage_are_independent() -> None:
         assert import_module(nats).NatsApp.__name__ == "NatsApp"
         assert find_spec("faststream_outbox") is None
     if profile in {"faststream-redis", "all"}:
-        assert import_module(redis).RedisStreamApp.__name__ == "RedisStreamApp"
-        assert import_module(redis).RedisListApp.__name__ == "RedisListApp"
+        assert import_module(redis_stream).RedisStreamApp.__name__ == "RedisStreamApp"
+        assert import_module(redis_list).RedisListApp.__name__ == "RedisListApp"
+        assert import_module(redis_pubsub).RedisPubSubApp.__name__ == "RedisPubSubApp"
         assert find_spec("faststream_outbox") is None
     if profile in {"faststream-mqtt", "all"}:
         assert import_module(mqtt).MQTTApp.__name__ == "MQTTApp"
@@ -442,10 +450,11 @@ def test_faststream_transport_and_outbox_storage_are_independent() -> None:
             ModuleNotFoundError, match=r"papilio-tasks\[faststream-nats\]"
         ):
             import_module(nats)
-        with pytest.raises(
-            ModuleNotFoundError, match=r"papilio-tasks\[faststream-redis\]"
-        ):
-            import_module(redis)
+        for namespace in (redis_list, redis_stream, redis_pubsub):
+            with pytest.raises(
+                ModuleNotFoundError, match=r"papilio-tasks\[faststream-redis\]"
+            ):
+                import_module(namespace)
         with pytest.raises(
             ModuleNotFoundError, match=r"papilio-tasks\[faststream-mqtt\]"
         ):

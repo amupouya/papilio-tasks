@@ -3,12 +3,12 @@
 ## Unreleased
 
 - Run the transport-specific FastStream app directly with the native CLI or an async context. Configure application-owned subscriber dependencies with `app.use_dishka(*providers)`.
-- Add explicit Redis List, Stream and Pub/Sub apps for Taskiq. Existing `RedisApp` constructors remain available. Prepare task argument metadata when opening a producer.
+- Move Taskiq and FastStream Redis brokers into standalone `redis_list`, `redis_stream` and `redis_pubsub` packages. Each package exports its own app, router and producer. Replace Taskiq `RedisApp.lists(url, queue=...)` with `RedisListApp(url, queue=...)` and use the corresponding app and router for Streams or Pub/Sub. Prepare task argument metadata when opening a Taskiq producer.
 - Add optional Dishka injection for FastStream subscribers. Each subscriber invocation gets its own request scope across the application's configured brokers.
 - Add FastStream MQTT feature routers, typed producers and an optional Dishka provider. Relay PostgreSQL outbox records to MQTT 5 using QoS 1 acknowledgements.
 - Add separate FastStream Redis List, Stream and Pub/Sub apps, routers, event types, producers and Dishka providers. Use a separate PostgreSQL outbox queue and relay for each of List and Stream.
 - Add FastStream NATS feature routers and typed producers for Core NATS and JetStream, with an optional Dishka provider. Relay PostgreSQL outbox records to JetStream with publish acknowledgements.
-- Add FastStream Confluent Kafka apps, consumer-group routers and typed producers. Relay existing Kafka outbox records with either installed Kafka driver.
+- Add independent FastStream Confluent Kafka apps, consumer-group routers and typed producers. Relay existing Kafka outbox records with either installed Kafka driver.
 - Add FastStream AIOKafka apps, consumer-group routers and typed producers. Relay PostgreSQL outbox events to Kafka using the stored topic, key and event ID.
 - Add FastStream RabbitMQ feature routers, application-owned consumer brokers and typed producers, with an optional Dishka producer provider.
 - Add an optional PostgreSQL outbox adapter for FastStream. Bind a writer to an existing SQLAlchemy session, write events in bounded batches, and relay stored destinations to RabbitMQ.
