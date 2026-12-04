@@ -51,6 +51,8 @@ SQS supports inline schedules on Standard and FIFO queues. For ZeroMQ, use `app.
 
 For PostgreSQL, select the channel when creating the broker for beat. [PostgreSQL scheduler example](postgresql.md#schedule-and-retry-postgresql-tasks)
 
+For YDB, one beat broker can send to multiple topics. Use `topics=` when building the broker to select its topics and their inline schedules. Store delayed retries with the YDB schedule source. [YDB scheduler example](ydb.md#schedule-and-retry-ydb-tasks)
+
 ## Compose schedules
 
 Install the `taskiq` extra for native and modular schedules. The example uses `taskiq-redis` and a running Redis instance for delivery.

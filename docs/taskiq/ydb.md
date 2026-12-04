@@ -82,6 +82,68 @@ Enter `ydb.producer()` once during the sending process's lifespan. It opens one 
 
 Use the same extra to [store Taskiq schedules](schedulers.md#persist-schedules-in-ydb) and [results](results.md#store-results-in-ydb) in YDB tables.
 
+## Schedule and retry YDB tasks
+
+Add a recurring task to `billing_tasks.py`. Use `topic_path=` on the task to send it to a different topic.
+
+```python
+from papilio_tasks.taskiq import Cron, Retry
+
+
+@billing.task(
+    name="billing.close_day",
+    schedule=Cron("0 2 * * *", offset="Asia/Tehran"),
+    retry=Retry(2, on=(TimeoutError,)),
+    labels={"feature": "billing"},
+)
+async def close_day() -> None:
+    print("Closed billing day", flush=True)
+```
+
+In `ydb_worker.py`, use the existing application to build both entrypoints. With all topics selected, one beat sends the inline schedules for every included router. A dedicated beat can use `Scheduler(ydb.worker(topics="papilio_priority"))` to include only that topic's inline schedules.
+
+```python
+from ydb_app import ydb
+
+from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
+from papilio_tasks.taskiq.schedulers import Scheduler
+
+broker = ydb.worker().with_middlewares(SimpleRetryMiddleware())
+scheduler = Scheduler(ydb.worker())
+```
+
+Run `papilio-tasks broker run ydb_worker:broker --workers 1` and `papilio-tasks scheduler beat ydb_worker:scheduler` in separate processes. The worker retries matching failures immediately on the same topic.
+
+For delayed retries, use `SmartRetryMiddleware(default_delay=5, schedule_source=writer)` with a `YdbScheduleSource`. The pinned Python topic writer API sends immediately. The worker can instead save delayed attempts in a YDB schedule table for beat to publish when due. Open and close the writer with the worker's lifecycle and supply a separate source instance for reading that table in beat.
+
+```python
+# ydb_worker.py
+from taskiq import TaskiqEvents, TaskiqState
+from ydb_app import config, ydb
+
+from papilio_tasks.taskiq.middlewares import SmartRetryMiddleware
+from papilio_tasks.taskiq.schedulers import Scheduler
+from papilio_tasks.taskiq.schedulers.sources.ydb import YdbScheduleSource
+
+writer = YdbScheduleSource(config, table_name="papilio_retries")
+reader = YdbScheduleSource(config, table_name="papilio_retries")
+retry = SmartRetryMiddleware(default_delay=5, schedule_source=writer)
+broker = ydb.worker().with_middlewares(retry)
+scheduler = Scheduler(ydb.worker(), sources=[reader])
+
+
+@broker.on_event(TaskiqEvents.WORKER_STARTUP)
+async def start_writer(_state: TaskiqState) -> None:
+    await writer.startup()
+
+
+@broker.on_event(TaskiqEvents.WORKER_SHUTDOWN)
+async def stop_writer(_state: TaskiqState) -> None:
+    await writer.shutdown()
+```
+
+Choose a beat broker that can publish to every topic used by the shared schedule table. Run beat with `--update-interval 5` to refresh the source every five seconds. Each retry keeps its task ID and topic. [Scheduler guide](schedulers.md#persist-schedules-in-ydb) · [Retry middleware guide](middlewares.md#delay-the-next-attempt)
+
 ## Delivery and compatibility
 
 The default consumer is `taskiq_consumer`, and the broker uses the Taskiq YDB payload and metadata format. Preserve the existing topic and consumer names when continuing an existing subscription. The consumer resumes at its committed offset.

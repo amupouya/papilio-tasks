@@ -15,9 +15,7 @@ async def open_producer(
     factory: Callable[[], YdbBroker], routes: Mapping[str, Route]
 ) -> AsyncGenerator[YdbProducer, None]:
     publications = {
-        route.handler: publication(
-            route.handler, route.name, topic_path=route.topic_path
-        )
+        route.handler: publication(route.handler, route.name, **route.labels)
         for route in routes.values()
     }
     broker = factory()

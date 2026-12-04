@@ -4,8 +4,13 @@ from functools import partial
 from types import FunctionType
 from typing import Generic, TypeVar, cast
 
-from ..._tools.registration import copy_task_function
-from ._broker import YdbBroker, validate_topic
+from ..._tools.registration import (
+    copy_task_function,
+    registration_name,
+    registration_options,
+)
+from ...schedulers._inline import store_inline_schedules
+from ._broker import TOPIC_LABEL, YdbBroker, validate_topic
 from ._producer import YdbProducer, open_producer
 from ._router import Route, YdbRouter
 
@@ -26,13 +31,24 @@ class YdbApp(Generic[_Broker]):
         """Resolve task, router and app topic defaults in that order."""
         fallback = self._topic_path if router.topic_path is None else router.topic_path
         routes = self._routes.copy()
-        for handler, override in router.tasks:
-            name = f"{handler.__module__}:{handler.__name__}"
+        handlers = {route.handler for route in routes.values()}
+        for declaration in router.declarations:
+            handler = declaration.handler
+            options = declaration.options
+            name = registration_name(handler, options)
             if name in routes:
                 raise ValueError(f"Task {name!r} is already registered.")
+            if handler in handlers:
+                raise ValueError(f"Task handler for {name!r} is already registered.")
+            override = declaration.topic_path
             topic = fallback if override is None else override
             destination = validate_topic(topic)
-            routes[name] = Route(handler, name, destination)
+            schedule, labels = registration_options(
+                name, options, route_labels={TOPIC_LABEL}
+            )
+            labels[TOPIC_LABEL] = destination
+            routes[name] = Route(handler, name, destination, schedule, labels)
+            handlers.add(handler)
         self._routes = routes
 
     def _topics(self) -> tuple[str, ...]:
@@ -60,13 +76,18 @@ class YdbApp(Generic[_Broker]):
             raise ValueError("YDB worker requires topics with registered tasks.")
 
         broker = self._broker(selected)
-        for route in self._routes.values():
-            if route.topic_path in destinations:
-                original = cast(FunctionType, route.handler)
-                handler = copy_task_function(original)
-                broker.register_task(
-                    handler, task_name=route.name, topic_path=route.topic_path
-                )
+        routes = [
+            route for route in self._routes.values() if route.topic_path in destinations
+        ]
+        for route in routes:
+            original = cast(FunctionType, route.handler)
+            handler = copy_task_function(original)
+            broker.register_task(handler, task_name=route.name, **route.labels)
+        inline = {
+            route.name: route.schedule for route in routes if route.schedule is not None
+        }
+        if inline:
+            store_inline_schedules(broker, inline)
         return broker
 
     def producer(self) -> AbstractAsyncContextManager[YdbProducer]:
