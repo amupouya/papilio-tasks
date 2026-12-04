@@ -24,8 +24,8 @@ def install_terminal_logging(level: int | None) -> Handler | None:
     console = Console(file=sys.stderr)
     handler = RichHandler(
         console=console,
-        log_time_format="%H:%M:%S",
         rich_tracebacks=True,
+        show_time=False,
         show_path=False,
     )
     root.addHandler(handler)
