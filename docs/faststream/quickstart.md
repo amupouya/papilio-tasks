@@ -94,6 +94,8 @@ async def notify(event: OrderPlaced) -> None:
 
 Both queues bind to the same exchange and routing key. RabbitMQ routes a copy to each queue. The features can run in separate processes by composing each router in a different worker module.
 
+Each RabbitMQ queue in a Papilio app has one subscriber declaration. A feature router can handle more event types by giving each subscriber its own queue. Set the default with `RabbitRouter(queue=...)` and pass `queue=` to additional subscriber decorators. A queue name passed as a string binds to the event's routing key. Multiple worker processes running the same app can share each queue and split its deliveries.
+
 ## Compose a worker and publish an event
 
 Save the worker entry point as `worker.py`.
@@ -157,5 +159,21 @@ Notification sent for ORD-42
 ```
 
 For a long-running sender, keep the producer context open for the process lifespan and reuse it across sends. The example uses one stable event ID per order. In an application that emits several events for an order, assign a distinct ID to each logical event.
+
+## Configure worker middleware
+
+Add middleware where you compose the app. For example, add these lines in `worker.py` to log deliveries that take at least one second and cancel processing after five seconds.
+
+```python
+from papilio_tasks.faststream.middlewares import (
+    SlowMessageMiddleware,
+    TimeoutMiddleware,
+)
+
+app.add_middleware(SlowMessageMiddleware(1.0))
+app.add_middleware(TimeoutMiddleware(5.0))
+```
+
+Start the same worker target. The app owns the subscriber broker, middleware and Dishka container, and closes them on shutdown. Use `async with app` when embedding the worker and `app.broker` when you need to access the configured native broker for operations such as declaring an exchange.
 
 [Add retries, Outbox and Inbox to this application](reliability.md).

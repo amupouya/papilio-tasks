@@ -29,7 +29,7 @@ Keep each feature’s tasks and event subscribers in its own router. Use `app.in
 | **Scheduling and beat** | Set `Cron` or `Interval` on a task and run `app.create_scheduler()` with `papilio-tasks scheduler beat`. Add, pause, resume, and reschedule persisted jobs by ID. [Scheduling guide][schedules] |
 | **Results, retries, and logs** | Read results by task ID, retry selected exceptions, and log each attempt. [Results guide][results] · [Middleware guide][middlewares] |
 | **Dishka dependencies** | Inject services into worker tasks or let Dishka manage a shared producer. [Worker dependencies][dishka] · [Producer provider][producer] |
-| **Modular events** | Publish an event to independent feature subscribers, run workers and Outbox relays, and deduplicate database writes with Inbox. [FastStream tutorial][events] |
+| **Modular events** | Publish an event to independent feature subscribers, run the app with `papilio-faststream worker run`, and use Outbox and Inbox for database writes. [FastStream tutorial][events] |
 
 ## Run your first task
 

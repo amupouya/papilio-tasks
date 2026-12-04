@@ -13,6 +13,7 @@
 - Add optional FastStream middleware for subscriber deadlines and slow-message warnings.
 - Add an opt-in PostgreSQL inbox that records consumer message IDs in the application's existing transaction, with an optional Dishka provider.
 - Run the transport-specific FastStream app directly with the native CLI or an async context. Configure application-owned subscriber dependencies with `app.use_dishka(*providers)`.
+- Run worker targets with `papilio-faststream worker run module:app` and access the configured native broker through `app.broker`. This replaces the draft FastStream `create_broker()` method and keeps middleware and Dishka with the worker application.
 - Move Taskiq and FastStream Redis brokers into standalone `redis_list`, `redis_stream` and `redis_pubsub` packages. Each package exports its own app, router and producer. Replace Taskiq `RedisApp.lists(url, queue=...)` with `RedisListApp(url, queue=...)` and use the corresponding app and router for Streams or Pub/Sub. Prepare task argument metadata when opening a Taskiq producer.
 - Add optional Dishka injection for FastStream subscribers. Each subscriber invocation gets its own request scope across the application's configured brokers.
 - Add FastStream MQTT feature routers, typed producers and an optional Dishka provider. Relay PostgreSQL outbox records to MQTT 5 using QoS 1 acknowledgements.
