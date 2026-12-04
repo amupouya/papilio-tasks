@@ -115,7 +115,7 @@ def test_service_bus_routes_queue_and_topic_tasks_and_settles_after_execution() 
         async with timeout(35), app.producer() as producer:
             job = await producer.send(report, value=1)
             assert_type(job, AsyncTaskiqTask[int])
-            first = app.worker()
+            first = app.create_broker()
             first.is_worker_process = True
             async with first, aclosing(first.listen()) as deliveries:
                 delivery = await anext(deliveries)
@@ -129,10 +129,10 @@ def test_service_bus_routes_queue_and_topic_tasks_and_settles_after_execution() 
             await producer.kicker(retry).with_labels(delay=2).kiq(value=5)
 
             workers = (
-                (app.worker(), 3),
-                (app.worker(billing), 1),
-                (app.worker(Subscription(priority.name, subscriptions[0])), 1),
-                (app.worker(Subscription(priority.name, subscriptions[1])), 1),
+                (app.create_broker(), 3),
+                (app.create_broker(billing), 1),
+                (app.create_broker(Subscription(priority.name, subscriptions[0])), 1),
+                (app.create_broker(Subscription(priority.name, subscriptions[1])), 1),
             )
             async with AsyncExitStack() as stack:
                 for worker, _count in workers:
@@ -206,11 +206,11 @@ def test_service_bus_sends_typed_tasks_through_beat_and_native_delayed_retry() -
     app = ServiceBusApp(destination=queue, broker_factory=factory)
     app.include_router(billing)
     backend = InmemoryResultBackend[str]()
-    worker = app.worker().with_result_backend(backend)
+    worker = app.create_broker().with_result_backend(backend)
     worker.with_middlewares(SmartRetryMiddleware(default_delay=2))
-    dedicated = app.worker(subscription)
+    dedicated = app.create_broker(subscription)
     worker.is_worker_process = dedicated.is_worker_process = True
-    scheduler = app.scheduler()
+    scheduler = app.create_scheduler()
 
     def decode(delivery: AckableMessage) -> TaskiqMessage:
         message = worker.formatter.loads(delivery.data)

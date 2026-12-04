@@ -22,7 +22,7 @@ from papilio_tasks.taskiq.brokers.nats import (
     NatsRouter,
     PullBasedJetStreamBroker,
 )
-from papilio_tasks.taskiq.schedulers import At, ScheduleConflictError, Scheduler
+from papilio_tasks.taskiq.schedulers import At, ScheduleConflictError
 from papilio_tasks.taskiq.schedulers.sources.nats import NATSKeyValueScheduleSource
 
 _CONTEXT = cast(Context, TaskiqDepends())
@@ -50,7 +50,7 @@ def test_nats_scheduler_dispatches_the_live_kv_revision(nats_url: str) -> None:
 
     app.include_router(billing)
     source = NATSKeyValueScheduleSource(nats_url, bucket_name=name)
-    scheduler = Scheduler(app.worker(), sources=[source])
+    scheduler = app.create_scheduler(sources=[source])
 
     async def verify() -> None:
         admin = Client()
@@ -106,7 +106,7 @@ def test_nats_scheduler_dispatches_the_live_kv_revision(nats_url: str) -> None:
             finally:
                 await source.shutdown()
 
-            worker = app.worker(subject=f"{name}.jobs.*")
+            worker = app.create_broker(subject=f"{name}.jobs.*")
             worker.is_worker_process = True
             await stack.enter_async_context(worker)
             stack.push_async_callback(jetstream.delete_stream, name)
@@ -168,7 +168,7 @@ def test_nats_schedule_management_survives_reload_and_an_inflight_dispatch(
 
     app.include_router(billing)
     source = NATSKeyValueScheduleSource(nats_url, bucket_name=name)
-    scheduler = Scheduler(app.worker(), sources=[source])
+    scheduler = app.create_scheduler(sources=[source])
 
     async def verify() -> None:
         async with timeout(15), AsyncExitStack() as stack:
@@ -211,7 +211,7 @@ def test_nats_schedule_management_survives_reload_and_an_inflight_dispatch(
             assert loaded.trigger == revised
             await loaded.resume()
 
-            worker = app.worker(subject=f"{name}.jobs.*")
+            worker = app.create_broker(subject=f"{name}.jobs.*")
             worker.is_worker_process = True
             await stack.enter_async_context(worker)
             arguments = SchedulerArgs(

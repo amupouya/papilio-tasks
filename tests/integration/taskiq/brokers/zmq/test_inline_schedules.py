@@ -78,14 +78,14 @@ def test_zeromq_beat_waits_for_subscription_and_dispatches_registered_tasks(
                 stack.push_async_callback(writer.shutdown)
                 sources.append(ListRedisScheduleSource(redis_url, prefix=prefix))
 
-            scheduler = app.scheduler(sources=sources)
+            scheduler = app.create_scheduler(sources=sources)
             args = SchedulerArgs(
                 scheduler, [], update_interval=1, configure_logging=False
             )
             runtime = create_task(run_scheduler(args))
             try:
                 await publisher_bound.wait()
-                worker = app.worker()
+                worker = app.create_broker()
                 backend = InmemoryResultBackend[str]()
                 worker.with_result_backend(backend)
                 if writer is not None:
@@ -144,7 +144,7 @@ def test_zeromq_scheduler_closes_its_publisher_after_subscription_timeout() -> N
     async def verify() -> None:
         publisher = ZeroMQBroker(zmq_pub_host="tcp://127.0.0.1:*")
         app = ZeroMQApp(broker_factory=lambda: publisher)
-        scheduler = app.scheduler(subscription_timeout=0.01)
+        scheduler = app.create_scheduler(subscription_timeout=0.01)
         with pytest.raises(TimeoutError):
             await scheduler.startup()
         assert publisher.socket.closed and publisher.context.closed

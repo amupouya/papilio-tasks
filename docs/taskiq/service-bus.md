@@ -62,8 +62,8 @@ Expose the broker instances in `bus_worker.py`.
 from bus_app import bus
 from papilio_tasks.taskiq.brokers.service_bus import Subscription
 
-queue_worker = bus.worker()
-topic_worker = bus.worker(Subscription("papilio-priority", "billing-worker"))
+queue_worker = bus.create_broker()
+topic_worker = bus.create_broker(Subscription("papilio-priority", "billing-worker"))
 ```
 
 Start `taskiq worker bus_worker:queue_worker --workers 1` and `taskiq worker bus_worker:topic_worker --workers 1` in separate terminals. Put the sender in `send_bus.py`.
@@ -111,15 +111,17 @@ async def close_day() -> None:
     print("Closed billing day", flush=True)
 ```
 
-In `bus_worker.py`, use one sending broker for beat. It can publish to the queues and topics registered by `include_router()`. Use `bus.scheduler(sources=[store])` to add an existing Taskiq schedule source.
+In `bus_worker.py`, use one sending broker for beat. It can publish to the queues and topics registered by `include_router()`. Use `bus.create_scheduler(sources=[store])` to add an existing Taskiq schedule source.
 
 ```python
 from bus_app import bus
 
 from papilio_tasks.taskiq.middlewares import SmartRetryMiddleware
 
-queue_worker = bus.worker().with_middlewares(SmartRetryMiddleware(default_delay=5))
-scheduler = bus.scheduler()
+queue_worker = bus.create_broker().with_middlewares(
+    SmartRetryMiddleware(default_delay=5)
+)
+scheduler = bus.create_scheduler()
 ```
 
 Run `papilio-tasks broker run bus_worker:queue_worker --workers 1` and `papilio-tasks scheduler beat bus_worker:scheduler` in separate processes. The worker asks Service Bus to enqueue a retry after the delay with the same Taskiq task ID. Use `SimpleRetryMiddleware()` for immediate retry. A retry sent to a topic is a new publication to all matching subscriptions. Use a queue when retries should go only to one group of competing workers. [Azure scheduled enqueue](https://learn.microsoft.com/en-us/python/api/azure-servicebus/azure.servicebus.aio.servicebussender?view=azure-python#azure-servicebus-aio-servicebussender-schedule-messages) · [Retry middleware guide](middlewares.md#delay-the-next-attempt)

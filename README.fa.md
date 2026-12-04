@@ -49,7 +49,7 @@
 
 زمان‌بندی‌های cron و دوره‌ای را روی روترهای تسک تعریف کنید یا زمان‌بندی‌ها را از ماژول‌های پروژه در برنامه جمع کنید. beat در حالت InMemory تسک‌ها را محلی اجرا می‌کند. برای ذخیرهٔ زمان‌بندی در Redis، NATS، PostgreSQL یا YDB به‌ترتیب از `taskiq-redis`، `taskiq-nats`، `taskiq-postgres-schedule` یا `taskiq-ydb` استفاده کنید. می‌توانید زمان‌بندیِ ذخیره‌شده را با شناسه بخوانید، جابه‌جا کنید، متوقف کنید یا ادامه دهید. [راهنمای زمان‌بندی](docs/taskiq/schedulers.md)
 
-برای اجرای worker از `papilio-tasks broker run` و برای اجرای scheduler از `papilio-tasks scheduler beat` استفاده کنید. [راهنمای CLI](docs/taskiq/cli.md)
+بروکر را با `app.create_broker()` بسازید و worker را با `papilio-tasks broker run` اجرا کنید. برای کار زمان‌بندی‌شده، scheduler را با `app.create_scheduler()` بسازید و با `papilio-tasks scheduler beat` اجرا کنید. [راهنمای CLI](docs/taskiq/cli.md)
 
 برای نگه‌داری نتیجه، InMemory، Redis، NATS Object Store، Amazon S3، PostgreSQL یا YDB را انتخاب کنید و نتیجهٔ ذخیره‌شده را با شناسهٔ تسک بخوانید. [راهنمای result backend](docs/taskiq/results.md)
 

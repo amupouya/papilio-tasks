@@ -22,7 +22,6 @@ from papilio_tasks.taskiq.schedulers import (
     Interval,
     ScheduleConflictError,
     ScheduleHandle,
-    Scheduler,
 )
 from papilio_tasks.taskiq.schedulers.sources.redis import (
     ListRedisScheduleSource,
@@ -61,7 +60,7 @@ def test_redis_persists_and_delivers_one_time_schedule(
         app = RedisApp(queue=f"{prefix}:default", broker_factory=factory)
         app.include_router(routes)
         source = source_type(redis_url, prefix=prefix, client_name=prefix)
-        scheduler = Scheduler(app.worker(queue=destination), sources=[source])
+        scheduler = app.create_scheduler(queue=destination, sources=[source])
         client = Redis.from_url(redis_url)  # pyright: ignore[reportUnknownMemberType]
         async with client, timeout(12):
             writer = source_type(
@@ -91,7 +90,7 @@ def test_redis_persists_and_delivers_one_time_schedule(
             finally:
                 await writer.shutdown()
 
-            worker = app.worker(queue=destination)
+            worker = app.create_broker(queue=destination)
             worker.is_worker_process = True
             await worker.startup()
             runtime = create_task(
@@ -155,7 +154,7 @@ def test_redis_list_changes_the_record_and_dispatch_index_together() -> None:
     app = RedisApp(queue=destination, broker_factory=factory)
     app.include_router(routes)
     source = ListRedisScheduleSource(url, prefix=prefix)
-    scheduler = Scheduler(app.worker(queue=destination), sources=[source])
+    scheduler = app.create_scheduler(queue=destination, sources=[source])
 
     def time_index(when: datetime) -> str:
         return f"{prefix}:time:{when:%Y-%m-%dT%H:%M}"
@@ -228,7 +227,7 @@ def test_redis_list_changes_the_record_and_dispatch_index_together() -> None:
             await loaded.reschedule(At(due))
             assert not await redis.exists(cron_index)
 
-            worker = app.worker(queue=destination)
+            worker = app.create_broker(queue=destination)
             worker.is_worker_process = True
             await stack.enter_async_context(worker)
             arguments = SchedulerArgs(

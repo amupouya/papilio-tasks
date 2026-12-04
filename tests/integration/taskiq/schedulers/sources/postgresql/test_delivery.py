@@ -17,7 +17,7 @@ from papilio_tasks.taskiq.brokers.postgresql import (
     PostgresqlBroker,
     PostgreSQLRouter,
 )
-from papilio_tasks.taskiq.schedulers import At, ScheduleConflictError, Scheduler
+from papilio_tasks.taskiq.schedulers import At, ScheduleConflictError
 from papilio_tasks.taskiq.schedulers.sources.postgresql import AsyncpgScheduleSource
 
 
@@ -59,7 +59,7 @@ def test_postgresql_schedule_survives_restart_and_dispatches_through_worker(
     source = AsyncpgScheduleSource(
         dsn, table, server_settings={"application_name": name}
     )
-    scheduler = Scheduler(app.worker(), sources=[source])
+    scheduler = app.create_scheduler(sources=[source])
 
     async def verify() -> None:
         async with timeout(15), AsyncExitStack() as stack:
@@ -145,7 +145,7 @@ def test_postgresql_schedule_survives_restart_and_dispatches_through_worker(
             finally:
                 await borrowed.shutdown()
 
-            worker = app.worker()
+            worker = app.create_broker()
             worker.is_worker_process = True
             await stack.enter_async_context(worker)
             args = SchedulerArgs(scheduler, [], configure_logging=False)

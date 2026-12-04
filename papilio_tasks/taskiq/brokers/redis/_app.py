@@ -1,8 +1,10 @@
+from collections.abc import Sequence
 from contextlib import AbstractAsyncContextManager
 from functools import partial
 from types import FunctionType
-from typing import Generic, Protocol, TypeVar, cast
+from typing import TYPE_CHECKING, Generic, Protocol, TypeVar, cast
 
+from ... import schedulers
 from ..._tools.registration import (
     copy_task_function,
     registration_name,
@@ -23,6 +25,10 @@ from ._sentinel import (
     PubSubSentinelBroker,
     RedisStreamSentinelBroker,
 )
+
+if TYPE_CHECKING:
+    from taskiq import ScheduleSource
+
 
 _RedisBroker = (
     ListQueueBroker
@@ -56,6 +62,26 @@ class RedisApp(Generic[_Broker]):
         self._broker_factory = broker_factory
         self._routes: dict[str, Route] = {}
 
+    @staticmethod
+    def streams(
+        url: str, *, queue: str, consumer_id: str = "0"
+    ) -> "RedisApp[RedisStreamBroker]":
+        """Create an app using standalone Redis Streams."""
+        factory = partial(RedisStreamBroker, url, consumer_id=consumer_id)
+        return RedisApp(queue=queue, broker_factory=factory)
+
+    @staticmethod
+    def lists(url: str, *, queue: str) -> "RedisApp[ListQueueBroker]":
+        """Create an app using standalone Redis Lists."""
+        factory = partial(ListQueueBroker, url)
+        return RedisApp(queue=queue, broker_factory=factory)
+
+    @staticmethod
+    def pubsub(url: str, *, queue: str) -> "RedisApp[PubSubBroker]":
+        """Create an app using standalone Redis Pub/Sub."""
+        factory = partial(PubSubBroker, url)
+        return RedisApp(queue=queue, broker_factory=factory)
+
     def include_router(self, router: RedisRouter) -> None:
         """Resolve task, router and application defaults in that order."""
         queue = self._queue if router.queue is None else _named_queue(router.queue)
@@ -78,7 +104,7 @@ class RedisApp(Generic[_Broker]):
             handlers.add(handler)
         self._routes = routes
 
-    def worker(self, *, queue: str | None = None) -> _Broker:
+    def create_broker(self, *, queue: str | None = None) -> _Broker:
         """Create a native worker broker for its configured destination or streams."""
         selected = self._queue if queue is None else _named_queue(queue)
         broker = self._broker_factory(queue_name=selected)
@@ -111,6 +137,17 @@ class RedisApp(Generic[_Broker]):
         if inline:
             store_inline_schedules(broker, inline)
         return broker
+
+    def create_scheduler(
+        self,
+        *,
+        queue: str | None = None,
+        sources: Sequence["ScheduleSource"] = (),
+        labels: bool = False,
+    ) -> schedulers.Scheduler:
+        """Create a Taskiq scheduler for the selected destinations."""
+        broker = self.create_broker(queue=queue)
+        return schedulers.Scheduler(broker, sources=sources, labels=labels)
 
     def producer(self) -> AbstractAsyncContextManager[RedisProducer]:
         """Start one native broker for use throughout the sending process lifespan."""

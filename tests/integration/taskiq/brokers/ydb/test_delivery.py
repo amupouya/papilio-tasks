@@ -17,7 +17,6 @@ from taskiq_ydb import YdbBroker as NativeBroker
 from papilio_tasks.taskiq import Cron, Interval, Retry, TaskOptions
 from papilio_tasks.taskiq.brokers.ydb import DriverConfig, YdbApp, YdbBroker, YdbRouter
 from papilio_tasks.taskiq.middlewares import SmartRetryMiddleware
-from papilio_tasks.taskiq.schedulers import Scheduler
 from papilio_tasks.taskiq.schedulers.sources.ydb import YdbScheduleSource
 
 
@@ -82,8 +81,8 @@ def test_ydb_routes_module_tasks_and_resumes_existing_consumer_offsets(
                 publications.create_task(producer.send(invoice, value=3))
                 publications.create_task(producer.send(retry, value=4))
 
-            combined = app.worker(topics=(default, billing))
-            dedicated = app.worker(topics=priority)
+            combined = app.create_broker(topics=(default, billing))
+            dedicated = app.create_broker(topics=priority)
             assert combined.topics == (default, billing)
             assert dedicated.topics == (priority,)
             combined.is_worker_process = True
@@ -106,7 +105,7 @@ def test_ydb_routes_module_tasks_and_resumes_existing_consumer_offsets(
             async with native:
                 await producer.kicker(report).with_broker(native).kiq(value=5)
 
-            restarted = app.worker(topics=default)
+            restarted = app.create_broker(topics=default)
             restarted.is_worker_process = True
             async with restarted:
                 await _consume(restarted, 1)
@@ -179,13 +178,13 @@ def test_ydb_routes_manual_periodic_and_persisted_retry_deliveries(
     writer = YdbScheduleSource(driver_config, table_name=table, pool_size=1)
     source = YdbScheduleSource(driver_config, table_name=table, pool_size=1)
     backend = InmemoryResultBackend[str]()
-    worker = app.worker(topics=daily).with_result_backend(backend)
+    worker = app.create_broker(topics=daily).with_result_backend(backend)
     worker.with_middlewares(
         SmartRetryMiddleware(default_delay=2, schedule_source=writer)
     )
-    dedicated = app.worker(topics=priority)
+    dedicated = app.create_broker(topics=priority)
     worker.is_worker_process = dedicated.is_worker_process = True
-    scheduler = Scheduler(app.worker(), sources=[source])
+    scheduler = app.create_scheduler(sources=[source])
 
     def decode(payload: bytes) -> TaskiqMessage:
         message = worker.formatter.loads(payload)

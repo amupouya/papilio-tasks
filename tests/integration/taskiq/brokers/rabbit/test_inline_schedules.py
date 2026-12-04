@@ -14,7 +14,6 @@ from taskiq.task import AsyncTaskiqTask
 
 from papilio_tasks.taskiq import Cron, Interval, TaskOptions
 from papilio_tasks.taskiq.brokers.rabbit import RabbitApp, RabbitRouter
-from papilio_tasks.taskiq.schedulers.composition import Scheduler
 
 
 def test_one_rabbit_router_serves_manual_sends_and_beat() -> None:
@@ -45,9 +44,9 @@ def test_one_rabbit_router_serves_manual_sends_and_beat() -> None:
             executed.append(context.message.task_name)
 
         app.include_router(billing)
-        worker = app.worker()
+        worker = app.create_broker()
         worker.is_worker_process = True
-        scheduler = Scheduler(app.worker())
+        scheduler = app.create_scheduler()
 
         async with timeout(18), AsyncExitStack() as stack:
             stack.push_async_callback(worker.shutdown)

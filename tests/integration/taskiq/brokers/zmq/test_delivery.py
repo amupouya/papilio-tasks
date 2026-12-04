@@ -48,7 +48,7 @@ def test_zeromq_waits_for_the_worker_and_delivers_modular_tasks() -> None:
 
             publisher = brokers[0]
             endpoint = publisher.socket.getsockopt_string(LAST_ENDPOINT)
-            worker = app.worker()
+            worker = app.create_broker()
             receiver = Receiver(worker, max_async_tasks=1)
 
             async def consume() -> None:

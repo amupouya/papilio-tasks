@@ -16,7 +16,6 @@ from taskiq.task import AsyncTaskiqTask
 from papilio_tasks.taskiq import Cron, Interval, Retry, TaskOptions
 from papilio_tasks.taskiq.brokers.redis import RedisApp, RedisRouter, RedisStreamBroker
 from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
-from papilio_tasks.taskiq.schedulers import Scheduler
 
 _CONTEXT = cast(Context, TaskiqDepends())
 
@@ -60,10 +59,10 @@ def test_redis_uses_the_same_task_options_for_manual_retry_and_beat() -> None:
     app = RedisApp(queue=default, broker_factory=factory)
     app.include_router(billing)
     backend = InmemoryResultBackend[str]()
-    worker = app.worker().with_result_backend(backend)
+    worker = app.create_broker().with_result_backend(backend)
     worker.with_middlewares(SimpleRetryMiddleware(default_retry_label=True))
     worker.is_worker_process = True
-    scheduler = Scheduler(app.worker())
+    scheduler = app.create_scheduler()
 
     async def verify() -> None:
         async with timeout(18), worker, aclosing(worker.listen()) as deliveries:

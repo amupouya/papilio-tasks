@@ -22,7 +22,6 @@ from papilio_tasks.taskiq.brokers.nats import (
     PushBasedJetStreamBroker,
 )
 from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
-from papilio_tasks.taskiq.schedulers import Scheduler
 
 _Transport = NatsBroker | PullBasedJetStreamBroker | PushBasedJetStreamBroker
 
@@ -71,10 +70,10 @@ def test_nats_uses_the_same_task_options_for_manual_retry_and_beat(
     app = NatsApp(subject=default, broker_factory=factory)
     app.include_router(billing)
     backend = InmemoryResultBackend[str]()
-    worker = app.worker(subject=subscription).with_result_backend(backend)
+    worker = app.create_broker(subject=subscription).with_result_backend(backend)
     worker.with_middlewares(SimpleRetryMiddleware(default_retry_label=True))
     worker.is_worker_process = True
-    scheduler = Scheduler(app.worker(subject=subscription))
+    scheduler = app.create_scheduler(subject=subscription)
 
     def decode(delivery: bytes | AckableMessage) -> TaskiqMessage:
         data = delivery.data if isinstance(delivery, AckableMessage) else delivery

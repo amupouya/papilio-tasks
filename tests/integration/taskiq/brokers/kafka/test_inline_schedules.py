@@ -23,7 +23,6 @@ from papilio_tasks.taskiq.brokers.kafka import (
     TopicConfig,
 )
 from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
-from papilio_tasks.taskiq.schedulers import Scheduler
 
 
 def _end_offsets(servers: str, topics: tuple[str, str]) -> dict[TopicPartition, int]:
@@ -86,10 +85,10 @@ def test_kafka_routes_manual_retry_and_beat_through_the_native_partitioner() -> 
     app = KafkaApp(topic=default, broker_factory=factory)
     app.include_router(billing)
     backend = InmemoryResultBackend[str]()
-    worker = app.worker().with_result_backend(backend)
+    worker = app.create_broker().with_result_backend(backend)
     worker.with_middlewares(SimpleRetryMiddleware(default_retry_label=True))
     worker.is_worker_process = True
-    scheduler = Scheduler(app.worker())
+    scheduler = app.create_scheduler()
 
     def decode(delivery: bytes) -> TaskiqMessage:
         message = worker.formatter.loads(delivery)

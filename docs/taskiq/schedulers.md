@@ -11,7 +11,6 @@ from os import environ
 
 from papilio_tasks.taskiq import Cron, Interval
 from papilio_tasks.taskiq.brokers.rabbit import RabbitApp, RabbitRouter
-from papilio_tasks.taskiq.schedulers.composition import Scheduler
 
 billing = RabbitRouter(queue="billing")
 
@@ -28,8 +27,8 @@ async def refresh_rates() -> None:
 
 app = RabbitApp(environ["RABBITMQ_URL"], exchange="jobs", queue="billing")
 app.include_router(billing)
-worker = app.worker()
-scheduler = Scheduler(app.worker())
+broker = app.create_broker()
+scheduler = app.create_scheduler()
 ```
 
 Run the worker and beat in separate processes.
@@ -47,15 +46,15 @@ An inline schedule supplies no message arguments. Use `ScheduleRouter.add()` for
 
 Redis, NATS and Kafka routers support the same inline options. Include the destinations used by the scheduled tasks when creating their sending broker. [Redis scheduler example](redis.md#schedule-and-retry-redis-tasks) · [NATS scheduler example](nats.md#schedule-and-retry-nats-tasks) · [Kafka scheduler example](kafka.md#schedule-and-retry-kafka-tasks)
 
-SQS supports inline schedules on Standard and FIFO queues. For ZeroMQ, use `app.scheduler()` to create a beat publisher that waits for the worker subscription. [SQS scheduler example](sqs.md#schedule-and-retry-sqs-tasks) · [ZeroMQ scheduler example](zmq.md#schedule-and-retry-zeromq-tasks)
+SQS supports inline schedules on Standard and FIFO queues. For ZeroMQ, use `app.create_scheduler()` to create a beat publisher that waits for the worker subscription. [SQS scheduler example](sqs.md#schedule-and-retry-sqs-tasks) · [ZeroMQ scheduler example](zmq.md#schedule-and-retry-zeromq-tasks)
 
 For PostgreSQL, select the channel when creating the broker for beat. [PostgreSQL scheduler example](postgresql.md#schedule-and-retry-postgresql-tasks)
 
 For YDB, one beat broker can send to multiple topics. Use `topics=` when building the broker to select its topics and their inline schedules. Store delayed retries with the YDB schedule source. [YDB scheduler example](ydb.md#schedule-and-retry-ydb-tasks)
 
-For Azure Service Bus, use `bus.scheduler()` to publish scheduled tasks to the included queues and topics from one beat process. [Service Bus scheduler example](service-bus.md#schedule-and-retry-service-bus-tasks)
+For Azure Service Bus, use `bus.create_scheduler()` to publish scheduled tasks to the included queues and topics from one beat process. [Service Bus scheduler example](service-bus.md#schedule-and-retry-service-bus-tasks)
 
-For InMemory, use `app.scheduler()` to execute schedules in the beat process itself. [InMemory scheduler example](brokers.md#schedule-and-retry-local-tasks)
+For InMemory, use `app.create_scheduler()` to execute schedules in the beat process itself. [InMemory scheduler example](brokers.md#schedule-and-retry-local-tasks)
 
 Build the scheduler once per process after including the task routers. Inline schedules are prepared during construction. Each call to `schedule()` writes a new record using the broker's existing registration. Repeated calls reuse task identity metadata while checking for changes in the native registry. Reading or modifying a persisted schedule works through its ID.
 
@@ -89,11 +88,10 @@ schedules.add(
 ```
 
 ```python
-# runtime.py
+# billing_jobs.py
 from functools import partial
 
 from papilio_tasks.taskiq.brokers.redis import ListQueueBroker, RedisApp
-from papilio_tasks.taskiq.schedulers.composition import Scheduler
 
 import billing
 
@@ -101,16 +99,16 @@ redis_url = "redis://127.0.0.1:6379/0"
 app = RedisApp(queue="billing", broker_factory=partial(ListQueueBroker, redis_url))
 app.include_router(billing.tasks)
 
-worker = app.worker()
-scheduler = Scheduler(app.worker())
+broker = app.create_broker()
+scheduler = app.create_scheduler()
 scheduler.include_router(billing.schedules)
 ```
 
 Run the worker and scheduler in separate processes.
 
 ```bash
-papilio-tasks broker run runtime:worker
-papilio-tasks scheduler beat runtime:scheduler
+papilio-tasks broker run billing_jobs:broker
+papilio-tasks scheduler beat billing_jobs:scheduler
 ```
 
 Construct a separate broker for the scheduler process. Its registrations and routing labels determine which tasks it can dispatch. For a broker scoped to a queue, exchange or channel, select the scope that includes the scheduled tasks. Set `labels=True` to also read native Taskiq `schedule` labels on that broker.
@@ -131,14 +129,13 @@ Router declarations get a stable ID from the registered task name and the order 
 
 Use `ListRedisScheduleSource` for new standalone Redis deployments. `RedisScheduleSource` is available for existing key-based records and is deprecated upstream. Construct instances with the same Redis URL and prefix in the scheduler and the application writing schedules.
 
-Update the scheduler in `runtime.py` to poll the Redis source.
+Update the scheduler in `billing_jobs.py` to poll the Redis source.
 
 ```python
 from papilio_tasks.taskiq.schedulers.sources.redis import ListRedisScheduleSource
 
 schedule_prefix = "billing:schedules"
-scheduler = Scheduler(
-    app.worker(),
+scheduler = app.create_scheduler(
     sources=[ListRedisScheduleSource(redis_url, prefix=schedule_prefix)],
 )
 scheduler.include_router(billing.schedules)
@@ -152,7 +149,7 @@ from datetime import UTC, datetime, timedelta
 from papilio_tasks.taskiq.schedulers.composition import At
 from papilio_tasks.taskiq.schedulers.sources.redis import ListRedisScheduleSource
 
-from runtime import billing, redis_url, schedule_prefix, scheduler
+from billing_jobs import billing, redis_url, schedule_prefix, scheduler
 
 
 async def schedule_invoice() -> str:
@@ -172,7 +169,7 @@ async def schedule_invoice() -> str:
 
 Reuse the source across requests in a long-lived application. Call `await scheduled.unschedule()` or `await store.delete_schedule(schedule_id)` to delete a pending record. Use `scheduled.reschedule()` to change an existing trigger. The list source updates the stored record and its dispatch index together.
 
-The list source reads one-time schedules for the current minute and can recover overdue records with its default `skip_past_schedules=False`. Use a source refresh interval shorter than one minute when polling for dynamic additions with `papilio-tasks scheduler beat runtime:scheduler --update-interval 10`. Redis removes the one-time schedule record after the broker accepts the message. Task execution and retries are handled by the worker.
+The list source reads one-time schedules for the current minute and can recover overdue records with its default `skip_past_schedules=False`. Use a source refresh interval shorter than one minute when polling for dynamic additions with `papilio-tasks scheduler beat billing_jobs:scheduler --update-interval 10`. Redis removes the one-time schedule record after the broker accepts the message. Task execution and retries are handled by the worker.
 
 ## Change a persisted schedule
 
@@ -244,7 +241,6 @@ In the application from the [NATS broker guide](nats.md), expose a scheduler in 
 from os import environ
 
 from nats_app import nats
-from papilio_tasks.taskiq.schedulers import Scheduler
 from papilio_tasks.taskiq.schedulers.sources.nats import NATSKeyValueScheduleSource
 
 store = NATSKeyValueScheduleSource(
@@ -252,7 +248,7 @@ store = NATSKeyValueScheduleSource(
     bucket_name="papilio_schedules",
     prefix="billing",
 )
-scheduler = Scheduler(nats.worker(), sources=[store])
+scheduler = nats.create_scheduler(sources=[store])
 ```
 
 ```bash
@@ -275,11 +271,10 @@ python -m pip install '.[taskiq-postgres-schedule,taskiq-postgresql]'
 # pg_scheduler.py
 from pg_app import dsn, postgres
 
-from papilio_tasks.taskiq.schedulers import Scheduler
 from papilio_tasks.taskiq.schedulers.sources.postgresql import AsyncpgScheduleSource
 
 store = AsyncpgScheduleSource(dsn, table_name="papilio_schedules")
-scheduler = Scheduler(postgres.worker(), sources=[store])
+scheduler = postgres.create_scheduler(sources=[store])
 ```
 
 ```bash
@@ -302,11 +297,10 @@ python -m pip install '.[taskiq-ydb]'
 # ydb_scheduler.py
 from ydb_app import config, ydb
 
-from papilio_tasks.taskiq.schedulers import Scheduler
 from papilio_tasks.taskiq.schedulers.sources.ydb import YdbScheduleSource
 
 store = YdbScheduleSource(config, table_name="papilio_schedules")
-scheduler = Scheduler(ydb.worker(), sources=[store])
+scheduler = ydb.create_scheduler(sources=[store])
 ```
 
 ```bash
@@ -315,6 +309,6 @@ papilio-tasks scheduler beat ydb_scheduler:scheduler
 
 Run the YDB worker separately. Point the scheduler and the application calling `scheduler.schedule()` or `scheduler.get_schedule()` at the same database and table. Use a table populated by trusted applications because these records are pickled. The source keeps the upstream UUID keys and reads existing Taskiq records without a schema migration. Omit a schedule ID to let Taskiq generate one or use a UUID string. Creating a schedule with an existing ID replaces the record. Changes through a handle compare the stored revision, and one-time cleanup removes the version that beat dispatched. A paused schedule stays available by ID with its current trigger. [Taskiq YDB adapter](https://github.com/danfimov/taskiq-ydb)
 
-Startup preserves pending records and creates the table if missing by default. Set `declare=False` to validate an existing table at startup. Use `Scheduler(..., labels=True)` or include schedule routers to compose static declarations. Each writer and scheduler source owns one YDB driver and a query session pool. Set `pool_size=` to tune its session limit. [YDB Python SDK](https://ydb.tech/docs/en/dev/example-app/python/)
+Startup preserves pending records and creates the table if missing by default. Set `declare=False` to validate an existing table at startup. Use `app.create_scheduler(labels=True)` or include schedule routers to compose static declarations. Each writer and scheduler source owns one YDB driver and a query session pool. Set `pool_size=` to tune its session limit. [YDB Python SDK](https://ydb.tech/docs/en/dev/example-app/python/)
 
 [Taskiq scheduling](https://taskiq-python.github.io/guide/scheduling-tasks.html) · [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis) · [Taskiq NATS adapter](https://github.com/taskiq-python/taskiq-nats)

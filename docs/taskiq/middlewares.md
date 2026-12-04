@@ -11,7 +11,7 @@ from application import rabbit
 
 from papilio_tasks.taskiq.middlewares import TaskLoggingMiddleware
 
-broker = rabbit.worker().with_middlewares(TaskLoggingMiddleware())
+broker = rabbit.create_broker().with_middlewares(TaskLoggingMiddleware())
 ```
 
 Configure `papilio_tasks.taskiq.tasks` in your application's logging setup or pass your own logger to the middleware. Each completed attempt emits a record with task ID, registered name, retry count, execution duration, outcome and exception type. Failures use warning level. A result suppressed by Taskiq is recorded as `result_skipped`. Records omit arguments and return values.
@@ -42,7 +42,7 @@ from application import rabbit
 
 from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
 
-broker = rabbit.worker().with_middlewares(SimpleRetryMiddleware())
+broker = rabbit.create_broker().with_middlewares(SimpleRetryMiddleware())
 ```
 
 Run `papilio-tasks broker run worker:broker`. This policy allows one initial execution and up to two retries on `TimeoutError`. `Retry(2)` matches `Exception` subclasses. Use `retry=False` to opt out when the worker enables retry by default. Each attempt keeps the task ID, arguments and destination. After a successful retry send, the next attempt supplies the result. If the broker cannot confirm publication, the reader gets the original task error. A retry already accepted by the broker can later replace that result.

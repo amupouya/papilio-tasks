@@ -22,7 +22,6 @@ from papilio_tasks.taskiq import Cron, Interval, Retry, TaskOptions
 from papilio_tasks.taskiq.brokers.sqs import SQSApp, SQSRouter
 from papilio_tasks.taskiq.brokers.sqs._binding import SQSBinding
 from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
-from papilio_tasks.taskiq.schedulers import Scheduler
 
 
 def _request(endpoint: str, operation: str, **payload: object) -> dict[str, Any]:
@@ -169,8 +168,8 @@ def test_sqs_routes_standard_and_fifo_tasks_and_acknowledges_delivery(
             [message] = delivery["Messages"]
             assert message["Attributes"]["MessageGroupId"] == "billing"
 
-            combined = app.worker(queues=(default, billing))
-            dedicated = app.worker(queues=fifo)
+            combined = app.create_broker(queues=(default, billing))
+            dedicated = app.create_broker(queues=fifo)
             assert set(combined.queue_names) == {default, billing}
             assert dedicated.queue_names == (fifo,)
 
@@ -297,11 +296,11 @@ def test_sqs_keeps_one_fifo_delivery_per_retry_and_schedules_both_queue_types(
             # The worker and beat have batches enabled with a timeout longer than this test.
             broker_factory = _factory(endpoint, adapter, batching=True)
             backend = InmemoryResultBackend[str]()
-            worker = app.worker().with_result_backend(backend)
+            worker = app.create_broker().with_result_backend(backend)
             worker.is_worker_process = True
             worker.with_middlewares(SimpleRetryMiddleware(default_retry_label=True))
             receiver = Receiver(worker, max_async_tasks=4)
-            scheduler = Scheduler(app.worker())
+            scheduler = app.create_scheduler()
 
             async with worker:
                 deduplication_ids: set[str] = set()

@@ -2,8 +2,9 @@ from collections.abc import Callable, Sequence
 from contextlib import AbstractAsyncContextManager
 from functools import partial
 from types import FunctionType
-from typing import Generic, TypeVar, cast
+from typing import TYPE_CHECKING, Generic, TypeVar, cast
 
+from ... import schedulers
 from ..._tools.registration import (
     copy_task_function,
     registration_name,
@@ -13,6 +14,10 @@ from ...schedulers._inline import store_inline_schedules
 from ._broker import TOPIC_LABEL, YdbBroker, validate_topic
 from ._producer import YdbProducer, open_producer
 from ._router import Route, YdbRouter
+
+if TYPE_CHECKING:
+    from taskiq import ScheduleSource
+
 
 _Broker = TypeVar("_Broker", bound=YdbBroker)
 
@@ -61,7 +66,7 @@ class YdbApp(Generic[_Broker]):
             raise ValueError("YDB broker factory must configure the selected topics.")
         return broker
 
-    def worker(self, *, topics: Sequence[str] | str | None = None) -> _Broker:
+    def create_broker(self, *, topics: Sequence[str] | str | None = None) -> _Broker:
         """Create a worker for all registered topics or a selection."""
         available = self._topics()
         if topics is None:
@@ -89,6 +94,17 @@ class YdbApp(Generic[_Broker]):
         if inline:
             store_inline_schedules(broker, inline)
         return broker
+
+    def create_scheduler(
+        self,
+        *,
+        topics: Sequence[str] | str | None = None,
+        sources: Sequence["ScheduleSource"] = (),
+        labels: bool = False,
+    ) -> schedulers.Scheduler:
+        """Create a Taskiq scheduler for the selected destinations."""
+        broker = self.create_broker(topics=topics)
+        return schedulers.Scheduler(broker, sources=sources, labels=labels)
 
     def producer(self) -> AbstractAsyncContextManager[YdbProducer]:
         """Open a shared broker for the sender's lifespan."""

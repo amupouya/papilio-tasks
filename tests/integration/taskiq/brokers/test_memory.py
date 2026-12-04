@@ -183,7 +183,7 @@ def test_in_memory_executes_typed_schedules_and_drains_retries() -> None:
             assert manual[0].labels["max_retries"] == 2
             assert manual[1].labels["_retries"] == 1
 
-            scheduler = app.scheduler()
+            scheduler = app.create_scheduler()
             arguments = SchedulerArgs(scheduler, [], configure_logging=False)
             runtime = create_task(run_scheduler(arguments))
             try:

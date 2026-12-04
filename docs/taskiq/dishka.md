@@ -60,7 +60,7 @@ from papilio_tasks.taskiq.dependencies.dishka import TaskiqProvider, setup_dishk
 from rabbit_app import rabbit
 
 container = make_async_container(BillingProvider(), TaskiqProvider())
-broker = setup_dishka(container, rabbit.worker())
+broker = setup_dishka(container, rabbit.create_broker())
 
 
 @broker.on_event(TaskiqEvents.WORKER_SHUTDOWN)

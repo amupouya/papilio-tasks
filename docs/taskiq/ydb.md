@@ -48,7 +48,7 @@ Expose the worker in `ydb_worker.py`.
 ```python
 from ydb_app import ydb
 
-broker = ydb.worker()
+broker = ydb.create_broker()
 ```
 
 Start `taskiq worker ydb_worker:broker --workers 1`. Put the sender in `send_ydb.py`.
@@ -74,7 +74,7 @@ Run `python send_ydb.py`. The worker prints `Issued INV-42` and `Retried INV-42`
 
 ## Topics and connection ownership
 
-A task's topic overrides its router's topic, which overrides the app topic. The worker subscribes to all registered topics by default. Use `ydb.worker(topics="papilio_priority")` for a dedicated worker or pass a sequence to choose several topics. YDB assigns partitions among workers that share a consumer.
+A task's topic overrides its router's topic, which overrides the app topic. The worker subscribes to all registered topics by default. Use `ydb.create_broker(topics="papilio_priority")` for a dedicated worker or pass a sequence to choose several topics. YDB assigns partitions among workers that share a consumer.
 
 The app gives the selected topics to the broker factory. The factory can choose the driver configuration, consumer and connection limits. The broker creates missing topics with its consumer by default. Set `declare=False` for provisioned topics. Configure retention, partitions and the selected consumer when provisioning them. A worker checks that its consumer exists on each topic before it starts receiving. [YDB topic configuration](https://ydb.tech/docs/en/concepts/datamodel/topic)
 
@@ -100,16 +100,15 @@ async def close_day() -> None:
     print("Closed billing day", flush=True)
 ```
 
-In `ydb_worker.py`, use the existing application to build both entrypoints. With all topics selected, one beat sends the inline schedules for every included router. A dedicated beat can use `Scheduler(ydb.worker(topics="papilio_priority"))` to include only that topic's inline schedules.
+In `ydb_worker.py`, use the existing application to build both entrypoints. With all topics selected, one beat sends the inline schedules for every included router. A dedicated beat can use `ydb.create_scheduler(topics="papilio_priority")` to include only that topic's inline schedules.
 
 ```python
 from ydb_app import ydb
 
 from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
-from papilio_tasks.taskiq.schedulers import Scheduler
 
-broker = ydb.worker().with_middlewares(SimpleRetryMiddleware())
-scheduler = Scheduler(ydb.worker())
+broker = ydb.create_broker().with_middlewares(SimpleRetryMiddleware())
+scheduler = ydb.create_scheduler()
 ```
 
 Run `papilio-tasks broker run ydb_worker:broker --workers 1` and `papilio-tasks scheduler beat ydb_worker:scheduler` in separate processes. The worker retries matching failures immediately on the same topic.
@@ -122,14 +121,13 @@ from taskiq import TaskiqEvents, TaskiqState
 from ydb_app import config, ydb
 
 from papilio_tasks.taskiq.middlewares import SmartRetryMiddleware
-from papilio_tasks.taskiq.schedulers import Scheduler
 from papilio_tasks.taskiq.schedulers.sources.ydb import YdbScheduleSource
 
 writer = YdbScheduleSource(config, table_name="papilio_retries")
 reader = YdbScheduleSource(config, table_name="papilio_retries")
 retry = SmartRetryMiddleware(default_delay=5, schedule_source=writer)
-broker = ydb.worker().with_middlewares(retry)
-scheduler = Scheduler(ydb.worker(), sources=[reader])
+broker = ydb.create_broker().with_middlewares(retry)
+scheduler = ydb.create_scheduler(sources=[reader])
 
 
 @broker.on_event(TaskiqEvents.WORKER_STARTUP)

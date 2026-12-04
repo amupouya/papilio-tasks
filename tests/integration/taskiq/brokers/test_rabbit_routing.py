@@ -75,9 +75,9 @@ def test_router_defaults_and_overrides_deliver_to_real_queues() -> None:
         app.include_router(analytics)
         assert not instances
 
-        jobs = app.worker()
-        metrics = app.worker(exchange=analytics_exchange)
-        dedicated = app.worker(queues=(priority_queue,))
+        jobs = app.create_broker()
+        metrics = app.create_broker(exchange=analytics_exchange)
+        dedicated = app.create_broker(queues=(priority_queue,))
         jobs.is_worker_process = True
         metrics.is_worker_process = True
         registered = dedicated.get_all_tasks()

@@ -1,11 +1,12 @@
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import replace
 from functools import partial
 from hashlib import blake2s
 from types import FunctionType
-from typing import Generic, Protocol, TypeVar, cast
+from typing import TYPE_CHECKING, Generic, Protocol, TypeVar, cast
 
+from ... import schedulers
 from ..._tools.registration import (
     copy_task_function,
     registration_name,
@@ -16,6 +17,10 @@ from ._brokers import NatsBroker, PullBasedJetStreamBroker, PushBasedJetStreamBr
 from ._native import ConsumerConfig
 from ._producer import NatsProducer, NatsTransport, open_producer
 from ._router import NatsRouter, Route, matches_subject, validate_subject
+
+if TYPE_CHECKING:
+    from taskiq import ScheduleSource
+
 
 _Broker = TypeVar("_Broker", bound=NatsTransport)
 _Broker_co = TypeVar("_Broker_co", bound=NatsTransport, covariant=True)
@@ -112,7 +117,7 @@ class NatsApp(Generic[_Broker]):
             )
         return broker
 
-    def worker(self, *, subject: str | None = None) -> _Broker:
+    def create_broker(self, *, subject: str | None = None) -> _Broker:
         """Create a native worker for an exact subject or wildcard subscription."""
         selected = (
             self._subject
@@ -144,6 +149,17 @@ class NatsApp(Generic[_Broker]):
         if inline:
             store_inline_schedules(broker, inline)
         return broker
+
+    def create_scheduler(
+        self,
+        *,
+        subject: str | None = None,
+        sources: Sequence["ScheduleSource"] = (),
+        labels: bool = False,
+    ) -> schedulers.Scheduler:
+        """Create a Taskiq scheduler for the selected destinations."""
+        broker = self.create_broker(subject=subject)
+        return schedulers.Scheduler(broker, sources=sources, labels=labels)
 
     def producer(self) -> AbstractAsyncContextManager[NatsProducer]:
         """Create one publisher connection for the sending application's lifespan."""

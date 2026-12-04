@@ -89,8 +89,8 @@ def test_nats_routes_tasks_through_one_producer(transport: type[_Transport]) -> 
                 assert stream.state.consumer_count == 0
 
             workers = [
-                (app.worker(subject=f"{name}.jobs.*"), 2),
-                (app.worker(subject=priority), 1),
+                (app.create_broker(subject=f"{name}.jobs.*"), 2),
+                (app.create_broker(subject=priority), 1),
             ]
             for worker, _ in workers:
                 worker.is_worker_process = True
@@ -152,11 +152,11 @@ def test_jetstream_redelivers_unacknowledged_work_after_worker_restart(
     async def verify() -> None:
         async with timeout(15), app.producer() as producer:
             await producer.send(invoice, value=42)
-            first_worker = app.worker()
+            first_worker = app.create_broker()
             first_worker.is_worker_process = True
             async with first_worker, aclosing(first_worker.listen()) as deliveries:
                 await anext(deliveries)
-            replacement = app.worker()
+            replacement = app.create_broker()
             replacement.is_worker_process = True
             async with replacement:
                 await _consume(replacement, 1)

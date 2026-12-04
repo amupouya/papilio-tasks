@@ -90,10 +90,10 @@ def test_smart_retry_recovers_a_stored_attempt_without_restarting_beat(
     app.include_router(router)
     writer = ObserveSource(redis_url, prefix=name)
     source = FailFirstCleanup(redis_url, prefix=name)
-    beat = app.worker().with_middlewares(FailAfterSend())
+    beat = app.create_broker().with_middlewares(FailAfterSend())
     scheduler = Scheduler(beat, sources=[source])
     backend = InmemoryResultBackend[str]()
-    worker = app.worker().with_result_backend(backend)
+    worker = app.create_broker().with_result_backend(backend)
     log_name = "papilio_tasks.taskiq.tasks"
     retry_log_name = "papilio_tasks.taskiq.retries"
     caplog.set_level(INFO, logger=log_name)

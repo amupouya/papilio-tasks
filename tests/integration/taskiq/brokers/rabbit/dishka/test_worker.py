@@ -62,7 +62,7 @@ def test_rabbit_producer_sends_only_the_service_methods_wire_arguments() -> None
         provider.provide(request)
         container = make_async_container(provider, TaskiqProvider())
         try:
-            broker = setup_dishka(container, app.worker())
+            broker = setup_dishka(container, app.create_broker())
             broker.is_worker_process = True
             async with timeout(15), broker, app.producer() as producer:
                 untyped_send = cast(Callable[..., Awaitable[object]], producer.send)
@@ -126,7 +126,7 @@ def test_rabbit_retry_releases_the_dishka_request_before_republication() -> None
         provider.provide(request)
         container = make_async_container(provider, TaskiqProvider())
         backend = InmemoryResultBackend[str]()
-        worker = app.worker().with_result_backend(backend)
+        worker = app.create_broker().with_result_backend(backend)
         worker.with_middlewares(ObserveRetry(), RetryMiddleware())
         setup_dishka(container, worker)
         worker.is_worker_process = True

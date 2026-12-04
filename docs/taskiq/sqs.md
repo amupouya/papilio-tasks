@@ -103,7 +103,7 @@ Expose the worker in `sqs_worker.py`.
 ```python
 from sqs_app import sqs
 
-broker = sqs.worker()
+broker = sqs.create_broker()
 ```
 
 Start `taskiq worker sqs_worker:broker --workers 1`. Put the sender in `send_sqs.py`.
@@ -129,7 +129,7 @@ Run `python send_sqs.py`. The worker prints `Issued INV-42` and `Retried INV-42`
 
 ## Routing and delivery
 
-The task queue overrides the router queue, which overrides the app queue. Call `sqs.worker(queues="papilio-priority.fifo")` to subscribe only to the FIFO queue. The factory creates a fresh native broker for the requested queue names. A long-running sender enters `sqs.producer()` once during its lifespan and sends to all registered queues through that broker.
+The task queue overrides the router queue, which overrides the app queue. Call `sqs.create_broker(queues="papilio-priority.fifo")` to subscribe only to the FIFO queue. The factory creates a fresh native broker for the requested queue names. A long-running sender enters `sqs.producer()` once during its lifespan and sends to all registered queues through that broker.
 
 For individual sends, `producer.kicker(retry).with_labels(group_id="customer-42")` overrides the router group. Destination labels use the selected adapter's name, `queue_name` for Capo and `queue` for aiobotocore. The chosen destination needs a worker with that task registered. Batching, polling, visibility extension and dead-letter queue policy are configured through the native adapter or SQS. [Capo adapter](https://github.com/taskiq-python/taskiq-sqs), [aiobotocore adapter](https://pypi.org/project/taskiq-aio-sqs/)
 
@@ -164,10 +164,9 @@ Expose the worker and scheduler from the app configured for either adapter.
 from sqs_app import sqs
 
 from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
-from papilio_tasks.taskiq.schedulers import Scheduler
 
-broker = sqs.worker().with_middlewares(SimpleRetryMiddleware())
-scheduler = Scheduler(sqs.worker())
+broker = sqs.create_broker().with_middlewares(SimpleRetryMiddleware())
+scheduler = sqs.create_scheduler()
 ```
 
 Run the worker with `papilio-tasks broker run sqs_worker:broker` and beat with `papilio-tasks scheduler beat sqs_worker:scheduler`. Beat sends `close_day` to the FIFO queue at 02:00 Tehran time. Use `Interval(seconds)` for fixed intervals or `ScheduleRouter.add()` for calls with arguments. [Scheduler guide](schedulers.md)

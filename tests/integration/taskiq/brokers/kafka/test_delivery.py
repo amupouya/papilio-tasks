@@ -95,8 +95,8 @@ def test_kafka_routes_topics_and_resumes_a_committed_consumer_group() -> None:
             override = producer.kicker(invoice).with_topic(default)
             await override.kiq(value=4)
 
-            combined = app.worker(topics=(default, billing))
-            dedicated = app.worker(topics=priority)
+            combined = app.create_broker(topics=(default, billing))
+            dedicated = app.create_broker(topics=priority)
             assert combined.topics == (default, billing)
             assert dedicated.topics == (priority,)
 
@@ -114,7 +114,7 @@ def test_kafka_routes_topics_and_resumes_a_committed_consumer_group() -> None:
             assert len(brokers) == 3
 
             await producer.send(report, value=5)
-            restarted = app.worker(topics=default)
+            restarted = app.create_broker(topics=default)
             restarted.is_worker_process = True
             async with restarted:
                 await _consume(restarted, 1)

@@ -57,7 +57,7 @@ def test_independent_redis_reader_recovers_rabbitmq_results(
     app.include_router(billing)
 
     async def verify() -> None:
-        worker = app.worker()
+        worker = app.create_broker()
         worker.is_worker_process = True
         async with timeout(15):
             async with worker:

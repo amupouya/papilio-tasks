@@ -8,8 +8,8 @@ The [Redis scheduler example](schedulers.md#compose-schedules) defines the targe
 
 ```bash
 python -m pip install '.[taskiq-redis]'
-papilio-tasks broker run runtime:worker --workers 2
-papilio-tasks scheduler beat runtime:scheduler --update-interval 10
+papilio-tasks broker run billing_jobs:broker --workers 2
+papilio-tasks scheduler beat billing_jobs:scheduler --update-interval 10
 ```
 
 Each command accepts a target in `module:object` form. Export a configured broker or scheduler instance, or a zero-argument function that returns one. Use `--app-dir` to load the application from another directory. Taskiq runs the worker in child processes. Each child loads its own broker and starts consuming tasks. Run one scheduler beat per set of schedules unless the deployment coordinates dispatch across replicas.

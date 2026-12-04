@@ -51,7 +51,7 @@ app = RabbitApp(
     broker_factory=broker_factory,
 )
 app.include_router(billing)
-worker = app.worker()
+worker = app.create_broker()
 
 
 async def submit_invoice() -> str:

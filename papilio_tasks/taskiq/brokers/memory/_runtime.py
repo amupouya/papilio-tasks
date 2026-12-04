@@ -95,12 +95,17 @@ class InMemoryApp:
             store_inline_schedules(broker, inline)
         return tasks
 
-    def scheduler(
+    def create_broker(self) -> InMemoryBroker:
+        """Build a native in-memory broker with the registered local tasks."""
+        broker = self._broker_factory()
+        self._register(broker)
+        return broker
+
+    def create_scheduler(
         self, *, sources: Sequence[ScheduleSource] = (), labels: bool = False
     ) -> schedulers.Scheduler:
         """Create a beat that executes the registered tasks in its own process."""
-        broker = self._broker_factory()
-        self._register(broker)
+        broker = self.create_broker()
         return LocalScheduler(broker, sources=sources, labels=labels)
 
     @asynccontextmanager

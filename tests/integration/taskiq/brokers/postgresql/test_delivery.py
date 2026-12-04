@@ -23,7 +23,6 @@ from papilio_tasks.taskiq.brokers.postgresql import (
     PostgreSQLRouter,
 )
 from papilio_tasks.taskiq.middlewares import SmartRetryMiddleware
-from papilio_tasks.taskiq.schedulers import Scheduler
 
 
 async def _consume(broker: PostgresqlBroker, count: int) -> None:
@@ -105,10 +104,10 @@ def test_postgresql_routes_and_claims_pending_rows_across_workers(dsn: str) -> N
             assert queued == 6
 
             workers = (
-                (app.worker(), 2),
-                (app.worker(), 2),
-                (app.worker(channel=billing), 1),
-                (app.worker(channel=priority), 1),
+                (app.create_broker(), 2),
+                (app.create_broker(), 2),
+                (app.create_broker(channel=billing), 1),
+                (app.create_broker(channel=priority), 1),
             )
             for worker, _count in workers:
                 worker.is_worker_process = True
@@ -216,9 +215,9 @@ def test_postgresql_keeps_task_options_on_manual_retry_and_channel_schedulers(
     app = PostgreSQLApp(channel=billing, broker_factory=factory)
     app.include_router(router)
     backend = InmemoryResultBackend[str]()
-    worker = app.worker().with_result_backend(backend)
+    worker = app.create_broker().with_result_backend(backend)
     worker.with_middlewares(SmartRetryMiddleware(default_delay=1))
-    priority_worker = app.worker(channel=priority)
+    priority_worker = app.create_broker(channel=priority)
 
     async def execute(receiver: Receiver, delivery: AckableMessage) -> TaskiqMessage:
         message = receiver.broker.formatter.loads(delivery.data)
@@ -264,8 +263,8 @@ def test_postgresql_keeps_task_options_on_manual_retry_and_channel_schedulers(
             assert attempts[1] >= attempts[0] + 1
 
             schedulers = (
-                Scheduler(app.worker()),
-                Scheduler(app.worker(channel=priority)),
+                app.create_scheduler(),
+                app.create_scheduler(channel=priority),
             )
             runtimes = [
                 create_task(

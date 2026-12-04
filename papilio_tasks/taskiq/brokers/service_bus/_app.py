@@ -85,7 +85,7 @@ class ServiceBusApp(Generic[_Broker]):
         if inline:
             store_inline_schedules(broker, inline)
 
-    def worker(self, source: Source | None = None) -> _Broker:
+    def create_broker(self, source: Source | None = None) -> _Broker:
         """Create a worker for one queue or topic subscription."""
         if source is None:
             if not isinstance(self._destination, Queue):
@@ -103,7 +103,7 @@ class ServiceBusApp(Generic[_Broker]):
         self._register(broker, routes)
         return broker
 
-    def scheduler(
+    def create_scheduler(
         self, *, sources: Sequence[ScheduleSource] = (), labels: bool = False
     ) -> schedulers.Scheduler:
         """Create a beat publisher for all included queues and topics."""

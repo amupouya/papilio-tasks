@@ -43,7 +43,7 @@ def test_dishka_shares_producer_across_requests_and_closes_its_connection() -> N
             received.append(value)
 
         rabbit.include_router(router)
-        worker = rabbit.worker()
+        worker = rabbit.create_broker()
         worker.is_worker_process = True
 
         provider = RabbitProducerProvider(rabbit)

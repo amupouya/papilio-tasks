@@ -91,7 +91,7 @@ def test_redis_routes_tasks_to_native_workers(broker_type: type[_Broker]) -> Non
                     else ((default, 1), (billing, 1), (priority, 1))
                 )
                 workers = [
-                    (app.worker(queue=name), count) for name, count in selections
+                    (app.create_broker(queue=name), count) for name, count in selections
                 ]
                 for worker, _ in workers:
                     worker.is_worker_process = True

@@ -34,7 +34,7 @@ async def _dispatch(
     scheduler: Scheduler,
     source: ScheduleSource,
 ) -> None:
-    worker = app.worker()
+    worker = app.create_broker()
     worker.is_worker_process = True
     args = SchedulerArgs(scheduler, [], configure_logging=False)
     async with timeout(12), worker:
@@ -66,7 +66,7 @@ def test_cluster_dispatches_native_records_across_slots(cluster: Cluster) -> Non
     app.include_router(routes)
 
     async def verify() -> None:
-        broker = app.worker()
+        broker = app.create_broker()
         (task_name,) = broker.get_all_tasks()
         writer = NativeClusterSource(cluster.url, prefix=prefix)
         source = RedisClusterScheduleSource(
@@ -132,7 +132,7 @@ def test_cluster_manages_a_schedule_after_its_slot_changes_primary(
             prefix=prefix,
             load_balancing_strategy=LoadBalancingStrategy.ROUND_ROBIN,
         )
-        scheduler = Scheduler(app.worker(), sources=[source])
+        scheduler = app.create_scheduler(sources=[source])
         try:
             future = At(datetime.now(UTC) + timedelta(days=1), schedule_id="report")
             job = await scheduler.schedule(source, report, future, 42)
@@ -190,7 +190,7 @@ def test_sentinel_source_dispatches_after_primary_promotion(sentinel: Sentinel) 
             client_name=prefix,
             sentinel_kwargs={"client_name": prefix},
         )
-        scheduler = Scheduler(app.worker(), sources=[source])
+        scheduler = app.create_scheduler(sources=[source])
         await source.startup()
         try:
             assert await source.get_schedules() == []

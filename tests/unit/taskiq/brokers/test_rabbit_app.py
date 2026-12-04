@@ -5,7 +5,7 @@ import pytest
 
 from papilio_tasks.taskiq import Cron, Interval
 from papilio_tasks.taskiq.brokers.rabbit import AioPikaBroker, RabbitApp, RabbitRouter
-from papilio_tasks.taskiq.schedulers.composition import Scheduler, ScheduleRouter
+from papilio_tasks.taskiq.schedulers.composition import ScheduleRouter
 
 
 def test_router_conflict_does_not_partly_register_tasks() -> None:
@@ -31,12 +31,12 @@ def test_router_conflict_does_not_partly_register_tasks() -> None:
         with pytest.raises(
             ValueError, match="No tasks are registered on exchange 'analytics'"
         ):
-            app.worker(exchange="analytics")
+            app.create_broker(exchange="analytics")
         with pytest.raises(ValueError, match="already registered"):
             app.include_router(billing)
         startup.assert_not_called()
 
-    worker = app.worker(queues="billing")
+    worker = app.create_broker(queues="billing")
     tasks = worker.get_all_tasks()
     assert {task.original_func for task in tasks.values()} == {invoice}
 
@@ -90,7 +90,7 @@ def test_inline_schedule_conflicts_with_the_same_native_label() -> None:
     with pytest.raises(ValueError, match="reserved labels.*schedule"):
         app.include_router(billing)
     with pytest.raises(ValueError, match="No tasks are registered"):
-        app.worker()
+        app.create_broker()
 
 
 def test_inline_schedule_id_cannot_be_reused_in_schedule_router() -> None:
@@ -101,7 +101,7 @@ def test_inline_schedule_id_cannot_be_reused_in_schedule_router() -> None:
     async def report() -> None: ...
 
     app.include_router(billing)
-    scheduler = Scheduler(app.worker())
+    scheduler = app.create_scheduler()
     schedules = ScheduleRouter()
     schedules.add(report, Interval(300, schedule_id="billing:daily"))
 
@@ -119,4 +119,4 @@ def test_inline_schedule_rejects_a_required_message_argument() -> None:
 
     app.include_router(billing)
     with pytest.raises(TypeError, match=r"billing\.invoice.*ScheduleRouter\.add"):
-        Scheduler(app.worker())
+        app.create_scheduler()

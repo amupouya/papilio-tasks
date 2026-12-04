@@ -117,7 +117,7 @@ def broker_factory() -> InMemoryBroker:
 
 app = InMemoryApp(broker_factory=broker_factory)
 app.include_router(billing)
-scheduler = app.scheduler()
+scheduler = app.create_scheduler()
 ```
 
 Run `papilio-tasks scheduler beat local_beat:scheduler`. The beat process executes `refresh` on its first tick and every 30 seconds. It drains running jobs and immediate retries on shutdown. The same application supports manual execution with `await runner.task(refresh).kiq()` inside `app.run()`. Each runtime has its own broker and in-memory results. [Scheduler guide](schedulers.md) · [Retry middleware guide](middlewares.md#retry-selected-task-errors)
@@ -215,7 +215,7 @@ rabbit.include_router(billing)
 # jobs_worker.py
 from task_app import rabbit
 
-broker = rabbit.worker()
+broker = rabbit.create_broker()
 ```
 
 ```python
@@ -236,7 +236,7 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-Run `taskiq worker jobs_worker:broker --workers 1` and `python send_jobs.py` in separate terminals. The worker prints `Issued INV-42` and `Retried INV-42` after receiving them from the billing and priority queues. `rabbit.worker(queues=("papilio-priority",))` creates a worker for the priority queue alone.
+Run `taskiq worker jobs_worker:broker --workers 1` and `python send_jobs.py` in separate terminals. The worker prints `Issued INV-42` and `Retried INV-42` after receiving them from the billing and priority queues. `rabbit.create_broker(queues=("papilio-priority",))` creates a worker for the priority queue alone.
 
 The queue follows task, router and application defaults in that order. A router may choose an exchange. All resolved queues on the same exchange share a broker in the producer. In a long-running application, enter `rabbit.producer()` in the sending process's lifespan and pass the same producer to handlers. That scope opens the connections once, `send` reuses them, and leaving the scope closes them. Include routers before constructing workers or entering a producer context.
 

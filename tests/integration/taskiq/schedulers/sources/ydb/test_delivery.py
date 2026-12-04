@@ -44,7 +44,7 @@ def test_ydb_reads_native_records_and_delivers_after_restart(
         received.append(value)
 
     app.include_router(billing)
-    broker = app.worker()
+    broker = app.create_broker()
     source = YdbScheduleSource(driver_config, table_name=table, connection_timeout=10)
     scheduler = Scheduler(broker, sources=[source])
 
@@ -120,7 +120,7 @@ def test_ydb_reads_native_records_and_delivers_after_restart(
             finally:
                 await writer.shutdown()
 
-            worker = app.worker()
+            worker = app.create_broker()
             worker.is_worker_process = True
             async with worker:
                 args = SchedulerArgs(scheduler, [], configure_logging=False)

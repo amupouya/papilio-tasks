@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Replaced the Taskiq application methods `worker()` and `scheduler()` with `create_broker()` and `create_scheduler()`. Call `create_scheduler()` when the application runs beat. The CLI continues to accept the configured broker and scheduler objects.
+- Added direct standalone Redis app constructors for Streams, Lists and Pub/Sub.
+
 ## 2.0.0
 
 This release introduces the rewritten Taskiq integration. Import routers and applications from the selected broker package under `papilio_tasks.taskiq.brokers`. Include each router in the application before constructing workers, producer scopes or schedulers. Use `papilio-tasks broker run` and `papilio-tasks scheduler beat` for their respective processes. See the [Taskiq guides](docs/README.md) for installation and wire compatibility.

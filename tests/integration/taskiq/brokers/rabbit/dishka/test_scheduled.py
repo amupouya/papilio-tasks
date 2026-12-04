@@ -20,7 +20,7 @@ from papilio_tasks.taskiq.dependencies.dishka import (
     service_task,
     setup_dishka,
 )
-from papilio_tasks.taskiq.schedulers import At, ScheduleHandle, Scheduler
+from papilio_tasks.taskiq.schedulers import At, ScheduleHandle
 
 
 def test_persisted_schedule_resolves_its_service_method_only_at_execution() -> None:
@@ -63,11 +63,13 @@ def test_persisted_schedule_resolves_its_service_method_only_at_execution() -> N
         provider.provide(request)
         container = make_async_container(provider, TaskiqProvider())
         backend = InmemoryResultBackend[str]()
-        worker = setup_dishka(container, app.worker().with_result_backend(backend))
+        worker = setup_dishka(
+            container, app.create_broker().with_result_backend(backend)
+        )
         worker.is_worker_process = True
 
         source = ListRedisScheduleSource(redis_url, prefix=name)
-        scheduler = Scheduler(app.worker(), sources=[source])
+        scheduler = app.create_scheduler(sources=[source])
         writer = ListRedisScheduleSource(redis_url, prefix=name)
         async with timeout(15), AsyncExitStack() as stack:
             stack.push_async_callback(container.close)

@@ -59,11 +59,11 @@ class ZeroMQApp:
             store_inline_schedules(broker, inline)
         return broker
 
-    def worker(self) -> ZeroMQBroker:
+    def create_broker(self) -> ZeroMQBroker:
         """Create a Taskiq subscriber with all registered tasks."""
         return self._registered_broker(worker=True)
 
-    def scheduler(
+    def create_scheduler(
         self,
         *,
         sources: Sequence[ScheduleSource] = (),

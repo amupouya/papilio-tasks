@@ -38,7 +38,7 @@ Expose the subscriber in `zmq_worker.py`.
 ```python
 from zmq_app import zmq
 
-broker = zmq.worker()
+broker = zmq.create_broker()
 ```
 
 Send a task from `send_zmq.py`.
@@ -86,7 +86,7 @@ async def close_day() -> None:
     print("Closed billing day", flush=True)
 ```
 
-Add `scheduler = zmq.scheduler()` to `zmq_worker.py`. Run `papilio-tasks broker run zmq_worker:broker --workers 1` and `papilio-tasks scheduler beat zmq_worker:scheduler` in separate processes. Beat owns the publisher endpoint and waits for a worker subscription before dispatching. Use `subscription_timeout=` to change the five-second startup wait. Reserve the endpoint for one publisher process. [ZeroMQ bind behavior](https://libzmq.readthedocs.io/en/latest/zmq_bind.html)
+Add `scheduler = zmq.create_scheduler()` to `zmq_worker.py`. Run `papilio-tasks broker run zmq_worker:broker --workers 1` and `papilio-tasks scheduler beat zmq_worker:scheduler` in separate processes. Beat owns the publisher endpoint and waits for a worker subscription before dispatching. Use `subscription_timeout=` to change the five-second startup wait. Reserve the endpoint for one publisher process. [ZeroMQ bind behavior](https://libzmq.readthedocs.io/en/latest/zmq_bind.html)
 
 To enable the declared retry policy, install `taskiq-redis` alongside `taskiq-zmq` and set `PAPILIO_REDIS_URL` to a running Redis instance. Replace the worker and scheduler setup with this configuration.
 
@@ -104,8 +104,8 @@ url = environ["PAPILIO_REDIS_URL"]
 writer = ListRedisScheduleSource(url, prefix="zmq-schedules")
 reader = ListRedisScheduleSource(url, prefix="zmq-schedules")
 retry = SmartRetryMiddleware(default_delay=5, schedule_source=writer)
-broker = zmq.worker().with_middlewares(retry)
-scheduler = zmq.scheduler(sources=[reader])
+broker = zmq.create_broker().with_middlewares(retry)
+scheduler = zmq.create_scheduler(sources=[reader])
 
 
 @broker.on_event(TaskiqEvents.WORKER_STARTUP)

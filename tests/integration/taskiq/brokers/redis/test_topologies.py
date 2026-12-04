@@ -71,7 +71,7 @@ def test_cluster_delivers_tasks_and_follows_a_promoted_replica(
     app.include_router(router)
 
     async def verify() -> None:
-        worker = app.worker()
+        worker = app.create_broker()
         worker.is_worker_process = True
         async with timeout(55), worker, app.producer() as producer:
             await producer.send(publish, 1)
@@ -128,7 +128,7 @@ def test_sentinel_delivers_tasks_and_releases_discovery_clients(
 
     async def verify() -> None:
         primary = await to_thread(sentinel.primary_port)
-        worker = app.worker()
+        worker = app.create_broker()
         worker.is_worker_process = True
         async with timeout(55), worker, app.producer() as producer:
             async with TaskGroup() as listeners:

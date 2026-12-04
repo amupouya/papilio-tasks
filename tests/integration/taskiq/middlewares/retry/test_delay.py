@@ -54,7 +54,7 @@ def test_smart_retry_uses_the_same_base_delay_for_each_rabbitmq_attempt() -> Non
     app = RabbitApp(url, exchange=name, queue=name, broker_factory=factory)
     app.include_router(router)
     backend = InmemoryResultBackend[None]()
-    worker = app.worker().with_result_backend(backend)
+    worker = app.create_broker().with_result_backend(backend)
     worker.with_middlewares(
         SmartRetryMiddleware(
             default_retry_label=True,

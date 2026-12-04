@@ -1,7 +1,10 @@
 from collections.abc import Sequence
 from contextlib import AbstractAsyncContextManager
+from typing import TYPE_CHECKING
 
-from ._broker import BrokerFactory, build_broker, create_broker
+from ... import schedulers
+from ._broker import BrokerFactory, build_broker
+from ._broker import create_broker as create_rabbit_broker
 from ._native import AioPikaBroker, Exchange, Queue
 from ._producer import RabbitProducer, open_producer
 from ._router import RabbitRouter
@@ -12,6 +15,9 @@ from ._topology import (
     queue_config,
     worker_routes,
 )
+
+if TYPE_CHECKING:
+    from taskiq import ScheduleSource
 
 
 class RabbitApp:
@@ -27,7 +33,7 @@ class RabbitApp:
         *,
         exchange: Exchange | str,
         queue: Queue | str,
-        broker_factory: BrokerFactory = create_broker,
+        broker_factory: BrokerFactory = create_rabbit_broker,
     ) -> None:
         self._url = url
         self._exchange = exchange_config(exchange)
@@ -39,7 +45,7 @@ class RabbitApp:
         """Snapshot a feature's declarations and validate their resolved topology."""
         self._routes = include_routes(self._routes, router, self._exchange, self._queue)
 
-    def worker(
+    def create_broker(
         self, *, exchange: str | None = None, queues: Sequence[str] | None = None
     ) -> AioPikaBroker:
         """Build a native worker broker for one exchange and its selected queues."""
@@ -47,6 +53,18 @@ class RabbitApp:
         routes = worker_routes(self._routes.values(), exchange_name, queues)
         broker, _ = build_broker(self._url, self._broker_factory, routes)
         return broker
+
+    def create_scheduler(
+        self,
+        *,
+        exchange: str | None = None,
+        queues: Sequence[str] | None = None,
+        sources: Sequence["ScheduleSource"] = (),
+        labels: bool = False,
+    ) -> schedulers.Scheduler:
+        """Create a Taskiq scheduler for the selected destinations."""
+        broker = self.create_broker(exchange=exchange, queues=queues)
+        return schedulers.Scheduler(broker, sources=sources, labels=labels)
 
     def producer(self) -> AbstractAsyncContextManager[RabbitProducer]:
         """Open a native producer broker per configured exchange until scope exit."""

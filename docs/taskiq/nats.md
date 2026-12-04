@@ -40,7 +40,7 @@ Expose the broker in `nats_worker.py`.
 ```python
 from nats_app import nats
 
-broker = nats.worker(subject="papilio.jobs.*")
+broker = nats.create_broker(subject="papilio.jobs.*")
 ```
 
 Send the task from `send_nats.py`.
@@ -104,10 +104,11 @@ Use the shared app to expose both entrypoints in `nats_worker.py`.
 from nats_app import nats
 
 from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
-from papilio_tasks.taskiq.schedulers import Scheduler
 
-broker = nats.worker(subject="papilio.jobs.*").with_middlewares(SimpleRetryMiddleware())
-scheduler = Scheduler(nats.worker(subject="papilio.jobs.*"))
+broker = nats.create_broker(subject="papilio.jobs.*").with_middlewares(
+    SimpleRetryMiddleware()
+)
+scheduler = nats.create_scheduler(subject="papilio.jobs.*")
 ```
 
 Run the worker with `papilio-tasks broker run nats_worker:broker` and beat with `papilio-tasks scheduler beat nats_worker:scheduler`. Beat publishes `close_day` on `papilio.jobs.closing` at 02:00 Tehran time. Use `Interval(seconds)` for a fixed cadence or `ScheduleRouter.add()` for a scheduled call that needs arguments. Start the Core NATS worker before beat so the subscription is active. For JetStream, use a stream that covers the task's subject. [Scheduler guide](schedulers.md) · [Retry middleware guide](middlewares.md#retry-selected-task-errors) · [Persist schedules in JetStream KV](schedulers.md#persist-schedules-in-nats)

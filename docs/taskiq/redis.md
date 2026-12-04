@@ -6,48 +6,25 @@ Install the Redis extra from the checkout and set `PAPILIO_REDIS_URL` to a stand
 python -m pip install '.[taskiq-redis]'
 ```
 
-Declare the feature's tasks in `billing_tasks.py`.
+Save the app and its first task in `redis_jobs.py`.
 
 ```python
-from papilio_tasks.taskiq.brokers.redis import RedisRouter
+from asyncio import run
+from os import environ
+
+from papilio_tasks.taskiq.brokers.redis import RedisApp, RedisRouter
 
 billing = RedisRouter()
 
 
-@billing.task
+@billing.task(name="billing.invoice")
 async def invoice(invoice_id: str) -> None:
     print(f"Issued {invoice_id}", flush=True)
-```
 
-Create the shared application configuration in `redis_app.py`. The native factory receives `queue_name` and returns a fresh broker configured for that destination.
 
-```python
-from functools import partial
-from os import environ
-
-from billing_tasks import billing
-from papilio_tasks.taskiq.brokers.redis import RedisApp, RedisStreamBroker
-
-factory = partial(RedisStreamBroker, environ["PAPILIO_REDIS_URL"], consumer_id="0")
-redis = RedisApp(queue="papilio-billing", broker_factory=factory)
+redis = RedisApp.streams(environ["PAPILIO_REDIS_URL"], queue="papilio-billing")
 redis.include_router(billing)
-```
-
-Expose a worker in `redis_worker.py`.
-
-```python
-from redis_app import redis
-
-broker = redis.worker()
-```
-
-Send the task from `send_redis.py`.
-
-```python
-from asyncio import run
-
-from billing_tasks import invoice
-from redis_app import redis
+broker = redis.create_broker()
 
 
 async def main() -> None:
@@ -59,11 +36,11 @@ if __name__ == "__main__":
     run(main())
 ```
 
-Start `taskiq worker redis_worker:broker --workers 1`, then run `python send_redis.py`. The worker prints `Issued INV-42`.
+Start `papilio-tasks broker run redis_jobs:broker --workers 1`, then run `python redis_jobs.py` from another terminal. The worker prints `Issued INV-42`. The explicit task name stays the same when the worker imports the module and the sender runs it as a script. The same standalone setup supports `RedisApp.lists(url, queue=...)` and `RedisApp.pubsub(url, queue=...)`.
 
 ## Configure routing and delivery
 
-Set a destination on `RedisRouter(queue="billing")` or on a task with `@billing.task(queue="priority")`. A task setting takes precedence over its router and the application default. `redis.worker(queue="priority")` creates a worker for that destination. A native `RedisStreamBroker` factory can configure `additional_streams`; the worker then registers the tasks for those streams too.
+Set a destination on `RedisRouter(queue="billing")` or on a task with `@billing.task(queue="priority")`. A task setting takes precedence over its router and the application default. `redis.create_broker(queue="priority")` creates a worker for that destination. A native `RedisStreamBroker` factory can configure `additional_streams`; the worker then registers the tasks for those streams too.
 
 In a long-running sender, enter `redis.producer()` once during application startup. `send()` uses the same native broker across requests. Finish outstanding sends before exiting the context. For native per-send options such as a custom task ID or labels, use `producer.kicker(invoice)` within that context. Each destination used for an override needs a worker with that task registered.
 
@@ -73,11 +50,11 @@ In a long-running sender, enter `redis.producer()` once during application start
 | `PubSubBroker` | Broadcasts to workers currently subscribed to the channel. Start subscribers before publishing. |
 | `RedisStreamBroker` | Uses stream consumer groups and supports delivery acknowledgements. `consumer_id="0"` starts a new group at the beginning of the stream. |
 
-Native factory options control Redis connections, stream retention, consumer groups and other transport settings. Use the same Redis destination type on the producer and its workers. [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis)
+Pass a native broker factory with `RedisApp(queue=..., broker_factory=...)` when the deployment needs additional options such as stream retention, consumer groups or custom connections. Use the same Redis destination type on the producer and its workers. [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis)
 
 ## Schedule and retry Redis tasks
 
-Add a recurring task to `billing_tasks.py` and use the same `billing` router from the quickstart.
+Add a recurring task to the `billing` router in `redis_jobs.py` before calling `include_router()`.
 
 ```python
 from papilio_tasks.taskiq import Cron, Retry
@@ -96,17 +73,15 @@ async def close_day() -> None:
 Configure the worker and beat from the shared app.
 
 ```python
-# redis_worker.py
-from redis_app import redis
+# In redis_jobs.py, after include_router()
 
 from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
-from papilio_tasks.taskiq.schedulers import Scheduler
 
-broker = redis.worker().with_middlewares(SimpleRetryMiddleware())
-scheduler = Scheduler(redis.worker())
+broker = redis.create_broker().with_middlewares(SimpleRetryMiddleware())
+scheduler = redis.create_scheduler()
 ```
 
-Run `papilio-tasks broker run redis_worker:broker` and `papilio-tasks scheduler beat redis_worker:scheduler` in separate processes. Beat sends `close_day` to the billing queue at 02:00 Tehran time. `await producer.send(close_day)` inside `redis.producer()` sends the same task on demand. A task may declare `Interval(seconds)` in place of `Cron`; use `ScheduleRouter.add()` when a scheduled call needs arguments. Beat reads the registrations on the broker passed to `Scheduler`, so select the corresponding queues or Streams. [Scheduler guide](schedulers.md) · [Retry middleware guide](middlewares.md#retry-selected-task-errors)
+Run `papilio-tasks broker run redis_jobs:broker` and `papilio-tasks scheduler beat redis_jobs:scheduler` in separate processes. Beat sends `close_day` to the billing queue at 02:00 Tehran time. `await producer.send(close_day)` inside `redis.producer()` sends the same task on demand. Use `Interval(seconds)` for a fixed cadence or `ScheduleRouter.add()` for scheduled calls with arguments. Pass `queue=` to `create_scheduler()` when beat serves a dedicated destination. [Scheduler guide](schedulers.md) · [Retry middleware guide](middlewares.md#retry-selected-task-errors)
 
 ## Use Redis Cluster or Sentinel
 
@@ -117,7 +92,7 @@ Keep the router and worker setup from the example. Choose a factory for the depl
 | Redis Cluster | `ListQueueClusterBroker`, `RedisStreamClusterBroker` |
 | Redis Sentinel | `ListQueueSentinelBroker`, `PubSubSentinelBroker`, `RedisStreamSentinelBroker` |
 
-For Cluster, pass a reachable seed URL. The client discovers the nodes serving each key. If one Streams worker reads several streams, use a shared hash tag in their names, such as `{billing}:jobs` and `{billing}:priority`. `RedisApp.worker()` raises `ValueError` if its streams span multiple slots. [Redis Cluster multi-key operations](https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/)
+For Cluster, pass a reachable seed URL. The client discovers the nodes serving each key. If one Streams worker reads several streams, use a shared hash tag in their names, such as `{billing}:jobs` and `{billing}:priority`. `RedisApp.create_broker()` raises `ValueError` if its streams span multiple slots. [Redis Cluster multi-key operations](https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/)
 
 ```python
 from functools import partial

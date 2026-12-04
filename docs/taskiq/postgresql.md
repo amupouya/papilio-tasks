@@ -54,8 +54,8 @@ Expose the workers in `pg_worker.py`.
 ```python
 from pg_app import postgres
 
-billing = postgres.worker()
-priority = postgres.worker(channel="papilio_priority")
+billing = postgres.create_broker()
+priority = postgres.create_broker(channel="papilio_priority")
 ```
 
 Start `taskiq worker pg_worker:billing --workers 1` and `taskiq worker pg_worker:priority --workers 1` in separate terminals. Put the sender in `send_pg.py`.
@@ -120,12 +120,11 @@ Configure the priority worker and its scheduler in `pg_worker.py`.
 from pg_app import postgres
 
 from papilio_tasks.taskiq.middlewares import SmartRetryMiddleware
-from papilio_tasks.taskiq.schedulers import Scheduler
 
-priority = postgres.worker(channel="papilio_priority").with_middlewares(
+priority = postgres.create_broker(channel="papilio_priority").with_middlewares(
     SmartRetryMiddleware(default_delay=5)
 )
-scheduler = Scheduler(postgres.worker(channel="papilio_priority"))
+scheduler = postgres.create_scheduler(channel="papilio_priority")
 ```
 
 Run the priority worker with `papilio-tasks broker run pg_worker:priority --workers 1` and beat with `papilio-tasks scheduler beat pg_worker:scheduler`. Beat publishes `close_day` on `papilio_priority` at 02:00 Tehran time. Create a scheduler for each channel that carries recurring work. Use `Interval(seconds)` for fixed intervals or `ScheduleRouter.add()` for calls with arguments. The worker stores a delayed retry on the same channel under the original task ID. [Scheduler guide](schedulers.md) · [Retry middleware guide](middlewares.md#delay-the-next-attempt)

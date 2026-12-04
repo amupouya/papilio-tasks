@@ -2,8 +2,9 @@ from collections.abc import Sequence
 from contextlib import AbstractAsyncContextManager
 from functools import partial
 from types import FunctionType
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
+from ... import schedulers
 from ..._tools.registration import (
     copy_task_function,
     registration_name,
@@ -14,6 +15,9 @@ from ._broker import AioKafkaBroker
 from ._native import TASK_TOPIC_LABEL
 from ._producer import KafkaProducer, open_producer
 from ._router import KafkaRouter, Route, validate_topic
+
+if TYPE_CHECKING:
+    from taskiq import ScheduleSource
 
 
 class _BrokerFactory(Protocol):
@@ -58,7 +62,9 @@ class KafkaApp:
             raise ValueError("Kafka broker factory must configure the selected topics.")
         return broker
 
-    def worker(self, *, topics: Sequence[str] | str | None = None) -> AioKafkaBroker:
+    def create_broker(
+        self, *, topics: Sequence[str] | str | None = None
+    ) -> AioKafkaBroker:
         """Create a native worker for all registered topics or a selection."""
         available = tuple(dict.fromkeys(route.topic for route in self._routes.values()))
         if topics is None:
@@ -82,6 +88,17 @@ class KafkaApp:
         if inline:
             store_inline_schedules(broker, inline)
         return broker
+
+    def create_scheduler(
+        self,
+        *,
+        topics: Sequence[str] | str | None = None,
+        sources: Sequence["ScheduleSource"] = (),
+        labels: bool = False,
+    ) -> schedulers.Scheduler:
+        """Create a Taskiq scheduler for the selected destinations."""
+        broker = self.create_broker(topics=topics)
+        return schedulers.Scheduler(broker, sources=sources, labels=labels)
 
     def producer(self) -> AbstractAsyncContextManager[KafkaProducer]:
         """Create one Kafka producer for the sending application's lifespan."""

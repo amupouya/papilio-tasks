@@ -49,7 +49,7 @@ Add the `taskiq-dishka` extra alongside a broker to inject dependencies during t
 
 Declare cron and interval schedules on task routers or compose schedules from feature modules. InMemory beat runs tasks locally. Store runtime schedules with `taskiq-redis`, `taskiq-nats`, `taskiq-postgres-schedule` or `taskiq-ydb`. Look up, move, pause and resume persisted schedules by ID. [Scheduler guide](docs/taskiq/schedulers.md)
 
-Run a configured worker with `papilio-tasks broker run` or a scheduler with `papilio-tasks scheduler beat`. [CLI guide](docs/taskiq/cli.md)
+Build a broker with `app.create_broker()` and run its worker with `papilio-tasks broker run`. For scheduled work, call `app.create_scheduler()` and run it with `papilio-tasks scheduler beat`. [CLI guide](docs/taskiq/cli.md)
 
 Choose InMemory, Redis, NATS Object Store, Amazon S3, PostgreSQL or YDB for results and retrieve saved results by task ID. [Result backend guide](docs/taskiq/results.md)
 

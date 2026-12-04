@@ -71,7 +71,7 @@ def test_retry_keeps_the_correct_result_when_publication_raises(
     app = RabbitApp(url, exchange=name, queue=name, broker_factory=factory)
     app.include_router(router)
     backend = InmemoryResultBackend[str]()
-    worker = app.worker().with_result_backend(backend)
+    worker = app.create_broker().with_result_backend(backend)
     log_name = "papilio_tasks.taskiq.tasks"
     retry_log_name = "papilio_tasks.taskiq.retries"
     caplog.set_level(INFO, logger=log_name)
