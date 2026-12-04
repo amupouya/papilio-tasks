@@ -1,0 +1,19 @@
+from os import environ
+
+import pytest
+
+
+@pytest.fixture
+def rabbit_url() -> str:
+    url = environ.get("PAPILIO_TEST_RABBITMQ_URL")
+    if url is None:
+        pytest.skip("Set PAPILIO_TEST_RABBITMQ_URL to run FastStream delivery tests.")
+    return url
+
+
+@pytest.fixture
+def postgres_dsn() -> str:
+    dsn = environ.get("PAPILIO_TEST_POSTGRESQL_DSN")
+    if dsn is None:
+        pytest.skip("Set PAPILIO_TEST_POSTGRESQL_DSN to run outbox tests.")
+    return dsn
