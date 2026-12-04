@@ -4,6 +4,7 @@
 
 - Replaced the Taskiq application methods `worker()` and `scheduler()` with `create_broker()` and `create_scheduler()`. Call `create_scheduler()` when the application runs beat. The CLI continues to accept the configured broker and scheduler objects.
 - Added direct standalone Redis app constructors for Streams, Lists and Pub/Sub.
+- Added an interactive butterfly startup banner to the Taskiq worker and beat commands.
 
 ## 2.0.0
 

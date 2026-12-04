@@ -7,6 +7,7 @@ from types import FrameType
 from taskiq.cli.scheduler.args import SchedulerArgs
 from taskiq.cli.scheduler.run import run_scheduler
 
+from ._banner import show_banner
 from ._validation import UsageError, command_name, validate_target
 
 
@@ -24,6 +25,8 @@ def beat(command: str, arguments: Sequence[str]) -> int:
     ):
         if value is not None and (not isfinite(value) or value <= 0):
             raise UsageError(f"{name} must be finite and positive.")
+    if isinstance(target, str):
+        show_banner("Taskiq beat", target)
     asyncio.run(_serve(config))
     return 0
 
