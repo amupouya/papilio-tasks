@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 from dishka import make_async_container
-from faststream import FastStream, Path
+from faststream import Path
 from faststream.mqtt import MQTTMessage
 from pydantic import BaseModel
 
@@ -59,10 +59,6 @@ def test_mqtt_shares_delivery_across_workers_and_retains_state(mqtt_url: str) ->
         first.include_router(readings)
     second = MQTTApp(mqtt_url)
     second.include_router(readings)
-    first_broker = first.create_broker()
-    second_broker = second.create_broker()
-    first_worker = FastStream(first_broker)
-    second_worker = FastStream(second_broker)
     sender = MQTTApp(mqtt_url)
 
     async def verify() -> None:
@@ -74,7 +70,7 @@ def test_mqtt_shares_delivery_across_workers_and_retains_state(mqtt_url: str) ->
             state = Reading(value=10)
             await producer.publish(snapshot, state)
 
-            async with first_worker, second_worker:
+            async with first, second:
                 assert await retained.get() == (10, True)
                 for value in (23, 24):
                     reading = Reading(value=value)

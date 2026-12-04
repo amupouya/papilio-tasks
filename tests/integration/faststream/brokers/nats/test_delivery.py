@@ -3,11 +3,11 @@ from uuid import uuid4
 
 import pytest
 from dishka import make_async_container
-from faststream import FastStream
 from pydantic import BaseModel
 
 from papilio_tasks.faststream.brokers.nats import (
     NatsApp,
+    NatsBroker,
     NatsEvent,
     NatsProducer,
     NatsRouter,
@@ -40,14 +40,14 @@ def test_core_nats_delivers_to_independent_module_queue_groups(nats_url: str) ->
     receiver.include_router(notifications)
     with pytest.raises(ValueError, match="already registered"):
         receiver.include_router(billing)
-    broker = receiver.create_broker()
-    consumer = FastStream(broker)
+    broker = receiver.broker
+    assert isinstance(broker, NatsBroker)
     sender = NatsApp(nats_url)
 
     async def verify() -> None:
         provider = NatsProducerProvider(sender)
         container = make_async_container(provider)
-        async with timeout(12), consumer, container:
+        async with timeout(12), receiver, container:
             connection = await broker.connect()
             await connection.flush()
             producer = await container.get(NatsProducer)

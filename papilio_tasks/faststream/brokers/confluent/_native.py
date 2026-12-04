@@ -2,6 +2,7 @@ try:
     from confluent_kafka import Message
     from faststream import AckPolicy
     from faststream.confluent import ConfluentConfig, KafkaBroker, Topic, TopicPartition
+    from faststream.confluent import KafkaRouter as NativeRouter
 except ImportError as error:
     missing = error if isinstance(error, ModuleNotFoundError) else error.__cause__
     if not isinstance(missing, ModuleNotFoundError) or missing.name not in {
@@ -19,6 +20,7 @@ __all__ = [
     "ConfluentConfig",
     "KafkaBroker",
     "Message",
+    "NativeRouter",
     "Topic",
     "TopicPartition",
 ]

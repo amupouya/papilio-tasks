@@ -3,7 +3,6 @@ from uuid import uuid4
 
 import pytest
 from dishka import make_async_container
-from faststream import FastStream
 from faststream.kafka import KafkaMessage
 from pydantic import BaseModel
 
@@ -53,14 +52,12 @@ def test_publisher_without_subscribers_reaches_two_consumer_groups(
     receiver.include_router(notifications)
     with pytest.raises(ValueError, match="already has a subscriber in group"):
         receiver.include_router(billing)
-    broker = receiver.create_broker()
-    app = FastStream(broker)
     sender = KafkaApp(kafka_servers)
 
     async def verify() -> None:
         provider = KafkaProducerProvider(sender)
         container = make_async_container(provider)
-        async with timeout(28), app, container:
+        async with timeout(28), receiver, container:
             producer = await container.get(KafkaProducer)
             assert producer is await container.get(KafkaProducer)
             for order_id in ("ORD-42", "ORD-43"):

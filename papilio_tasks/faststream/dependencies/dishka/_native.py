@@ -1,5 +1,5 @@
 try:
-    from dishka import AsyncContainer
+    from dishka import AsyncContainer, make_async_container
     from dishka_faststream import FastStreamProvider, FromDishka, setup_dishka
     from faststream import FastStream
     from faststream.asgi import AsgiFastStream
@@ -17,5 +17,6 @@ __all__ = [
     "FastStream",
     "FastStreamProvider",
     "FromDishka",
+    "make_async_container",
     "setup_dishka",
 ]

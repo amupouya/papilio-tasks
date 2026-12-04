@@ -1,13 +1,15 @@
 from collections.abc import AsyncGenerator, Callable
-from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
+from contextlib import asynccontextmanager
 
-from ._native import MQTTBroker
+from .._app import App
+from .._connection import connected
+from ._native import MQTTBroker, NativeRouter
 from ._producer import MQTTProducer
 from ._router import MQTTRouter, Subscription
 
 
-class MQTTApp:
-    """Build fresh consumer brokers and own MQTT producer lifetimes."""
+class MQTTApp(App):
+    """Run MQTT feature routers and open independent producer scopes."""
 
     def __init__(
         self,
@@ -18,17 +20,24 @@ class MQTTApp:
         self._url = url
         self._broker_factory = broker_factory
         self._subscriptions: dict[str, Subscription] = {}
+        self._consumer = self._broker_factory(self._url)
+        super().__init__(self._consumer)
 
     def include_router(self, router: MQTTRouter) -> None:
-        """Include a feature's subscriptions before creating a consumer broker."""
+        """Attach a feature router before starting the application."""
+        declarations = router.declarations
         subscriptions = self._subscriptions.copy()
-        for declaration in router.declarations:
+        for declaration in declarations:
             topic_filter = declaration.broker_filter
             if topic_filter in subscriptions:
                 raise ValueError(
                     f"An MQTT subscriber is already registered for filter {topic_filter!r}."
                 )
             subscriptions[topic_filter] = declaration
+        native_router = NativeRouter()
+        for declaration in declarations:
+            declaration.register(native_router)
+        self._consumer.include_router(native_router)
         self._subscriptions = subscriptions
 
     def create_broker(self) -> MQTTBroker:
@@ -38,14 +47,9 @@ class MQTTApp:
             declaration.register(broker)
         return broker
 
-    def producer(self) -> AbstractAsyncContextManager[MQTTProducer]:
-        """Open a publisher-only broker for reuse across sends."""
-        return self._open_producer()
-
     @asynccontextmanager
-    async def _open_producer(self) -> AsyncGenerator[MQTTProducer]:
+    async def producer(self) -> AsyncGenerator[MQTTProducer]:
+        """Open a publisher-only broker for reuse across sends."""
         broker = self._broker_factory(self._url)
-        async with AsyncExitStack() as stack:
-            stack.push_async_callback(broker.stop)
-            client = await broker.connect()
+        async with connected(broker) as client:
             yield MQTTProducer(broker, client)

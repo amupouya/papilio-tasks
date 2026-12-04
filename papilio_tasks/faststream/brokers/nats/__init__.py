@@ -1,6 +1,8 @@
+from ._native import AckPolicy, ConsumerConfig, JStream, NatsBroker, PullSub
+
+# isort: split
 from ._app import NatsApp
 from ._event import NatsEvent
-from ._native import AckPolicy, ConsumerConfig, JStream, NatsBroker, PullSub
 from ._producer import NatsProducer
 from ._router import NatsRouter
 

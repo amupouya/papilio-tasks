@@ -1,6 +1,7 @@
 try:
     from faststream import AckPolicy
     from faststream.rabbit import Channel, RabbitBroker, RabbitExchange, RabbitQueue
+    from faststream.rabbit import RabbitRouter as NativeRouter
     from faststream.rabbit.types import AioPikaSendableMessage
 except ImportError as error:
     missing = error if isinstance(error, ModuleNotFoundError) else error.__cause__
@@ -18,6 +19,7 @@ __all__ = [
     "AckPolicy",
     "AioPikaSendableMessage",
     "Channel",
+    "NativeRouter",
     "RabbitBroker",
     "RabbitExchange",
     "RabbitQueue",

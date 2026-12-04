@@ -2,7 +2,7 @@ from collections.abc import Callable, Iterable
 
 from .._kafka._app import GroupApp
 from .._kafka._router import Subscription
-from ._native import KafkaBroker, Topic
+from ._native import KafkaBroker, NativeRouter, Topic
 from ._producer import KafkaProducer
 
 BrokerFactory = Callable[[tuple[str, ...]], KafkaBroker]
@@ -13,7 +13,7 @@ def _create_broker(servers: tuple[str, ...]) -> KafkaBroker:
 
 
 class KafkaApp(GroupApp[Topic, KafkaBroker, KafkaProducer]):
-    """Build fresh consumer brokers and own sender lifetimes."""
+    """Run Kafka feature routers and open independent producer scopes."""
 
     def __init__(
         self,
@@ -22,8 +22,17 @@ class KafkaApp(GroupApp[Topic, KafkaBroker, KafkaProducer]):
         broker_factory: BrokerFactory = _create_broker,
     ) -> None:
         super().__init__(bootstrap_servers, broker_factory)
+        self.add_broker(self._consumer)
 
-    def _register(self, broker: KafkaBroker, subscription: Subscription[Topic]) -> None:
+    def _include(self, declarations: tuple[Subscription[Topic], ...]) -> None:
+        router = NativeRouter()
+        for declaration in declarations:
+            self._register(router, declaration)
+        self._consumer.include_router(router)
+
+    def _register(
+        self, broker: KafkaBroker | NativeRouter, subscription: Subscription[Topic]
+    ) -> None:
         options = subscription.options()
         subscriber = broker.subscriber(subscription.topic, **options)
         subscriber(subscription.handler)

@@ -7,6 +7,8 @@ from ._native import (
     AckPolicy,
     AioPikaSendableMessage,
     Channel,
+    NativeRouter,
+    RabbitBroker,
     RabbitExchange,
     RabbitQueue,
 )
@@ -23,6 +25,20 @@ class Subscription:
     channel: Channel | None
     ack_policy: AckPolicy | None
     handler: Callable[..., object]
+
+    def register(self, router: NativeRouter | RabbitBroker) -> None:
+        if self.ack_policy is None:
+            subscriber = router.subscriber(
+                self.queue, self.exchange, channel=self.channel
+            )
+        else:
+            subscriber = router.subscriber(
+                self.queue,
+                self.exchange,
+                channel=self.channel,
+                ack_policy=self.ack_policy,
+            )
+        subscriber(self.handler)
 
 
 class RabbitRouter:

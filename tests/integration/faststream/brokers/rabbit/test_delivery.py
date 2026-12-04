@@ -1,8 +1,7 @@
 from asyncio import Queue, gather, run, timeout
 from uuid import uuid4
 
-from dishka import make_async_container
-from faststream import FastStream
+from dishka import Provider, Scope, make_async_container
 from pydantic import BaseModel
 
 from papilio_tasks.faststream.brokers.rabbit import (
@@ -14,10 +13,16 @@ from papilio_tasks.faststream.brokers.rabbit import (
     RabbitRouter,
 )
 from papilio_tasks.faststream.brokers.rabbit.dishka import RabbitProducerProvider
+from papilio_tasks.faststream.dependencies.dishka import FromDishka
 
 
 class OrderPlaced(BaseModel):
     order_id: str
+
+
+class Billing:
+    def invoice(self, order: OrderPlaced) -> str:
+        return order.order_id
 
 
 def test_publisher_without_subscribers_reaches_two_feature_routers(
@@ -42,8 +47,8 @@ def test_publisher_without_subscribers_reaches_two_feature_routers(
     notified: Queue[str] = Queue()
 
     @billing.subscriber(order_placed)
-    async def create_invoice(event: OrderPlaced) -> None:
-        billed.put_nowait(event.order_id)
+    async def create_invoice(event: OrderPlaced, service: FromDishka[Billing]) -> None:
+        billed.put_nowait(service.invoice(event))
 
     @notifications.subscriber(order_placed)
     async def notify(event: OrderPlaced) -> None:
@@ -52,14 +57,15 @@ def test_publisher_without_subscribers_reaches_two_feature_routers(
     receiver = RabbitApp(rabbit_url)
     receiver.include_router(billing)
     receiver.include_router(notifications)
-    broker = receiver.create_broker()
-    app = FastStream(broker)
+    provider = Provider()
+    provider.provide(Billing, scope=Scope.REQUEST)
+    receiver.use_dishka(provider)
     sender = RabbitApp(rabbit_url)
 
     async def verify() -> None:
         provider = RabbitProducerProvider(sender)
         container = make_async_container(provider)
-        async with timeout(12), app, container:
+        async with timeout(12), receiver, container:
             producer = await container.get(RabbitProducer)
             assert producer is await container.get(RabbitProducer)
             for order_id in ("ORD-42", "ORD-43"):

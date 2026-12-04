@@ -3,7 +3,14 @@ from dataclasses import dataclass
 from typing import Concatenate, ParamSpec, TypedDict, TypeVar
 
 from ._event import MQTTEvent, Payload
-from ._native import AckPolicy, MQTTBroker, QoS, build_mqtt_address, topic_matches
+from ._native import (
+    AckPolicy,
+    MQTTBroker,
+    NativeRouter,
+    QoS,
+    build_mqtt_address,
+    topic_matches,
+)
 
 _Parameters = ParamSpec("_Parameters")
 _Result = TypeVar("_Result")
@@ -23,7 +30,7 @@ class Subscription:
     max_workers: int
     handler: Callable[..., object]
 
-    def register(self, broker: MQTTBroker) -> None:
+    def register(self, broker: NativeRouter | MQTTBroker) -> None:
         options: SubscriberOptions = {}
         if self.ack_policy is not None:
             options["ack_policy"] = self.ack_policy

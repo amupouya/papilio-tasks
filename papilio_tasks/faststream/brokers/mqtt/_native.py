@@ -1,6 +1,7 @@
 try:
     from faststream import AckPolicy
     from faststream.mqtt import MQTTBroker, QoS
+    from faststream.mqtt import MQTTRouter as NativeRouter
     from faststream.mqtt.path import build_mqtt_address
     from faststream.types import SendableMessage
     from zmqtt import MQTTClient, PublishProperties, topic_matches
@@ -20,6 +21,7 @@ __all__ = [
     "AckPolicy",
     "MQTTBroker",
     "MQTTClient",
+    "NativeRouter",
     "PublishProperties",
     "QoS",
     "SendableMessage",

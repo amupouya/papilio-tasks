@@ -3,7 +3,14 @@ from dataclasses import dataclass, replace
 from typing import Concatenate, ParamSpec, TypedDict, TypeVar
 
 from ._event import NatsEvent, Payload
-from ._native import AckPolicy, ConsumerConfig, JStream, NatsBroker, PullSub
+from ._native import (
+    AckPolicy,
+    ConsumerConfig,
+    JStream,
+    NativeRouter,
+    NatsBroker,
+    PullSub,
+)
 
 _Parameters = ParamSpec("_Parameters")
 _Result = TypeVar("_Result")
@@ -36,7 +43,7 @@ class Subscription:
             return ("queue", self.subject, self.queue)
         return ("subscriber", self.subject, id(self))
 
-    def register(self, broker: NatsBroker) -> None:
+    def register(self, broker: NativeRouter | NatsBroker) -> None:
         # FastStream fills in defaults on the consumer config during registration.
         config = replace(self.config) if self.config is not None else None
         options: SubscriberOptions = {}
