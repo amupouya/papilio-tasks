@@ -5,6 +5,7 @@
   </picture>
   <h1>Papilio Tasks</h1>
   <p>تسک‌های پس‌زمینه، زمان‌بندی و رویدادها برای برنامه‌های ماژولار پایتون</p>
+  <p>ساخته‌شده با <a href="https://taskiq-python.github.io/">Taskiq</a> و <a href="https://faststream.ag2.ai/">FastStream</a></p>
   <p>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#400"><img alt="نسخهٔ ۴.۰.۰ مخزن" src="https://img.shields.io/badge/version-4.0.0-087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
@@ -18,20 +19,16 @@
   </p>
 </div>
 
-تسک‌ها و مصرف‌کننده‌های رویداد هر بخش را در روتر خودش تعریف کنید. با `app.include_router()` ورکرها و زمان‌بندهای Taskiq یا مصرف‌کننده‌های FastStream را کنار هم بگذارید.
+تسک‌ها و مصرف‌کننده‌های رویداد را در ماژول مربوط به هر قابلیت تعریف کنید. روترهای آن‌ها را با `app.include_router()` کنار هم بگذارید و گزینهٔ نصب متناسب با برنامه‌تان را انتخاب کنید.
 
 ## قابلیت‌های اصلی
 
-| قابلیت | نحوهٔ استفاده |
+| یکپارچه‌سازی | کاربرد |
 | --- | --- |
-| **مسیردهی ماژولار** | برای هر بخش صف یا exchange تعیین کنید و در صورت نیاز مقصد یک تسک را جداگانه عوض کنید. هر ورکر می‌تواند یک یا چند صف را مصرف کند. [مسیردهی RabbitMQ][routing] |
-| **ارسال تسک و اجرای ورکر** | `app.producer()` را برای چند ارسال استفاده کنید. خروجی `app.create_broker()` را با `papilio-tasks broker run` اجرا کنید. [آموزش ورکر][quickstart] |
-| **زمان‌بندی و beat** | روی تسک `Cron` یا `Interval` بگذارید و خروجی `app.create_scheduler()` را با `papilio-tasks scheduler beat` اجرا کنید. زمان‌بندی را ذخیره کنید و با شناسه‌اش بخوانید، متوقف کنید، دوباره فعال کنید یا تغییر دهید. [راهنمای زمان‌بندی][schedules] |
-| **نتیجه، retry و لاگ** | نتیجه را با شناسهٔ تسک بخوانید، روی خطاهای مشخص دوباره تلاش کنید و هر تلاش را در لاگ ببینید. [نتایج][results] · [میان‌افزارها][middlewares] |
-| **تزریق وابستگی با Dishka** | سرویس‌ها را به تسک ورکر تزریق کنید یا مدیریت producer مشترک را به Dishka بسپارید. [وابستگی‌های ورکر][dishka] · [provider فرستنده][producer] |
-| **رویدادهای ماژولار** | یک رویداد را به مصرف‌کننده‌های مستقل هر بخش برسانید، برنامه را با `papilio-faststream worker run` اجرا کنید و برای عملیات پایگاه‌داده از Outbox و Inbox استفاده کنید. [آموزش FastStream][events] |
+| [**Taskiq**](#اجرای-اولین-تسک-با-taskiq) | تسک‌ها را به صف ماژول مربوط بفرستید، نتیجه را بخوانید و زمان‌بندی‌های cron یا interval را با فرایند جداگانهٔ beat اجرا کنید. |
+| [**FastStream**](#ارسال-اولین-رویداد-با-faststream) | رویدادهای تایپ‌دار را به مصرف‌کننده‌های مستقل بفرستید، تحویل مجدد بومی را تنظیم کنید و از Outbox و Inbox تراکنشی با PostgreSQL استفاده کنید. |
 
-## اولین تسک را اجرا کنید
+## اجرای اولین تسک با Taskiq
 
 در محیط پایتون ۳.۱۱ تا ۳.۱۴، گزینهٔ نصب `taskiq` را اضافه کنید. این مثال یک روتر ثبت می‌کند و تسک را در همان فرایند، بدون سرویس خارجی، اجرا می‌کند.
 
@@ -75,21 +72,97 @@ $ python jobs.py
 375
 ```
 
-## broker خودتان را انتخاب کنید
+[اجرای ورکر جداگانه][quickstart] · [مدیریت زمان‌بندی][schedules] · [خواندن نتیجه][results] · [تنظیم retry و لاگ][middlewares] · [تزریق وابستگی][dishka]
 
-همین الگو را می‌توانید با RabbitMQ، Redis، NATS، Kafka، PostgreSQL یا Amazon SQS استفاده کنید. [نصب و فهرست کامل brokerها][install]
+## ارسال اولین رویداد با FastStream
 
-## ساخته‌شده با
+یک رویداد سفارش به هر دو مصرف‌کنندهٔ صدور فاکتور و اعلان، از طریق صف‌های جداگانهٔ RabbitMQ، می‌رسد. گزینه‌های RabbitMQ و CLI را برای نسخهٔ `4.0.0` نصب کنید. [نصب از wheel محلی][events-install]
 
-[![Powered by Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF)](https://taskiq-python.github.io/)
-[![Powered by FastStream](https://img.shields.io/badge/FastStream-event%20consumers-087CFF)](https://faststream.ag2.ai/)
+```bash
+python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli]==4.0.0'
+```
 
-[تغییرات نسخه‌ها][changelog] · [مشارکت][contributing] · [گزارش مشکل][issues] · [مجوز MIT][license]
+برای اجرای محلی RabbitMQ دستور زیر را اجرا کنید و منتظر آماده‌شدن بروکر بمانید. اگر نمونهٔ دیگری دارید، `RABBITMQ_URL` را در هر دو ترمینال تنظیم کنید.
 
-[routing]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/brokers.md#compose-a-modular-rabbitmq-worker
-[producer]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/rabbit-dishka.md
+```bash
+docker run --rm -d -p 127.0.0.1:5672:5672 rabbitmq:4.4.1-alpine
+```
+
+این مثال را با نام `orders.py` ذخیره کنید.
+
+```python
+from asyncio import run
+from os import getenv
+
+from papilio_tasks.faststream.brokers.rabbit import RabbitApp, RabbitEvent, RabbitRouter
+
+order_placed = RabbitEvent(
+    str, name="orders.placed", exchange="demo.orders", routing_key="placed"
+)
+billing = RabbitRouter(queue="demo.billing")
+notifications = RabbitRouter(queue="demo.notifications")
+
+
+@billing.subscriber(order_placed)
+async def invoice(order_id: str) -> None:
+    print(f"Invoice created for {order_id}", flush=True)
+
+
+@notifications.subscriber(order_placed)
+async def notify(order_id: str) -> None:
+    print(f"Notification sent for {order_id}", flush=True)
+
+
+app = RabbitApp(getenv("RABBITMQ_URL", "amqp://guest:guest@127.0.0.1:5672/"))
+app.include_router(billing)
+app.include_router(notifications)
+
+
+async def publish_order() -> None:
+    async with app.producer() as producer:
+        await producer.publish(order_placed, "ORD-42")
+
+
+if __name__ == "__main__":
+    run(publish_order())
+```
+
+ورکر را در یک ترمینال اجرا کنید.
+
+```bash
+papilio-faststream worker run orders:app
+```
+
+پس از آماده‌شدن ورکر، در ترمینال دیگر رویداد را بفرستید.
+
+```bash
+python orders.py
+```
+
+ورکر هر دو پیام را چاپ می‌کند. ترتیب پیام‌ها ممکن است متفاوت باشد.
+
+```text
+Invoice created for ORD-42
+Notification sent for ORD-42
+```
+
+[جداسازی ماژول‌ها و افزودن Dishka][events] · [تنظیم retry بومی][event-retry] · [افزودن Outbox و Inbox][event-reliability]
+
+## انتخاب بروکر
+
+Taskiq از اجرای درون‌حافظه‌ای و بسترهایی مثل RabbitMQ، Redis، NATS، Kafka، PostgreSQL و Amazon SQS پشتیبانی می‌کند. FastStream از RabbitMQ، Redis، NATS، MQTT و Kafka با درایورهای AIOKafka یا Confluent پشتیبانی می‌کند. [راهنمای نصب و گزینه‌ها][install]
+
+## مجوز
+
+Papilio Tasks با [مجوز MIT][license] منتشر می‌شود.
+
+[تغییرات نسخه‌ها][changelog] · [مشارکت][contributing] · [گزارش مشکل][issues]
+
 [quickstart]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/quickstart.md
 [events]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/quickstart.md
+[events-install]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/quickstart.md#install-and-start-rabbitmq
+[event-retry]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/retry.md
+[event-reliability]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/reliability.md
 [install]: https://github.com/amupouya/papilio-tasks/blob/main/docs/installation.md
 [schedules]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/schedulers.md
 [results]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/results.md

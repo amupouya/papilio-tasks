@@ -5,6 +5,7 @@
   </picture>
   <h1>Papilio Tasks</h1>
   <p>Background jobs, schedules, and events for modular Python applications.</p>
+  <p>Powered by <a href="https://taskiq-python.github.io/">Taskiq</a> and <a href="https://faststream.ag2.ai/">FastStream</a></p>
   <p>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#400"><img alt="Repository version 4.0.0" src="https://img.shields.io/badge/version-4.0.0-087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="CI status on main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
@@ -18,20 +19,16 @@
   </p>
 </div>
 
-Keep each feature’s tasks and event subscribers in its own router. Use `app.include_router()` to compose Taskiq workers and schedulers or FastStream event consumers.
+Keep task definitions and event subscribers in the feature modules that own them. Compose the routers with `app.include_router()` and install the integration your application uses.
 
 ## What you can build
 
-| Capability | How it works |
+| Integration | What you can build |
 | --- | --- |
-| **Modular task routing** | Give a feature its own queue or exchange and override the destination for an individual task. A worker can consume one queue or several. [RabbitMQ routing][routing] |
-| **Publishing and workers** | Reuse `app.producer()` across sends. Export `app.create_broker()` and run the worker with `papilio-tasks broker run`. [Worker tutorial][quickstart] |
-| **Scheduling and beat** | Set `Cron` or `Interval` on a task and run `app.create_scheduler()` with `papilio-tasks scheduler beat`. Add, pause, resume, and reschedule persisted jobs by ID. [Scheduling guide][schedules] |
-| **Results, retries, and logs** | Read results by task ID, retry selected exceptions, and log each attempt. [Results guide][results] · [Middleware guide][middlewares] |
-| **Dishka dependencies** | Inject services into worker tasks or let Dishka manage a shared producer. [Worker dependencies][dishka] · [Producer provider][producer] |
-| **Modular events** | Publish an event to independent feature subscribers, run the app with `papilio-faststream worker run`, and use Outbox and Inbox for database writes. [FastStream tutorial][events] |
+| [**Taskiq**](#run-your-first-task-with-taskiq) | Route background jobs to feature queues, read results, and manage cron or interval jobs with a separate beat process. |
+| [**FastStream**](#publish-your-first-event-with-faststream) | Send typed events to independent subscribers, configure native redelivery, and use transactional Outbox and Inbox with PostgreSQL. |
 
-## Run your first task
+## Run your first task with Taskiq
 
 Install the Taskiq extra in a Python 3.11–3.14 environment. The example registers a feature router and executes the job in the same process, with no external service.
 
@@ -75,21 +72,97 @@ $ python jobs.py
 375
 ```
 
+[Run a separate worker][quickstart] · [Manage schedules][schedules] · [Read results][results] · [Configure retry and logging][middlewares] · [Inject dependencies][dishka]
+
+## Publish your first event with FastStream
+
+One order event reaches the billing and notifications subscribers through their own RabbitMQ queues. Install the RabbitMQ and CLI extras for version `4.0.0`. [Install from a local wheel][events-install]
+
+```bash
+python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli]==4.0.0'
+```
+
+For a local RabbitMQ instance, run the following command and wait for RabbitMQ to start. Set `RABBITMQ_URL` in both terminals if you use a different instance.
+
+```bash
+docker run --rm -d -p 127.0.0.1:5672:5672 rabbitmq:4.4.1-alpine
+```
+
+Save this as `orders.py`.
+
+```python
+from asyncio import run
+from os import getenv
+
+from papilio_tasks.faststream.brokers.rabbit import RabbitApp, RabbitEvent, RabbitRouter
+
+order_placed = RabbitEvent(
+    str, name="orders.placed", exchange="demo.orders", routing_key="placed"
+)
+billing = RabbitRouter(queue="demo.billing")
+notifications = RabbitRouter(queue="demo.notifications")
+
+
+@billing.subscriber(order_placed)
+async def invoice(order_id: str) -> None:
+    print(f"Invoice created for {order_id}", flush=True)
+
+
+@notifications.subscriber(order_placed)
+async def notify(order_id: str) -> None:
+    print(f"Notification sent for {order_id}", flush=True)
+
+
+app = RabbitApp(getenv("RABBITMQ_URL", "amqp://guest:guest@127.0.0.1:5672/"))
+app.include_router(billing)
+app.include_router(notifications)
+
+
+async def publish_order() -> None:
+    async with app.producer() as producer:
+        await producer.publish(order_placed, "ORD-42")
+
+
+if __name__ == "__main__":
+    run(publish_order())
+```
+
+Start the worker in one terminal.
+
+```bash
+papilio-faststream worker run orders:app
+```
+
+After the worker starts, publish from another terminal.
+
+```bash
+python orders.py
+```
+
+The worker prints both messages. Their order can vary.
+
+```text
+Invoice created for ORD-42
+Notification sent for ORD-42
+```
+
+[Split the features into modules and add Dishka][events] · [Configure native retry][event-retry] · [Add Outbox and Inbox][event-reliability]
+
 ## Choose a broker
 
-The same composition pattern works with transports such as RabbitMQ, Redis, NATS, Kafka, PostgreSQL, and Amazon SQS. [Installation and all supported brokers][install]
+Taskiq supports local in-memory execution and transports such as RabbitMQ, Redis, NATS, Kafka, PostgreSQL, and Amazon SQS. FastStream supports RabbitMQ, Redis, NATS, MQTT, and Kafka through AIOKafka or Confluent. [Installation and supported extras][install]
 
-## Powered by
+## License
 
-[![Powered by Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF)](https://taskiq-python.github.io/)
-[![Powered by FastStream](https://img.shields.io/badge/FastStream-event%20consumers-087CFF)](https://faststream.ag2.ai/)
+Papilio Tasks is distributed under the [MIT License][license].
 
-[Changelog][changelog] · [Contributing][contributing] · [Report an issue][issues] · [MIT License][license]
+[Changelog][changelog] · [Contributing][contributing] · [Report an issue][issues]
 
-[routing]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/brokers.md#compose-a-modular-rabbitmq-worker
-[producer]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/rabbit-dishka.md
 [quickstart]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/quickstart.md
 [events]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/quickstart.md
+[events-install]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/quickstart.md#install-and-start-rabbitmq
+[event-retry]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/retry.md
+[event-reliability]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/reliability.md
 [install]: https://github.com/amupouya/papilio-tasks/blob/main/docs/installation.md
 [schedules]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/schedulers.md
 [results]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/results.md
