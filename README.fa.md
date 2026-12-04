@@ -47,13 +47,13 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های 
 
 برای تزریق وابستگی هنگام اجرا یا ثبت مستقیم متد سرویس به‌عنوان تسک، extraٔ `taskiq-dishka` را کنار بروکر نصب کنید. برنامهٔ فرستنده می‌تواند با `taskiq-rabbit-dishka` یک producer مشترک برای RabbitMQ داشته باشد. [راهنمای Dishka در worker](docs/taskiq/dishka.md) · [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md)
 
-زمان‌بندی‌های cron و دوره‌ای را روی تسک‌های RabbitMQ، Redis، NATS یا Kafka تعریف کنید یا زمان‌بندی‌ها را از ماژول‌های پروژه در برنامه جمع کنید. برای ذخیرهٔ زمان‌بندی در Redis، NATS، PostgreSQL یا YDB به‌ترتیب از `taskiq-redis`، `taskiq-nats`، `taskiq-postgres-schedule` یا `taskiq-ydb` استفاده کنید. می‌توانید زمان‌بندیِ ذخیره‌شده را با شناسه بخوانید، جابه‌جا کنید، متوقف کنید یا ادامه دهید. [راهنمای زمان‌بندی](docs/taskiq/schedulers.md)
+زمان‌بندی‌های cron و دوره‌ای را روی تسک‌های RabbitMQ، Redis، NATS، Kafka یا ZeroMQ تعریف کنید یا زمان‌بندی‌ها را از ماژول‌های پروژه در برنامه جمع کنید. برای ذخیرهٔ زمان‌بندی در Redis، NATS، PostgreSQL یا YDB به‌ترتیب از `taskiq-redis`، `taskiq-nats`، `taskiq-postgres-schedule` یا `taskiq-ydb` استفاده کنید. می‌توانید زمان‌بندیِ ذخیره‌شده را با شناسه بخوانید، جابه‌جا کنید، متوقف کنید یا ادامه دهید. [راهنمای زمان‌بندی](docs/taskiq/schedulers.md)
 
 برای اجرای worker از `papilio-tasks broker run` و برای اجرای scheduler از `papilio-tasks scheduler beat` استفاده کنید. [راهنمای CLI](docs/taskiq/cli.md)
 
 برای نگه‌داری نتیجه، InMemory، Redis، NATS Object Store، Amazon S3، PostgreSQL یا YDB را انتخاب کنید و نتیجهٔ ذخیره‌شده را با شناسهٔ تسک بخوانید. [راهنمای result backend](docs/taskiq/results.md)
 
-اجرای تسک‌ها را لاگ کنید و سیاست تایپ‌شدهٔ retry را روی تسک‌های RabbitMQ، Redis، NATS یا Kafka تعریف کنید. worker حالت فوری یا تأخیری را انتخاب می‌کند. [راهنمای middleware](docs/taskiq/middlewares.md)
+اجرای تسک‌ها را لاگ کنید و روی بروکرهای پشتیبانی‌شده سیاست تایپ‌شدهٔ retry تعریف کنید. worker حالت retry را انتخاب می‌کند و می‌تواند تلاش بعدی را برای ارسال توسط beat ذخیره کند. این مسیر در ZeroMQ هم در دسترس است. [راهنمای middleware](docs/taskiq/middlewares.md)
 
 ## Powered by
 

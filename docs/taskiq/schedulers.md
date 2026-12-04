@@ -47,6 +47,8 @@ An inline schedule supplies no message arguments. Use `ScheduleRouter.add()` for
 
 Redis, NATS and Kafka routers support the same inline options. Include the destinations used by the scheduled tasks when creating their sending broker. [Redis scheduler example](redis.md#schedule-and-retry-redis-tasks) · [NATS scheduler example](nats.md#schedule-and-retry-nats-tasks) · [Kafka scheduler example](kafka.md#schedule-and-retry-kafka-tasks)
 
+For ZeroMQ, use `app.scheduler()` to create a beat publisher that waits for the worker subscription. [ZeroMQ scheduler example](zmq.md#schedule-and-retry-zeromq-tasks)
+
 ## Compose schedules
 
 Install the `taskiq` extra for native and modular schedules. The example uses `taskiq-redis` and a running Redis instance for delivery.

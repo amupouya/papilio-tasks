@@ -1,5 +1,5 @@
 try:
-    from taskiq import AsyncBroker
+    from taskiq import AsyncBroker, ScheduleSource, TaskiqEvents, TaskiqState
     from taskiq.brokers.zmq_broker import ZeroMQBroker
     from zmq import DONTWAIT, SUB, SUBSCRIBE, XPUB, Again
 except ModuleNotFoundError as error:
@@ -17,5 +17,8 @@ __all__ = [
     "XPUB",
     "Again",
     "AsyncBroker",
+    "ScheduleSource",
+    "TaskiqEvents",
+    "TaskiqState",
     "ZeroMQBroker",
 ]

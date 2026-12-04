@@ -244,6 +244,17 @@ jobs:
             "$GITHUB_WORKSPACE/tests/integration/taskiq/schedulers/sources/redis" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/cli" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/results/redis/test_topologies.py"
+      - name: Verify ZeroMQ retries scheduled in Redis
+        working-directory: ${{ runner.temp }}
+        env:
+          PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
+        shell: bash
+        run: |
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          python -m pip install "${wheels[0]}[taskiq-redis,taskiq-zmq]"
+          python -m pip check
+          python -I -m pytest -q --import-mode=importlib \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/zmq/test_inline_schedules.py"
 
   taskiq-nats:
     name: Taskiq brokers on NATS

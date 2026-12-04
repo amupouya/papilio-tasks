@@ -47,13 +47,13 @@ See the broker guides for [Redis](docs/taskiq/redis.md), [NATS](docs/taskiq/nats
 
 Add the `taskiq-dishka` extra alongside a broker to inject dependencies during task execution or register methods of a provided service directly. A sending application can share its RabbitMQ producer with the `taskiq-rabbit-dishka` extra. [Dishka in workers](docs/taskiq/dishka.md) · [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md)
 
-Declare cron and interval schedules on RabbitMQ, Redis, NATS or Kafka tasks, or compose schedules from feature modules. Store runtime schedules with `taskiq-redis`, `taskiq-nats`, `taskiq-postgres-schedule` or `taskiq-ydb`. Look up, move, pause and resume persisted schedules by ID. [Scheduler guide](docs/taskiq/schedulers.md)
+Declare cron and interval schedules on RabbitMQ, Redis, NATS, Kafka or ZeroMQ tasks, or compose schedules from feature modules. Store runtime schedules with `taskiq-redis`, `taskiq-nats`, `taskiq-postgres-schedule` or `taskiq-ydb`. Look up, move, pause and resume persisted schedules by ID. [Scheduler guide](docs/taskiq/schedulers.md)
 
 Run a configured worker with `papilio-tasks broker run` or a scheduler with `papilio-tasks scheduler beat`. [CLI guide](docs/taskiq/cli.md)
 
 Choose InMemory, Redis, NATS Object Store, Amazon S3, PostgreSQL or YDB for results and retrieve saved results by task ID. [Result backend guide](docs/taskiq/results.md)
 
-Log task attempts and declare typed retry policies on RabbitMQ, Redis, NATS or Kafka tasks. Choose immediate or delayed retries in the worker. [Middleware guide](docs/taskiq/middlewares.md)
+Log task attempts and declare typed retry policies on supported brokers. Workers select the retry mode and can persist retries for beat to publish, including on ZeroMQ. [Middleware guide](docs/taskiq/middlewares.md)
 
 ## Powered by
 
