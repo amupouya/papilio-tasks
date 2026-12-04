@@ -42,7 +42,7 @@ FRAMEWORKS = {
     "taskiq-ydb": {"taskiq"},
     "taskiq-service-bus": {"taskiq"},
     "faststream": {"faststream"},
-    "faststream-dishka": {"faststream"},
+    "faststream-dishka": {"dishka", "faststream"},
     "faststream-rabbit": {"faststream"},
     "faststream-kafka": {"faststream"},
     "faststream-confluent": {"faststream"},
