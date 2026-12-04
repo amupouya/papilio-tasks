@@ -4,6 +4,64 @@ Attach middleware instances to each worker broker through Taskiq's `with_middlew
 
 Import the common middleware from `papilio_tasks.taskiq.middlewares`. The worker selects one retry mode for each broker.
 
+## See a task retry locally
+
+Install `papilio-tasks[taskiq]` as in the [quickstart](quickstart.md). This example fails its first attempt with `TimeoutError`, retries on the same task ID, and returns a value on the second attempt. The feature declares which errors it can retry. The application adds the middleware when it builds the broker.
+
+Save this as `retry_demo.py`.
+
+```python
+import asyncio
+import logging
+
+from papilio_tasks.taskiq import Retry
+from papilio_tasks.taskiq.brokers.memory import (
+    InMemoryApp,
+    InMemoryBroker,
+    InMemoryRouter,
+)
+from papilio_tasks.taskiq.middlewares import (
+    SimpleRetryMiddleware,
+    TaskLoggingMiddleware,
+)
+
+router = InMemoryRouter()
+attempts = 0
+
+
+@router.task(retry=Retry(1, on=(TimeoutError,)))
+async def refresh_rate() -> int:
+    global attempts
+    attempts += 1
+    if attempts == 1:
+        raise TimeoutError("rate service took too long")
+    return 125
+
+
+def create_broker() -> InMemoryBroker:
+    return InMemoryBroker().with_middlewares(
+        SimpleRetryMiddleware(), TaskLoggingMiddleware()
+    )
+
+
+app = InMemoryApp(broker_factory=create_broker)
+app.include_router(router)
+
+
+async def main() -> None:
+    logging.basicConfig(level=logging.INFO)
+    async with app.run() as runner:
+        job = await runner.task(refresh_rate).kiq()
+        result = await job.wait_result(timeout=5)
+        print(f"Rate {result.raise_for_error().return_value} after {attempts} attempts")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Run `python retry_demo.py`. The logs show the failed attempt and the successful retry. The script prints `Rate 125 after 2 attempts`. Use a [delayed retry](#delay-the-next-attempt) when you need to give the underlying service time to recover.
+
 ## Log task attempts
 
 ```python

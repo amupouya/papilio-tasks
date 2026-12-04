@@ -1,96 +1,98 @@
-<div align="center">
+<div align="center" dir="rtl">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.webp">
-    <img src="assets/logo-light.webp" width="600" alt="لوگوی Papilio Tasks">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amupouya/papilio-tasks/main/assets/logo-dark.webp">
+    <img src="https://raw.githubusercontent.com/amupouya/papilio-tasks/main/assets/logo-light.webp" width="540" alt="Papilio Tasks">
   </picture>
   <h1>Papilio Tasks</h1>
-  <p dir="rtl">تسک‌های پس‌زمینه و زمان‌بندی برای برنامه‌های ماژولار پایتون</p>
+  <p>تسک‌های پس‌زمینه و زمان‌بندی برای برنامه‌های ماژولار پایتون</p>
   <p>
-    <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="وضعیت GitHub Actions CI" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?event=push"></a>
-    <a href="CHANGELOG.md"><img alt="نسخهٔ 3.0.0" src="https://img.shields.io/badge/version-3.0.0-087CFF?style=flat-square"></a>
-    <a href="pyproject.toml"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white"></a>
-    <a href="LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-7C3AED?style=flat-square"></a>
+    <a href="https://pypi.org/project/papilio-tasks/"><img alt="نسخهٔ ۳.۰.۰ در PyPI" src="https://img.shields.io/badge/version-3.0.0-087CFF?logo=pypi&amp;logoColor=white"></a>
+    <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
+    <a href="https://pypi.org/project/papilio-tasks/"><img alt="پایتون ۳.۱۱ تا ۳.۱۴" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
   </p>
   <p>
-    <a href="README.md">English</a> ·
-    <a href="docs/README.md">راهنمای یادگیری</a> ·
-    <a href="CONTRIBUTING.md">مشارکت</a> ·
-    <a href="https://github.com/amupouya/papilio-tasks/releases">انتشارها</a>
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/docs/README.md">مستندات</a> ·
+    <a href="https://github.com/amupouya/papilio-tasks/releases">نسخه‌ها</a> ·
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/README.md">English</a>
   </p>
 </div>
 
-## وضعیت پروژه
+تسک‌های هر بخش را در روتر خودش تعریف کنید. با `app.include_router()` روترها را کنار هم بگذارید و از همان برنامه برای ارسال تسک، ساخت broker ورکر Taskiq یا ساخت scheduler برای beat استفاده کنید.
 
-نسخهٔ 3.0.0 یکپارچگی Taskiq برای تسک‌های تایپ‌دار، مسیریابی ماژولار بروکر، زمان‌بندی پایدار و تزریق وابستگی اختیاری با Dishka را ارائه می‌کند. [یادگیری Taskiq با Papilio Tasks](docs/README.md)
+## قابلیت‌های اصلی
 
-## شروع سریع
+| قابلیت | نحوهٔ استفاده |
+| --- | --- |
+| **مسیردهی ماژولار** | برای هر بخش صف یا exchange تعیین کنید و در صورت نیاز مقصد یک تسک را جداگانه عوض کنید. هر ورکر می‌تواند یک یا چند صف را مصرف کند. [مسیردهی RabbitMQ][routing] |
+| **ارسال تسک و اجرای ورکر** | `app.producer()` را برای چند ارسال استفاده کنید. خروجی `app.create_broker()` را با `papilio-tasks broker run` اجرا کنید. [آموزش ورکر][quickstart] |
+| **زمان‌بندی و beat** | روی تسک `Cron` یا `Interval` بگذارید و خروجی `app.create_scheduler()` را با `papilio-tasks scheduler beat` اجرا کنید. زمان‌بندی را ذخیره کنید و با شناسه‌اش بخوانید، متوقف کنید، دوباره فعال کنید یا تغییر دهید. [راهنمای زمان‌بندی][schedules] |
+| **نتیجه، retry و لاگ** | نتیجه را با شناسهٔ تسک بخوانید، روی خطاهای مشخص دوباره تلاش کنید و هر تلاش را در لاگ ببینید. [نتایج][results] · [میان‌افزارها][middlewares] |
+| **تزریق وابستگی با Dishka** | سرویس‌ها را به تسک ورکر تزریق کنید یا مدیریت producer مشترک را به Dishka بسپارید. [وابستگی‌های ورکر][dishka] · [provider فرستنده][producer] |
 
-افزونهٔ Taskiq را با pip نصب کنید.
+## اولین تسک را اجرا کنید
+
+در محیط پایتون ۳.۱۱ تا ۳.۱۴، گزینهٔ نصب `taskiq` را اضافه کنید. این مثال یک روتر ثبت می‌کند و تسک را در همان فرایند، بدون سرویس خارجی، اجرا می‌کند.
 
 ```bash
 python -m pip install 'papilio-tasks[taskiq]'
 ```
 
-این نمونه را در `jobs.py` ذخیره کنید.
+این مثال را با نام `jobs.py` ذخیره کنید.
 
 ```python
 import asyncio
 
-from papilio_tasks.taskiq.brokers.memory import InMemoryBroker
+from papilio_tasks.taskiq.brokers.memory import InMemoryApp, InMemoryRouter
 
-broker = InMemoryBroker()
+billing = InMemoryRouter()
 
 
-@broker.task
-async def add_one(value: int) -> int:
-    return value + 1
+@billing.task
+async def total_cents(unit_cents: int, quantity: int) -> int:
+    return unit_cents * quantity
+
+
+app = InMemoryApp()
+app.include_router(billing)
 
 
 async def main() -> None:
-    async with broker:
-        job = await add_one.kiq(41)
+    async with app.run() as runner:
+        task = runner.task(total_cents)
+        job = await task.kiq(unit_cents=125, quantity=3)
         result = await job.wait_result(timeout=5)
-        print(result.return_value)
+        print(result.raise_for_error().return_value)
 
 
 if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-`python jobs.py` عدد `42` را چاپ می‌کند. اگر worker و فرستنده در فرایندهای جدا اجرا می‌شوند، از یک بروکر مشترک مثل RabbitMQ یا Redis استفاده کنید. افزونهٔ بروکر را با `python -m pip install 'papilio-tasks[taskiq-rabbit]'` یا `python -m pip install 'papilio-tasks[taskiq-redis]'` نصب کنید. [دستورهای worker و beat](docs/taskiq/cli.md)
+```console
+$ python jobs.py
+375
+```
 
-## افزونه‌های بروکر
+## broker خودتان را انتخاب کنید
 
-افزونهٔ بروکر موردنیاز را در محیط پایتون پروژه نصب کنید.
+همین الگو را می‌توانید با RabbitMQ، Redis، NATS، Kafka، PostgreSQL یا Amazon SQS استفاده کنید. [نصب و فهرست کامل brokerها][install]
 
-| بروکر | دستور |
-| --- | --- |
-| InMemory | `python -m pip install 'papilio-tasks[taskiq]'` |
-| RabbitMQ | `python -m pip install 'papilio-tasks[taskiq-rabbit]'` |
-| Redis مستقل، Cluster و Sentinel | `python -m pip install 'papilio-tasks[taskiq-redis]'` |
-| NATS Core و JetStream | `python -m pip install 'papilio-tasks[taskiq-nats]'` |
-| Kafka | `python -m pip install 'papilio-tasks[taskiq-kafka]'` |
-| ZeroMQ | `python -m pip install 'papilio-tasks[taskiq-zmq]'` |
-| Amazon SQS با Capo | `python -m pip install 'papilio-tasks[taskiq-sqs]'` |
-| Amazon SQS با aiobotocore | `python -m pip install 'papilio-tasks[taskiq-aio-sqs]'` |
-| PostgreSQL | `python -m pip install 'papilio-tasks[taskiq-postgresql]'` |
-| YDB | `python -m pip install 'papilio-tasks[taskiq-ydb]'` |
-| Azure Service Bus | `python -m pip install 'papilio-tasks[taskiq-service-bus]'` |
+## ساخته‌شده با
 
-راهنمای بروکرهای [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md)، [Kafka](docs/taskiq/kafka.md)، [ZeroMQ](docs/taskiq/zmq.md)، [Amazon SQS](docs/taskiq/sqs.md)، [PostgreSQL](docs/taskiq/postgresql.md)، [YDB](docs/taskiq/ydb.md) و [Azure Service Bus](docs/taskiq/service-bus.md) را ببینید.
+[![Powered by Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF)](https://taskiq-python.github.io/)
 
-برای تزریق وابستگی هنگام اجرا یا ثبت مستقیم متد سرویس به‌عنوان تسک، extraٔ `taskiq-dishka` را کنار بروکر نصب کنید. برنامهٔ فرستنده می‌تواند با `taskiq-rabbit-dishka` یک producer مشترک برای RabbitMQ داشته باشد. [راهنمای Dishka در worker](docs/taskiq/dishka.md) · [راهنمای producer برای RabbitMQ با Dishka](docs/taskiq/rabbit-dishka.md)
+[تغییرات نسخه‌ها][changelog] · [مشارکت][contributing] · [گزارش مشکل][issues] · [مجوز MIT][license]
 
-زمان‌بندی‌های cron و دوره‌ای را روی روترهای تسک تعریف کنید یا زمان‌بندی‌ها را از ماژول‌های پروژه در برنامه جمع کنید. beat در حالت InMemory تسک‌ها را محلی اجرا می‌کند. برای ذخیرهٔ زمان‌بندی در Redis، NATS، PostgreSQL یا YDB به‌ترتیب از `taskiq-redis`، `taskiq-nats`، `taskiq-postgres-schedule` یا `taskiq-ydb` استفاده کنید. می‌توانید زمان‌بندیِ ذخیره‌شده را با شناسه بخوانید، جابه‌جا کنید، متوقف کنید یا ادامه دهید. [راهنمای زمان‌بندی](docs/taskiq/schedulers.md)
-
-بروکر را با `app.create_broker()` بسازید و worker را با `papilio-tasks broker run` اجرا کنید. برای کار زمان‌بندی‌شده، scheduler را با `app.create_scheduler()` بسازید و با `papilio-tasks scheduler beat` اجرا کنید. [راهنمای CLI](docs/taskiq/cli.md)
-
-برای نگه‌داری نتیجه، InMemory، Redis، NATS Object Store، Amazon S3، PostgreSQL یا YDB را انتخاب کنید و نتیجهٔ ذخیره‌شده را با شناسهٔ تسک بخوانید. [راهنمای result backend](docs/taskiq/results.md)
-
-اجرای تسک‌ها را لاگ کنید و روی بروکرهای پشتیبانی‌شده سیاست تایپ‌شدهٔ retry تعریف کنید. در لاگ می‌توانید نتیجهٔ انتشار مستقیم، ذخیره برای اجرای بعدی یا ارسال retry توسط beat را ببینید. [راهنمای middleware](docs/taskiq/middlewares.md)
-
-## Powered by
-
-[![Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF?style=flat-square)](https://taskiq-python.github.io/)
-
-[مجوز MIT](LICENSE)
+[routing]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/brokers.md#compose-a-modular-rabbitmq-worker
+[producer]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/rabbit-dishka.md
+[quickstart]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/quickstart.md
+[install]: https://github.com/amupouya/papilio-tasks/blob/main/docs/installation.md
+[schedules]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/schedulers.md
+[results]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/results.md
+[middlewares]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/middlewares.md
+[dishka]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/dishka.md
+[changelog]: https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md
+[contributing]: https://github.com/amupouya/papilio-tasks/blob/main/CONTRIBUTING.md
+[issues]: https://github.com/amupouya/papilio-tasks/issues
+[license]: https://github.com/amupouya/papilio-tasks/blob/main/LICENSE

@@ -1,19 +1,47 @@
-# Learn Papilio Tasks
+# Papilio Tasks documentation
 
-## Start here
+Keep task definitions, destinations, and retry or schedule declarations with the features that own them. Compose the feature routers with `app.include_router()`. Use the resulting application to send jobs, run a worker, or run beat.
 
-1. [Run your first task in memory](taskiq/brokers.md#run-a-task-in-memory) and read the returned value.
-2. [Schedule a local task](taskiq/brokers.md#schedule-and-retry-local-tasks) and see its execution and outcome logs.
-3. [Run Redis worker and beat processes separately](taskiq/cli.md#run-a-worker-and-a-scheduler) to see how scheduled tasks reach a worker.
+## Get started
+
+1. [Install Papilio Tasks](installation.md) in a virtual environment and choose a broker extra.
+2. [Run your first task](taskiq/quickstart.md#run-a-task-in-memory) in one Python process.
+3. [Run a Redis worker](taskiq/quickstart.md#send-a-task-to-a-separate-worker) and read the result from a separate sender.
+4. [Add a second feature with a recurring task](taskiq/quickstart.md#run-a-recurring-task-with-beat) and see both features share the worker.
+5. [Give features their own queues](taskiq/brokers.md#compose-a-modular-rabbitmq-worker), then split off a priority worker without moving task definitions.
+
+## Build with Taskiq
+
+| I want to… | Guide |
+| --- | --- |
+| Keep task definitions with each feature | [Compose routers and route tasks to RabbitMQ queues](taskiq/brokers.md#compose-a-modular-rabbitmq-worker) |
+| Execute tasks without an external service | [Compose local tasks with `InMemoryApp`](taskiq/brokers.md#compose-local-task-modules) |
+| Run jobs on a schedule or change a schedule at runtime | [Declare, add, pause, resume, and reschedule jobs](taskiq/schedulers.md) |
+| Look up a job by ID | [Configure results, wait for a value, and surface task errors](taskiq/results.md) |
+| Retry transient failures or see task outcomes in logs | [Run a real retry locally](taskiq/middlewares.md#see-a-task-retry-locally) |
+| Share a database client or another service with tasks | [Inject dependencies into tasks and service methods](taskiq/dishka.md) |
+| Send from another application using Dishka | [Provide a RabbitMQ producer](taskiq/rabbit-dishka.md) |
 
 ## Choose a broker
 
-- [RabbitMQ](taskiq/brokers.md#compose-a-modular-rabbitmq-worker), [Redis](taskiq/redis.md), [NATS](taskiq/nats.md), and [Kafka](taskiq/kafka.md) show how to configure a broker and route tasks from feature modules.
-- [ZeroMQ](taskiq/zmq.md), [Amazon SQS](taskiq/sqs.md), [PostgreSQL](taskiq/postgresql.md), [YDB](taskiq/ydb.md), and [Azure Service Bus](taskiq/service-bus.md) cover the corresponding transport setup and delivery examples.
+Each transport guide shows its installation extra, application configuration and first send. See the [complete extras table](installation.md#choose-a-transport) for the corresponding package names.
 
-## Build on the examples
+| Broker | Guide |
+| --- | --- |
+| In-memory | [Local execution, application composition and beat](taskiq/brokers.md#run-a-task-in-memory) |
+| RabbitMQ | [Exchanges, queues and routing keys](taskiq/brokers.md#compose-a-modular-rabbitmq-worker) |
+| Redis | [Streams, lists, pub/sub, Cluster and Sentinel](taskiq/redis.md) |
+| NATS | [Core subjects and JetStream](taskiq/nats.md) |
+| Kafka | [Topics and consumer groups](taskiq/kafka.md) |
+| ZeroMQ | [Publish and subscribe over TCP](taskiq/zmq.md) |
+| Amazon SQS | [Standard and FIFO queues](taskiq/sqs.md) |
+| PostgreSQL | [Channels and delayed jobs](taskiq/postgresql.md) |
+| YDB | [Topics and consumers](taskiq/ydb.md) |
+| Azure Service Bus | [Queues and topic subscriptions](taskiq/service-bus.md) |
 
-- [Manage schedules](taskiq/schedulers.md) with feature routers and persistent schedule sources.
-- [Read task results](taskiq/results.md) through a result backend.
-- [Log outcomes and configure retries](taskiq/middlewares.md) with middleware.
-- [Inject worker dependencies](taskiq/dishka.md) and [share a RabbitMQ producer](taskiq/rabbit-dishka.md) with Dishka.
+## Run and troubleshoot
+
+- [CLI reference](taskiq/cli.md) covers worker and beat commands, module discovery, logging, concurrency and shutdown.
+- [Troubleshooting](taskiq/troubleshooting.md) covers failed imports, tasks that never execute, missing results, and missed schedules.
+
+[Project README](../README.md) · [فارسی](../README.fa.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md)

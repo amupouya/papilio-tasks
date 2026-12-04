@@ -1,96 +1,98 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.webp">
-    <img src="assets/logo-light.webp" width="600" alt="Papilio Tasks logo">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amupouya/papilio-tasks/main/assets/logo-dark.webp">
+    <img src="https://raw.githubusercontent.com/amupouya/papilio-tasks/main/assets/logo-light.webp" width="540" alt="Papilio Tasks">
   </picture>
   <h1>Papilio Tasks</h1>
   <p>Background jobs and schedules for modular Python applications.</p>
   <p>
-    <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="GitHub Actions CI status" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?event=push"></a>
-    <a href="CHANGELOG.md"><img alt="Version 3.0.0" src="https://img.shields.io/badge/version-3.0.0-087CFF?style=flat-square"></a>
-    <a href="pyproject.toml"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white"></a>
-    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED?style=flat-square"></a>
+    <a href="https://pypi.org/project/papilio-tasks/"><img alt="PyPI version 3.0.0" src="https://img.shields.io/badge/version-3.0.0-087CFF?logo=pypi&amp;logoColor=white"></a>
+    <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="CI status on main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
+    <a href="https://pypi.org/project/papilio-tasks/"><img alt="Python 3.11–3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
   </p>
   <p>
-    <a href="README.fa.md">فارسی</a> ·
-    <a href="docs/README.md">Documentation</a> ·
-    <a href="CONTRIBUTING.md">Contributing</a> ·
-    <a href="https://github.com/amupouya/papilio-tasks/releases">Releases</a>
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/docs/README.md">Documentation</a> ·
+    <a href="https://github.com/amupouya/papilio-tasks/releases">Releases</a> ·
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/README.fa.md">فارسی</a>
   </p>
 </div>
 
-## Project status
+Keep each feature’s jobs in its own router. `app.include_router()` composes those routers into an application that can send jobs, build a Taskiq worker broker, or build a scheduler for beat.
 
-Version 3.0.0 provides the Taskiq integration for typed tasks, modular broker routing, persisted schedules and optional Dishka dependencies. [Learn Taskiq with Papilio Tasks](docs/README.md)
+## What you can build
 
-## Quickstart
+| Capability | How it works |
+| --- | --- |
+| **Modular task routing** | Give a feature its own queue or exchange and override the destination for an individual task. A worker can consume one queue or several. [RabbitMQ routing][routing] |
+| **Publishing and workers** | Reuse `app.producer()` across sends. Export `app.create_broker()` and run the worker with `papilio-tasks broker run`. [Worker tutorial][quickstart] |
+| **Scheduling and beat** | Set `Cron` or `Interval` on a task and run `app.create_scheduler()` with `papilio-tasks scheduler beat`. Add, pause, resume, and reschedule persisted jobs by ID. [Scheduling guide][schedules] |
+| **Results, retries, and logs** | Read results by task ID, retry selected exceptions, and log each attempt. [Results guide][results] · [Middleware guide][middlewares] |
+| **Dishka dependencies** | Inject services into worker tasks or let Dishka manage a shared producer. [Worker dependencies][dishka] · [Producer provider][producer] |
 
-Install the published Taskiq extra with pip.
+## Run your first task
+
+Install the Taskiq extra in a Python 3.11–3.14 environment. The example registers a feature router and executes the job in the same process, with no external service.
 
 ```bash
 python -m pip install 'papilio-tasks[taskiq]'
 ```
 
-Save as `jobs.py`.
+Save this as `jobs.py`.
 
 ```python
 import asyncio
 
-from papilio_tasks.taskiq.brokers.memory import InMemoryBroker
+from papilio_tasks.taskiq.brokers.memory import InMemoryApp, InMemoryRouter
 
-broker = InMemoryBroker()
+billing = InMemoryRouter()
 
 
-@broker.task
-async def add_one(value: int) -> int:
-    return value + 1
+@billing.task
+async def total_cents(unit_cents: int, quantity: int) -> int:
+    return unit_cents * quantity
+
+
+app = InMemoryApp()
+app.include_router(billing)
 
 
 async def main() -> None:
-    async with broker:
-        job = await add_one.kiq(41)
+    async with app.run() as runner:
+        task = runner.task(total_cents)
+        job = await task.kiq(unit_cents=125, quantity=3)
         result = await job.wait_result(timeout=5)
-        print(result.return_value)
+        print(result.raise_for_error().return_value)
 
 
 if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-Run `python jobs.py` to print `42`. For a separate worker and publisher, select a shared broker such as RabbitMQ or Redis. Install its extra with `python -m pip install 'papilio-tasks[taskiq-rabbit]'` or `python -m pip install 'papilio-tasks[taskiq-redis]'`. [Worker and beat commands](docs/taskiq/cli.md)
+```console
+$ python jobs.py
+375
+```
 
-## Broker extras
+## Choose a broker
 
-Install the extra for your broker in your project's Python environment.
-
-| Broker | Command |
-| --- | --- |
-| In-memory | `python -m pip install 'papilio-tasks[taskiq]'` |
-| RabbitMQ | `python -m pip install 'papilio-tasks[taskiq-rabbit]'` |
-| Redis standalone, Cluster and Sentinel | `python -m pip install 'papilio-tasks[taskiq-redis]'` |
-| NATS Core and JetStream | `python -m pip install 'papilio-tasks[taskiq-nats]'` |
-| Kafka | `python -m pip install 'papilio-tasks[taskiq-kafka]'` |
-| ZeroMQ | `python -m pip install 'papilio-tasks[taskiq-zmq]'` |
-| Amazon SQS (Capo) | `python -m pip install 'papilio-tasks[taskiq-sqs]'` |
-| Amazon SQS (aiobotocore) | `python -m pip install 'papilio-tasks[taskiq-aio-sqs]'` |
-| PostgreSQL | `python -m pip install 'papilio-tasks[taskiq-postgresql]'` |
-| YDB | `python -m pip install 'papilio-tasks[taskiq-ydb]'` |
-| Azure Service Bus | `python -m pip install 'papilio-tasks[taskiq-service-bus]'` |
-
-See the broker guides for [Redis](docs/taskiq/redis.md), [NATS](docs/taskiq/nats.md), [Kafka](docs/taskiq/kafka.md), [ZeroMQ](docs/taskiq/zmq.md), [Amazon SQS](docs/taskiq/sqs.md), [PostgreSQL](docs/taskiq/postgresql.md), [YDB](docs/taskiq/ydb.md) and [Azure Service Bus](docs/taskiq/service-bus.md).
-
-Add the `taskiq-dishka` extra alongside a broker to inject dependencies during task execution or register methods of a provided service directly. A sending application can share its RabbitMQ producer with the `taskiq-rabbit-dishka` extra. [Dishka in workers](docs/taskiq/dishka.md) · [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md)
-
-Declare cron and interval schedules on task routers or compose schedules from feature modules. InMemory beat runs tasks locally. Store runtime schedules with `taskiq-redis`, `taskiq-nats`, `taskiq-postgres-schedule` or `taskiq-ydb`. Look up, move, pause and resume persisted schedules by ID. [Scheduler guide](docs/taskiq/schedulers.md)
-
-Build a broker with `app.create_broker()` and run its worker with `papilio-tasks broker run`. For scheduled work, call `app.create_scheduler()` and run it with `papilio-tasks scheduler beat`. [CLI guide](docs/taskiq/cli.md)
-
-Choose InMemory, Redis, NATS Object Store, Amazon S3, PostgreSQL or YDB for results and retrieve saved results by task ID. [Result backend guide](docs/taskiq/results.md)
-
-Log task attempts and declare typed retry policies on supported brokers. Track whether retries were published directly, stored or dispatched by beat. [Middleware guide](docs/taskiq/middlewares.md)
+The same composition pattern works with transports such as RabbitMQ, Redis, NATS, Kafka, PostgreSQL, and Amazon SQS. [Installation and all supported brokers][install]
 
 ## Powered by
 
-[![Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF?style=flat-square)](https://taskiq-python.github.io/)
+[![Powered by Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF)](https://taskiq-python.github.io/)
 
-[MIT License](LICENSE)
+[Changelog][changelog] · [Contributing][contributing] · [Report an issue][issues] · [MIT License][license]
+
+[routing]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/brokers.md#compose-a-modular-rabbitmq-worker
+[producer]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/rabbit-dishka.md
+[quickstart]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/quickstart.md
+[install]: https://github.com/amupouya/papilio-tasks/blob/main/docs/installation.md
+[schedules]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/schedulers.md
+[results]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/results.md
+[middlewares]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/middlewares.md
+[dishka]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/dishka.md
+[changelog]: https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md
+[contributing]: https://github.com/amupouya/papilio-tasks/blob/main/CONTRIBUTING.md
+[issues]: https://github.com/amupouya/papilio-tasks/issues
+[license]: https://github.com/amupouya/papilio-tasks/blob/main/LICENSE

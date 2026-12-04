@@ -1,6 +1,6 @@
 # Taskiq brokers
 
-The in-memory and RabbitMQ packages expose Taskiq's native classes and constructor options. Importing a specific backend selects its optional dependency. Construct a fresh broker for each application or process and let that process own startup and shutdown. [Taskiq broker documentation](https://taskiq-python.github.io/available-components/brokers.html)
+Use the in-memory broker for jobs that run within one process or RabbitMQ for jobs sent to a separate worker. Each feature can declare its own tasks, and the application composes them into the broker that serves its deployment. Papilio also exposes the native Taskiq broker classes when you need their constructor options. [Taskiq broker documentation](https://taskiq-python.github.io/available-components/brokers.html)
 
 Use [modular RabbitMQ routing](#compose-a-modular-rabbitmq-worker) to register feature routers and dispatch their tasks across queues.
 
@@ -165,7 +165,7 @@ if __name__ == "__main__":
 Start the native Taskiq worker in one terminal.
 
 ```bash
-taskiq worker rabbit_tasks:broker --workers 1
+papilio-tasks broker run rabbit_tasks:broker --workers 1
 ```
 
 Run the producer from the same directory in another terminal.
@@ -178,7 +178,16 @@ The worker prints `42`. The producer exits after publishing the task. The Rabbit
 
 ## Compose a modular RabbitMQ worker
 
-With `papilio-tasks[taskiq-rabbit]` installed, declare task destinations in each feature module.
+Keep billing and reporting tasks in separate feature modules. Give each router its own queue, then override the destination for a single task that needs a worker serving a priority queue.
+
+Install the extra. Use a running RabbitMQ instance or start a disposable one with Docker for this tutorial.
+
+```bash
+python -m pip install 'papilio-tasks[taskiq-rabbit]'
+docker run --rm -d --name papilio-rabbit -p 127.0.0.1:5672:5672 rabbitmq:4.4.1-alpine
+```
+
+Set `PAPILIO_RABBITMQ_URL` in the worker and sender terminals. For the local container, use `export PAPILIO_RABBITMQ_URL=amqp://guest:guest@127.0.0.1:5672/` after RabbitMQ starts.
 
 ```python
 # billing_tasks.py
@@ -187,23 +196,37 @@ from papilio_tasks.taskiq.brokers.rabbit import RabbitRouter
 billing = RabbitRouter(queue="papilio-billing")
 
 
-@billing.task
+@billing.task(name="billing.issue_invoice")
 async def issue_invoice(invoice_id: str) -> None:
     print(f"Issued {invoice_id}", flush=True)
 
 
-@billing.task(queue="papilio-priority")
+@billing.task(name="billing.retry_payment", queue="papilio-priority")
 async def retry_payment(invoice_id: str) -> None:
     print(f"Retried {invoice_id}", flush=True)
 ```
 
-Include the router once. Each worker uses the same application configuration and can choose which queues it handles.
+```python
+# reporting_tasks.py
+from papilio_tasks.taskiq.brokers.rabbit import RabbitRouter
+
+reporting = RabbitRouter(queue="papilio-reporting")
+
+
+@reporting.task(name="reporting.build_report")
+async def build_report(report_id: str) -> None:
+    print(f"Built {report_id}", flush=True)
+```
+
+Include both routers in the application. This example uses one exchange with three destinations. The application assembles the topology from the routers before you construct the worker broker or open a producer.
 
 ```python
 # task_app.py
 from os import environ
 
 from billing_tasks import billing
+from reporting_tasks import reporting
+
 from papilio_tasks.taskiq.brokers.rabbit import RabbitApp
 
 rabbit = RabbitApp(
@@ -212,6 +235,7 @@ rabbit = RabbitApp(
     queue="papilio-default",
 )
 rabbit.include_router(billing)
+rabbit.include_router(reporting)
 ```
 
 ```python
@@ -226,6 +250,7 @@ broker = rabbit.create_broker()
 import asyncio
 
 from billing_tasks import issue_invoice, retry_payment
+from reporting_tasks import build_report
 from task_app import rabbit
 
 
@@ -233,15 +258,46 @@ async def main() -> None:
     async with rabbit.producer() as producer:
         await producer.send(issue_invoice, invoice_id="INV-42")
         await producer.send(retry_payment, invoice_id="INV-42")
+        await producer.send(build_report, report_id="RPT-7")
 
 
 if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-Run `taskiq worker jobs_worker:broker --workers 1` and `python send_jobs.py` in separate terminals. The worker prints `Issued INV-42` and `Retried INV-42` after receiving them from the billing and priority queues. `rabbit.create_broker(queues=("papilio-priority",))` creates a worker for the priority queue alone.
+Start the worker from the directory containing these files.
 
-The queue follows task, router and application defaults in that order. A router may choose an exchange. All resolved queues on the same exchange share a broker in the producer. In a long-running application, enter `rabbit.producer()` in the sending process's lifespan and pass the same producer to handlers. That scope opens the connections once, `send` reuses them, and leaving the scope closes them. Include routers before constructing workers or entering a producer context.
+```bash
+papilio-tasks broker run jobs_worker:broker --workers 1
+```
+
+In a second terminal, run `python send_jobs.py`. The worker prints `Issued INV-42`, `Retried INV-42`, and `Built RPT-7`. Delivery order across the queues can vary.
+
+| Task | Queue | Where the destination is declared |
+| --- | --- | --- |
+| `billing.issue_invoice` | `papilio-billing` | Billing router |
+| `billing.retry_payment` | `papilio-priority` | Task override |
+| `reporting.build_report` | `papilio-reporting` | Reporting router |
+
+### Deploy a worker for one queue
+
+Add these two broker targets to `jobs_worker.py` to isolate the priority workload. For this deployment start `jobs_worker:regular` instead of `jobs_worker:broker` so only the priority worker consumes its queue.
+
+```python
+regular = rabbit.create_broker(queues=("papilio-billing", "papilio-reporting"))
+priority = rabbit.create_broker(queues=("papilio-priority",))
+```
+
+```bash
+papilio-tasks broker run jobs_worker:regular --workers 1
+papilio-tasks broker run jobs_worker:priority --workers 1
+```
+
+The same sender now sends `retry_payment` to the priority worker. Billing and reporting jobs go to the regular worker.
+
+The queue follows task, router and application defaults in that order. If a feature needs another exchange, declare it with `RabbitRouter(queue="papilio-reporting", exchange="papilio-reports")` and select that exchange in its worker with `rabbit.create_broker(exchange="papilio-reports")`. All resolved queues on the same exchange share a broker in the producer. In a long-running application, enter `rabbit.producer()` in the sending process's lifespan and pass the same producer to handlers. That scope opens the connections once, `send` reuses them, and leaving the scope closes them. Include routers before constructing workers or entering a producer context.
+
+Stop the workers with Ctrl+C. If you started the disposable container, stop it with `docker stop papilio-rabbit`.
 
 With an existing Dishka container, use the [RabbitMQ producer provider](rabbit-dishka.md) to manage that lifespan.
 
