@@ -86,3 +86,5 @@ finally:
 The worker prints `Invoice created for ORD-42`. The sender only needs the actor declaration and the same broker settings. `enqueue()` is a synchronous network operation.
 
 To use RabbitMQ, install `dramatiq-rabbitmq` in place of `dramatiq-redis` and use `RabbitmqBroker(url=environ["RABBITMQ_URL"], confirm_delivery=True)` from `papilio_tasks.dramatiq.brokers.rabbitmq` for both processes. For tests, `papilio_tasks.dramatiq.brokers.stub.StubBroker` runs in process.
+
+For application-wide async publishing or a sequence of actors, see [Run a pipeline across feature modules](pipelines.md).
