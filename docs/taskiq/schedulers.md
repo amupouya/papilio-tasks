@@ -162,7 +162,7 @@ The list source reads one-time schedules for the current minute and can recover 
 
 ## Change a persisted schedule
 
-With the Papilio Redis or NATS KV schedule sources, keep the handle returned by `schedule()` or recover it with `get_schedule()` after a restart. Use an open source with the same store and prefix as beat.
+With the Papilio Redis, NATS KV or PostgreSQL schedule source, keep the handle returned by `schedule()` or recover it with `get_schedule()` after a restart. Use an open source that points to the same schedule storage as beat.
 
 ```python
 from datetime import UTC, datetime, timedelta
@@ -259,7 +259,7 @@ python -m pip install '.[taskiq-postgres-schedule,taskiq-postgresql]'
 # pg_scheduler.py
 from pg_app import dsn, postgres
 
-from papilio_tasks.taskiq.schedulers.composition import Scheduler
+from papilio_tasks.taskiq.schedulers import Scheduler
 from papilio_tasks.taskiq.schedulers.sources.postgresql import AsyncpgScheduleSource
 
 store = AsyncpgScheduleSource(dsn, table_name="papilio_schedules")
@@ -270,7 +270,7 @@ scheduler = Scheduler(postgres.worker(), sources=[store])
 papilio-tasks scheduler beat pg_scheduler:scheduler
 ```
 
-Run the PostgreSQL worker separately. Use the same schedule table for the scheduler and the application writing with `scheduler.schedule()`. The source uses the native `taskiq-postgres` UUID keys and JSONB schedule records. Omit the schedule ID to let Taskiq generate it or pass a UUID string through the trigger. Reusing the ID atomically replaces the stored schedule. After dispatch, one-time cleanup deletes the row version that was sent so a concurrent replacement survives.
+Run the PostgreSQL worker separately. Use the same schedule table for beat and the application calling `scheduler.schedule()` or `scheduler.get_schedule()`. The source keeps the native `taskiq-postgres` UUID keys and JSONB records. Omit the schedule ID to let Taskiq generate it or pass a UUID string through the trigger. Creating a schedule with an existing ID atomically replaces the stored schedule. Changes made through a handle compare the row version, so a concurrent replacement raises `ScheduleConflictError`. A paused schedule stays available by ID with its current trigger. Beat skips paused records and removes only the dispatched version of a one-time schedule. Existing tables support these operations without a schema migration. [PostgreSQL row versions](https://www.postgresql.org/docs/17/ddl-system-columns.html)
 
 The source opens one asyncpg pool at startup and closes it at shutdown. Its default bounds are zero to five connections. Pass pool options such as `max_size=` to tune it, or pass `pool=` to reuse an open application pool that the caller owns. An existing schedule table is used as-is. On first startup the source creates the table if missing, so that connection needs permission to create tables in the selected schema. Pass `table_name="schema.schedules"` for a schema-qualified table. [Taskiq PostgreSQL schedule adapter](https://github.com/danfimov/taskiq-postgres)
 

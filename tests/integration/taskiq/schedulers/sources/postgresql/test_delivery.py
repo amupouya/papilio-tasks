@@ -1,4 +1,4 @@
-from asyncio import TaskGroup, create_task, run, sleep, timeout
+from asyncio import TaskGroup, create_task, gather, run, sleep, timeout
 from contextlib import AsyncExitStack, aclosing
 from datetime import UTC, datetime, timedelta
 from os import environ
@@ -8,6 +8,7 @@ import asyncpg
 import pytest
 from taskiq.cli.scheduler.args import SchedulerArgs
 from taskiq.cli.scheduler.run import run_scheduler
+from taskiq.exceptions import ScheduledTaskCancelledError
 from taskiq.receiver import Receiver
 from taskiq_pg.asyncpg import AsyncpgScheduleSource as NativeSource
 
@@ -16,7 +17,7 @@ from papilio_tasks.taskiq.brokers.postgresql import (
     PostgresqlBroker,
     PostgreSQLRouter,
 )
-from papilio_tasks.taskiq.schedulers.composition import At, Scheduler
+from papilio_tasks.taskiq.schedulers import At, ScheduleConflictError, Scheduler
 from papilio_tasks.taskiq.schedulers.sources.postgresql import AsyncpgScheduleSource
 
 
@@ -103,12 +104,44 @@ def test_postgresql_schedule_survives_restart_and_dispatches_through_worker(
                 [previous] = await borrowed.get_schedules()
                 assert previous.task_id == "invoice-delivery"
                 assert previous.schedule_id == schedule_id
-                await scheduler.schedule(
+                editor = await scheduler.get_schedule(borrowed, schedule_id)
+                other = await scheduler.get_schedule(borrowed, schedule_id)
+                assert editor is not None and other is not None
+                results = await gather(
+                    editor.pause(), other.pause(), return_exceptions=True
+                )
+                assert results.count(None) == 1
+                assert (
+                    sum(isinstance(result, ScheduleConflictError) for result in results)
+                    == 1
+                )
+                assert await borrowed.get_schedules() == []
+                with pytest.raises(ScheduledTaskCancelledError):
+                    await borrowed.pre_send(previous)
+
+                native_reader = NativeSource(table_name=table, pool=shared)
+                [parked] = await native_reader.get_schedules()
+                assert parked.time == datetime.max.replace(tzinfo=UTC)
+                assert parked.schedule_id == schedule_id
+
+                current = await scheduler.get_schedule(borrowed, schedule_id)
+                assert current is not None and current.status == "paused"
+                assert current.trigger == At(due)
+                await current.reschedule(At(due - timedelta(seconds=1)))
+                assert current.status == "paused"
+                assert current.trigger == At(due - timedelta(seconds=1))
+                await borrowed.post_send(previous)
+                await current.resume()
+
+                replacement = await scheduler.schedule(
                     borrowed, invoice, At(due, schedule_id=schedule_id), 42
                 )
-                await borrowed.post_send(previous)
-                [replacement] = await borrowed.get_schedules()
-                assert replacement.args == [42]
+                with pytest.raises(ScheduleConflictError):
+                    await current.unschedule()
+                await borrowed.post_send(current.task)
+                [active] = await borrowed.get_schedules()
+                assert active == replacement.task
+                assert active.args == [42]
             finally:
                 await borrowed.shutdown()
 
