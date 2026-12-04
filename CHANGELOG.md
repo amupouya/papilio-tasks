@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add typed Dramatiq feature routers for RabbitMQ, Redis, and the in-process Stub broker. Run workers with `papilio-dramatiq worker run`, with a Rich startup panel and native log records.
+
 ## 4.0.0
 
 - Add the [FastStream quickstart](docs/faststream/quickstart.md) and [reliability guide](docs/faststream/reliability.md) for modular subscribers, retry, Outbox and Inbox.

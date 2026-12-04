@@ -28,6 +28,10 @@ Keep task definitions, destinations, and retry or schedule declarations with the
 - [Choose how failed events are retried](faststream/retry.md) with native acknowledgement, delivery limits, and broker delays.
 - [Configure redelivery, Outbox and Inbox](faststream/reliability.md) and run the worker and relay as separate processes.
 
+## Build with Dramatiq
+
+- [Run an actor in a separate worker](dramatiq/quickstart.md), keep its queue in the feature module, and choose RabbitMQ or Redis at startup.
+
 ## Choose a broker
 
 Each transport guide shows its installation extra, application configuration and first send. See the [complete extras table](installation.md#choose-a-transport) for the corresponding package names.
