@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator, Callable, Iterable
 from contextlib import asynccontextmanager
 
-from .._app import App
+from ..._app import App
 from .._connection import connected
 from ._native import KafkaBroker, NativeRouter
 from ._producer import KafkaProducer

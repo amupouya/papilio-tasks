@@ -9,6 +9,7 @@
 - Document automatic FastStream retries, RabbitMQ delayed retry policies, and JetStream delayed acknowledgements. Export the native `NatsMessage` subscriber dependency from the NATS adapter.
 - Run FastStream consumers and outbox relays with `papilio-faststream worker run` and `papilio-faststream outbox run`. Install the optional `faststream-cli` extra for the native runtime options.
 - Show the Papilio startup panel in interactive FastStream worker and relay commands.
+- Display native Taskiq and FastStream logs with readable level names and Rich tracebacks in interactive terminals. Preserve FastStream delivery context and explicit logging configurations.
 - Attach native FastStream middleware with `app.add_middleware()`.
 - Add optional FastStream middleware for subscriber deadlines and slow-message warnings.
 - Add an opt-in PostgreSQL inbox that records consumer message IDs in the application's existing transaction, with an optional Dishka provider.

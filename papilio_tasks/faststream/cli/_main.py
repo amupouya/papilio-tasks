@@ -42,22 +42,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise
         parser.exit(2, f"{_NAME}: install papilio-tasks[faststream-cli].\n")
 
-    commands = get_group(cli)
-    if sys.stderr.isatty():
-        runner = commands.commands["run"]
-        callback = runner.callback
-        assert callback is not None
-        mode = (
-            "FastStream worker"
-            if route.group == "worker"
-            else "FastStream outbox relay"
-        )
+    from ._logging import cli_logging
 
-        def run_with_banner(*, app: str, **options: object) -> object:
-            show_banner(mode, app)
+    commands = get_group(cli)
+    runner = commands.commands["run"]
+    callback = runner.callback
+    assert callback is not None
+    mode = "FastStream worker" if route.group == "worker" else "FastStream outbox relay"
+
+    def run_with_banner(*, app: str, **options: object) -> object:
+        show_banner(mode, app)
+        with cli_logging(use_defaults=options.get("log_config") is None):
             return callback(app=app, **options)
 
-        runner.callback = run_with_banner
+    runner.callback = run_with_banner
 
     commands.main(["run", *arguments[2:]], prog_name=f"{_NAME} {route.group}")
     return 0

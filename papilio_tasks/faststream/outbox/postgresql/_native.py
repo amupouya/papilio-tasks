@@ -1,5 +1,4 @@
 try:
-    from faststream import FastStream
     from faststream_outbox import (
         ExponentialRetry,
         OutboxBroker,
@@ -17,7 +16,6 @@ except ModuleNotFoundError as error:
 
 __all__ = [
     "ExponentialRetry",
-    "FastStream",
     "OutboxBroker",
     "RetryStrategyProto",
     "make_dlq_table",

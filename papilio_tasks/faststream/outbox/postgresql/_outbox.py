@@ -1,10 +1,12 @@
 from typing import TYPE_CHECKING
 
-from ._native import FastStream, OutboxBroker
+from ..._app import App
+from ._native import OutboxBroker
 from ._relay import Relay
 from ._writer import OutboxWriter
 
 if TYPE_CHECKING:
+    from faststream import FastStream
     from sqlalchemy import Table
     from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession
 
@@ -58,4 +60,4 @@ class PostgresOutbox:
             max_workers=max_workers,
             retry_strategy=retry_strategy,
         )
-        return FastStream(broker)
+        return App(broker)

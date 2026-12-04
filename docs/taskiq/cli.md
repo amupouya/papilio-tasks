@@ -4,7 +4,7 @@ The `papilio-tasks` command ships with the base package. Run `papilio-tasks --he
 
 Worker and beat startup show a compact panel with the installed version, process role and import target once on the parent terminal. Redirected output contains the runtime logs. Set `NO_COLOR=1` for an unstyled ASCII panel.
 
-Interactive runs mark native Taskiq messages with a colored severity rail and render failed-task tracebacks with Rich. `--log-level` controls verbosity. Redirecting stderr, setting `NO_COLOR=1` or passing a custom worker `--log-format` keeps plain logs. Use `--no-configure-logging` when your application configures its own logging.
+Interactive runs show colored level names on native Taskiq logs and render failed-task tracebacks with Rich. `--log-level` controls verbosity. Redirecting stderr, setting `NO_COLOR=1` or passing a custom worker `--log-format` keeps plain logs. Use `--no-configure-logging` when your application configures its own logging.
 
 Use the [worker and beat tutorial](quickstart.md) to see the startup, task execution, and shutdown messages with a Redis application.
 

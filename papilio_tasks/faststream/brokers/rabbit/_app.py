@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 
-from .._app import App
+from ..._app import App
 from .._connection import connected
 from ._native import Channel, NativeRouter, RabbitBroker
 from ._producer import RabbitProducer

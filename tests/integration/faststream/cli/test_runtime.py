@@ -140,8 +140,10 @@ def test_faststream_cli_runs_worker_and_outbox_as_separate_processes(
                 _wait(worker, worker_log, "Invoiced ORD-42")
                 assert "Billing worker received delivery" in worker_log.read_text()
             assert relay.returncode == 0, relay_log.read_text()
+            assert "\x1b[" not in relay_log.read_text()
         assert worker.returncode == 0, worker_log.read_text()
         assert worker_log.read_text().count("Billing service closed") == 1
+        assert "\x1b[" not in worker_log.read_text()
     finally:
         cleanup = [
             executable,
