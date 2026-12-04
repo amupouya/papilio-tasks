@@ -17,6 +17,8 @@ python -m pip install './dist/papilio_tasks-4.0.0-py3-none-any.whl[dramatiq-redi
 | `dramatiq-rabbitmq` | RabbitMQ broker, with native connection, queue, priority, and publisher confirmation options |
 | `dramatiq-cli` | Worker command with Rich terminal output |
 | `dramatiq-dishka` | [Worker services and an application-scoped producer](dishka.md) |
+| `dramatiq-memcached` | Memcached results and shared rate limits |
+| `dramatiq-prometheus` | Prometheus metrics for CLI workers |
 | `dramatiq-all` | Both broker drivers and Rich terminal output |
 
 Start a local Redis instance or use an existing server. Set `REDIS_URL` in the worker and sender environments.
@@ -89,3 +91,5 @@ The worker prints `Invoice created for ORD-42`. The sender only needs the actor 
 To use RabbitMQ, install `dramatiq-rabbitmq` in place of `dramatiq-redis` and use `RabbitmqBroker(url=environ["RABBITMQ_URL"], confirm_delivery=True)` from `papilio_tasks.dramatiq.brokers.rabbitmq` for both processes. For tests, `papilio_tasks.dramatiq.brokers.stub.StubBroker` runs in process.
 
 For application-wide async publishing or a sequence of actors, see [Run a pipeline across feature modules](pipelines.md).
+
+For native results, delivery policies, rate limits, and recurring jobs, see [Operate Dramatiq workers](operations.md).

@@ -27,7 +27,7 @@
 | --- | --- |
 | [**Taskiq**](#اجرای-اولین-تسک-با-taskiq) | تسک‌ها را به صف ماژول مربوط بفرستید، نتیجه را بخوانید و زمان‌بندی‌های cron یا interval را با فرایند جداگانهٔ beat اجرا کنید. |
 | [**FastStream**](#ارسال-اولین-رویداد-با-faststream) | رویدادهای تایپ‌دار را به مصرف‌کننده‌های مستقل بفرستید، تحویل مجدد بومی را تنظیم کنید و از Outbox و Inbox تراکنشی با PostgreSQL استفاده کنید. |
-| [**Dramatiq**](docs/dramatiq/quickstart.md) | actorهای هر قابلیت را در ماژول خودش تعریف کنید، pipeline تایپ‌دار بسازید و از برنامهٔ async روی RabbitMQ یا Redis کار بفرستید. [تزریق با Dishka](docs/dramatiq/dishka.md) اختیاری است. در wheel ساخته‌شده از همین مخزن در دسترس است. |
+| [**Dramatiq**](docs/dramatiq/quickstart.md) | actorهای هر قابلیت را در ماژول خودش تعریف کنید، pipeline تایپ‌دار بسازید و از برنامهٔ async روی RabbitMQ یا Redis کار بفرستید. [Dishka](docs/dramatiq/dishka.md)، [نتیجه و محدودیت نرخ](docs/dramatiq/operations.md) را در صورت نیاز اضافه کنید. در wheel ساخته‌شده از همین مخزن در دسترس است. |
 
 ## اجرای اولین تسک با Taskiq
 

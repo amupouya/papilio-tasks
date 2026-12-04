@@ -33,6 +33,7 @@ Keep task definitions, destinations, and retry or schedule declarations with the
 - [Run an actor in a separate worker](dramatiq/quickstart.md), keep its queue in the feature module, and choose RabbitMQ or Redis at startup.
 - [Run an importable pipeline from async code](dramatiq/pipelines.md) and pass a result between actors on separate queues.
 - [Inject actor services and share a producer with Dishka](dramatiq/dishka.md).
+- [Read results, configure retries and rate limits, and schedule submissions](dramatiq/operations.md).
 
 ## Choose a broker
 

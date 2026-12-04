@@ -27,7 +27,7 @@ Keep task definitions and event subscribers in the feature modules that own them
 | --- | --- |
 | [**Taskiq**](#run-your-first-task-with-taskiq) | Route background jobs to feature queues, read results, and manage cron or interval jobs with a separate beat process. |
 | [**FastStream**](#publish-your-first-event-with-faststream) | Send typed events to independent subscribers, configure native redelivery, and use transactional Outbox and Inbox with PostgreSQL. |
-| [**Dramatiq**](docs/dramatiq/quickstart.md) | Define actors in feature modules, compose typed pipelines, and send from an async application to RabbitMQ or Redis. [Dishka injection](docs/dramatiq/dishka.md) is optional. Available from a wheel built from this checkout. |
+| [**Dramatiq**](docs/dramatiq/quickstart.md) | Define actors in feature modules, compose typed pipelines, and send from an async application to RabbitMQ or Redis. Add [Dishka](docs/dramatiq/dishka.md), [results, or rate limits](docs/dramatiq/operations.md) as needed. Available from a wheel built from this checkout. |
 
 ## Run your first task with Taskiq
 
