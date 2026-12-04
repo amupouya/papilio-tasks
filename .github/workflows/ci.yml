@@ -39,7 +39,7 @@ jobs:
         run: |
           wheels=(dist/*.whl)
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-cli,faststream-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka]"
+          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-cli,faststream-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka,faststream-inbox-postgresql-dishka]"
       - name: Check style and types
         run: |
           ruff check .
@@ -119,6 +119,8 @@ jobs:
             profile: faststream-mqtt
           - python-version: '3.11'
             profile: faststream-outbox-postgresql
+          - python-version: '3.11'
+            profile: faststream-inbox-postgresql
           - python-version: '3.11'
             profile: all
           - python-version: '3.14'
@@ -598,7 +600,7 @@ jobs:
       - name: Verify installed FastStream delivery and outbox
         working-directory: ${{ runner.temp }}
         env:
-          PAPILIO_TEST_PROFILE: faststream-cli,faststream-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka
+          PAPILIO_TEST_PROFILE: faststream-cli,faststream-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka,faststream-inbox-postgresql-dishka
           PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
           PAPILIO_TEST_KAFKA_SERVERS: 127.0.0.1:19092
           PAPILIO_TEST_RABBITMQ_URL: amqp://papilio_test:papilio_test@127.0.0.1:${{ job.services.rabbitmq.ports['5672'] }}/

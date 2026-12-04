@@ -51,6 +51,7 @@ FRAMEWORKS = {
     "faststream-redis": {"faststream"},
     "faststream-mqtt": {"faststream"},
     "faststream-outbox-postgresql": {"faststream"},
+    "faststream-inbox-postgresql": set[str](),
     "all": {"faststream", "taskiq"},
 }
 
@@ -167,6 +168,20 @@ def test_faststream_cli_forwards_native_run_options() -> None:
         else:
             assert result.returncode == 2
             assert "papilio-tasks[faststream-cli]" in result.stderr
+
+
+def test_faststream_inbox_storage_is_opt_in() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    import_module("papilio_tasks.faststream.inbox")
+    namespace = "papilio_tasks.faststream.inbox.postgresql"
+    if profile == "faststream-inbox-postgresql":
+        assert import_module(namespace).Inbox.__name__ == "Inbox"
+        assert find_spec("faststream") is None
+    else:
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[faststream-inbox-postgresql\]"
+        ):
+            import_module(namespace)
 
 
 @pytest.mark.parametrize(
