@@ -1,5 +1,13 @@
 try:
-    from faststream import AckPolicy, BaseMiddleware, ExceptionMiddleware
+    from faststream import (
+        AckPolicy,
+        BaseMiddleware,
+        ExceptionMiddleware,
+        PublishCommand,
+        SourceType,
+        StreamMessage,
+    )
+    from faststream.context import ContextRepo
 except ModuleNotFoundError as error:
     if error.name != "faststream":
         raise
@@ -8,4 +16,12 @@ except ModuleNotFoundError as error:
         name=error.name,
     ) from error
 
-__all__ = ["AckPolicy", "BaseMiddleware", "ExceptionMiddleware"]
+__all__ = [
+    "AckPolicy",
+    "BaseMiddleware",
+    "ContextRepo",
+    "ExceptionMiddleware",
+    "PublishCommand",
+    "SourceType",
+    "StreamMessage",
+]
