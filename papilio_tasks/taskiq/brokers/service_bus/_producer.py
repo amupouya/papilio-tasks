@@ -15,9 +15,7 @@ async def open_producer(
     factory: Callable[[], ServiceBusBroker], routes: Mapping[str, Route]
 ) -> AsyncGenerator[ServiceBusProducer, None]:
     publications = {
-        route.handler: publication(
-            route.handler, route.name, entity_name=route.destination.name
-        )
+        route.handler: publication(route.handler, route.name, **route.labels)
         for route in routes.values()
     }
     broker = factory()

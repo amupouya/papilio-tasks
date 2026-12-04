@@ -7,7 +7,7 @@ try:
         ServiceBusSender,
     )
     from azure.servicebus.amqp import AmqpMessageBodyType
-    from taskiq import AckableMessage, AsyncBroker, BrokerMessage
+    from taskiq import AckableMessage, AsyncBroker, BrokerMessage, ScheduleSource
 except ModuleNotFoundError as error:
     if error.name not in {"azure", "azure.servicebus", "taskiq"}:
         raise
@@ -22,6 +22,7 @@ __all__ = [
     "AsyncBroker",
     "AutoLockRenewer",
     "BrokerMessage",
+    "ScheduleSource",
     "ServiceBusClient",
     "ServiceBusMessage",
     "ServiceBusReceivedMessage",

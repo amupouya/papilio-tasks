@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added typed Service Bus task options and a sending-only beat broker for included queues and topics.
 - Added typed names, recurring schedules, retry policies and labels to YDB task declarations.
 - Added typed names, recurring schedules, retry policies and labels to PostgreSQL task declarations.
 - Added typed schedules and retry policies to both SQS adapters. Retry publications use per-attempt FIFO deduplication and await SQS acceptance.

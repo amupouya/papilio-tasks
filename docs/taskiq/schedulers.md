@@ -53,6 +53,8 @@ For PostgreSQL, select the channel when creating the broker for beat. [PostgreSQ
 
 For YDB, one beat broker can send to multiple topics. Use `topics=` when building the broker to select its topics and their inline schedules. Store delayed retries with the YDB schedule source. [YDB scheduler example](ydb.md#schedule-and-retry-ydb-tasks)
 
+For Azure Service Bus, use `bus.scheduler()` to publish scheduled tasks to the included queues and topics from one beat process. [Service Bus scheduler example](service-bus.md#schedule-and-retry-service-bus-tasks)
+
 ## Compose schedules
 
 Install the `taskiq` extra for native and modular schedules. The example uses `taskiq-redis` and a running Redis instance for delivery.

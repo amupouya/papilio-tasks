@@ -93,6 +93,37 @@ A task's destination overrides its router's destination, which overrides the app
 
 Enter `bus.producer()` once during the sending process's lifespan. The broker opens a sender on first use of a destination and reuses it across sends. Concurrent calls serialize on each sender. The factory can choose the Azure SDK client, lock renewal duration and prefetch count. Close the scope after the application's sends finish. [Python Service Bus SDK](https://learn.microsoft.com/en-us/python/api/overview/azure/servicebus-readme)
 
+## Schedule and retry Service Bus tasks
+
+Add a recurring task to the `billing` router in `billing_tasks.py`.
+
+```python
+from papilio_tasks.taskiq import Cron, Retry
+
+
+@billing.task(
+    name="billing.close_day",
+    schedule=Cron("0 2 * * *", offset="Asia/Tehran"),
+    retry=Retry(2, on=(TimeoutError,)),
+    labels={"feature": "billing"},
+)
+async def close_day() -> None:
+    print("Closed billing day", flush=True)
+```
+
+In `bus_worker.py`, use one sending broker for beat. It can publish to the queues and topics registered by `include_router()`. Use `bus.scheduler(sources=[store])` to add an existing Taskiq schedule source.
+
+```python
+from bus_app import bus
+
+from papilio_tasks.taskiq.middlewares import SmartRetryMiddleware
+
+queue_worker = bus.worker().with_middlewares(SmartRetryMiddleware(default_delay=5))
+scheduler = bus.scheduler()
+```
+
+Run `papilio-tasks broker run bus_worker:queue_worker --workers 1` and `papilio-tasks scheduler beat bus_worker:scheduler` in separate processes. The worker asks Service Bus to enqueue a retry after the delay with the same Taskiq task ID. Use `SimpleRetryMiddleware()` for immediate retry. A retry sent to a topic is a new publication to all matching subscriptions. Use a queue when retries should go only to one group of competing workers. [Azure scheduled enqueue](https://learn.microsoft.com/en-us/python/api/azure-servicebus/azure.servicebus.aio.servicebussender?view=azure-python#azure-servicebus-aio-servicebussender-schedule-messages) · [Retry middleware guide](middlewares.md#delay-the-next-attempt)
+
 ## Delivery
 
 Workers receive in PeekLock mode and use the SDK's lock renewer during processing. Taskiq's acknowledgement policy controls when the hook calls Service Bus `complete_message`. An uncompleted message can become available again after its lock is released or expires. The service handles delayed sends through scheduled enqueue. CI exercises AMQP delivery and settlement against AlmostServiceBus. [Azure Service Bus transfers and settlement](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement), [AlmostServiceBus](https://github.com/gkinsman/AlmostServiceBus)

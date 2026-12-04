@@ -1,12 +1,19 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import AbstractAsyncContextManager
 from functools import partial
 from types import FunctionType
 from typing import Generic, TypeVar, cast
 
-from ..._tools.registration import copy_task_function
-from ._broker import ServiceBusBroker
+from ... import schedulers
+from ..._tools.registration import (
+    copy_task_function,
+    registration_name,
+    registration_options,
+)
+from ...schedulers._inline import store_inline_schedules
+from ._broker import ENTITY_LABEL, ServiceBusBroker
 from ._entities import Destination, Queue, Source, Topic
+from ._native import ScheduleSource
 from ._producer import ServiceBusProducer, open_producer
 from ._router import Route, ServiceBusRouter
 
@@ -32,12 +39,25 @@ class ServiceBusApp(Generic[_Broker]):
             self._destination if router.destination is None else router.destination
         )
         routes = self._routes.copy()
-        for handler, override in router.tasks:
-            name = f"{handler.__module__}:{handler.__name__}"
+        handlers = {route.handler for route in routes.values()}
+        for declaration in router.declarations:
+            handler = declaration.handler
+            options = declaration.options
+            name = registration_name(handler, options)
             if name in routes:
                 raise ValueError(f"Task {name!r} is already registered.")
+            if handler in handlers:
+                raise ValueError(f"Task handler for {name!r} is already registered.")
+            override = declaration.destination
             destination = fallback if override is None else override
-            routes[name] = Route(handler, name, destination)
+            schedule, labels = registration_options(
+                name,
+                options,
+                route_labels={ENTITY_LABEL, "__task_id", "__task_name"},
+            )
+            labels[ENTITY_LABEL] = destination.name
+            routes[name] = Route(handler, name, destination, schedule, labels)
+            handlers.add(handler)
         self._routes = routes
 
     def _broker(
@@ -49,6 +69,21 @@ class ServiceBusApp(Generic[_Broker]):
                 "Service Bus broker factory must use the selected topology."
             )
         return broker
+
+    def _destinations(self) -> tuple[Destination, ...]:
+        unique = dict.fromkeys(route.destination for route in self._routes.values())
+        return tuple(unique) or (self._destination,)
+
+    def _register(self, broker: _Broker, routes: Sequence[Route]) -> None:
+        for route in routes:
+            original = cast(FunctionType, route.handler)
+            handler = copy_task_function(original)
+            broker.register_task(handler, task_name=route.name, **route.labels)
+        inline = {
+            route.name: route.schedule for route in routes if route.schedule is not None
+        }
+        if inline:
+            store_inline_schedules(broker, inline)
 
     def worker(self, source: Source | None = None) -> _Broker:
         """Create a worker for one queue or topic subscription."""
@@ -65,17 +100,20 @@ class ServiceBusApp(Generic[_Broker]):
             raise ValueError(f"Service Bus source {source!r} has no registered tasks.")
 
         broker = self._broker((destination,), source)
-        for route in routes:
-            original = cast(FunctionType, route.handler)
-            handler = copy_task_function(original)
-            broker.register_task(
-                handler, task_name=route.name, entity_name=destination.name
-            )
+        self._register(broker, routes)
         return broker
+
+    def scheduler(
+        self, *, sources: Sequence[ScheduleSource] = (), labels: bool = False
+    ) -> schedulers.Scheduler:
+        """Create a beat publisher for all included queues and topics."""
+        broker = self._broker(self._destinations(), None)
+        routes = tuple(self._routes.values())
+        self._register(broker, routes)
+        return schedulers.Scheduler(broker, sources=sources, labels=labels)
 
     def producer(self) -> AbstractAsyncContextManager[ServiceBusProducer]:
         """Open a shared broker for the sender's lifespan."""
-        unique = dict.fromkeys(route.destination for route in self._routes.values())
-        destinations = tuple(unique) or (self._destination,)
+        destinations = self._destinations()
         factory = partial(self._broker, destinations, None)
         return open_producer(factory, self._routes)
