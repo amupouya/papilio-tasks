@@ -4,9 +4,9 @@
     <img src="https://raw.githubusercontent.com/amupouya/papilio-tasks/main/assets/logo-light.webp" width="540" alt="Papilio Tasks">
   </picture>
   <h1>Papilio Tasks</h1>
-  <p>تسک‌های پس‌زمینه و زمان‌بندی برای برنامه‌های ماژولار پایتون</p>
+  <p>تسک‌های پس‌زمینه، زمان‌بندی و رویدادها برای برنامه‌های ماژولار پایتون</p>
   <p>
-    <a href="https://pypi.org/project/papilio-tasks/"><img alt="نسخهٔ ۳.۰.۰ در PyPI" src="https://img.shields.io/badge/version-3.0.0-087CFF?logo=pypi&amp;logoColor=white"></a>
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#400"><img alt="نسخهٔ ۴.۰.۰ مخزن" src="https://img.shields.io/badge/version-4.0.0-087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
     <a href="https://pypi.org/project/papilio-tasks/"><img alt="پایتون ۳.۱۱ تا ۳.۱۴" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
@@ -18,7 +18,7 @@
   </p>
 </div>
 
-تسک‌های هر بخش را در روتر خودش تعریف کنید. با `app.include_router()` روترها را کنار هم بگذارید و از همان برنامه برای ارسال تسک، ساخت broker ورکر Taskiq یا ساخت scheduler برای beat استفاده کنید.
+تسک‌ها و مصرف‌کننده‌های رویداد هر بخش را در روتر خودش تعریف کنید. با `app.include_router()` ورکرها و زمان‌بندهای Taskiq یا مصرف‌کننده‌های FastStream را کنار هم بگذارید.
 
 ## قابلیت‌های اصلی
 
@@ -29,6 +29,7 @@
 | **زمان‌بندی و beat** | روی تسک `Cron` یا `Interval` بگذارید و خروجی `app.create_scheduler()` را با `papilio-tasks scheduler beat` اجرا کنید. زمان‌بندی را ذخیره کنید و با شناسه‌اش بخوانید، متوقف کنید، دوباره فعال کنید یا تغییر دهید. [راهنمای زمان‌بندی][schedules] |
 | **نتیجه، retry و لاگ** | نتیجه را با شناسهٔ تسک بخوانید، روی خطاهای مشخص دوباره تلاش کنید و هر تلاش را در لاگ ببینید. [نتایج][results] · [میان‌افزارها][middlewares] |
 | **تزریق وابستگی با Dishka** | سرویس‌ها را به تسک ورکر تزریق کنید یا مدیریت producer مشترک را به Dishka بسپارید. [وابستگی‌های ورکر][dishka] · [provider فرستنده][producer] |
+| **رویدادهای ماژولار** | یک رویداد را به مصرف‌کننده‌های مستقل هر بخش برسانید، ورکر و relay را اجرا کنید و با Inbox جلوی تکرار عملیات پایگاه‌داده را بگیرید. [آموزش FastStream][events] |
 
 ## اولین تسک را اجرا کنید
 
@@ -81,12 +82,14 @@ $ python jobs.py
 ## ساخته‌شده با
 
 [![Powered by Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF)](https://taskiq-python.github.io/)
+[![Powered by FastStream](https://img.shields.io/badge/FastStream-event%20consumers-087CFF)](https://faststream.ag2.ai/)
 
 [تغییرات نسخه‌ها][changelog] · [مشارکت][contributing] · [گزارش مشکل][issues] · [مجوز MIT][license]
 
 [routing]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/brokers.md#compose-a-modular-rabbitmq-worker
 [producer]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/rabbit-dishka.md
 [quickstart]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/quickstart.md
+[events]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/quickstart.md
 [install]: https://github.com/amupouya/papilio-tasks/blob/main/docs/installation.md
 [schedules]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/schedulers.md
 [results]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/results.md

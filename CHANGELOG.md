@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 4.0.0
+
+- Add the [FastStream quickstart](docs/faststream/quickstart.md) and [reliability guide](docs/faststream/reliability.md) for modular subscribers, retry, Outbox and Inbox.
+- Add `RabbitRetryQueue` for bounded delivery attempts and broker-managed dead lettering on RabbitMQ quorum queues. Verify native JetStream limits, Kafka offset redelivery, and Redis Streams pending delivery recovery.
 - Run FastStream consumers and outbox relays with `papilio-faststream worker run` and `papilio-faststream outbox run`. Install the optional `faststream-cli` extra for the native runtime options.
 - Show the Papilio startup panel in interactive FastStream worker and relay commands.
 - Attach native FastStream middleware with `app.add_middleware()`.
@@ -18,6 +22,12 @@
 - Add FastStream RabbitMQ feature routers, application-owned consumer brokers and typed producers, with an optional Dishka producer provider.
 - Add an optional PostgreSQL outbox adapter for FastStream. Bind a writer to an existing SQLAlchemy session, write events in bounded batches, and relay stored destinations to RabbitMQ.
 - Include the task duration and ID in the completion message emitted by `TaskLoggingMiddleware`. Use a compact startup panel.
+
+### Migrate Redis broker imports
+
+Replace `papilio_tasks.taskiq.brokers.redis.RedisApp.lists(url, queue=...)` with `RedisListApp(url, queue=...)` from `papilio_tasks.taskiq.brokers.redis_list` and replace `RedisRouter` with `RedisListRouter`. For Streams, use `redis_stream.RedisStreamApp` and `RedisStreamRouter`. For Pub/Sub, use `redis_pubsub.RedisPubSubApp` and `RedisPubSubRouter`. Keep the same task names and destinations for existing messages.
+
+For FastStream Redis, import the matching app, event, router and producer from `papilio_tasks.faststream.brokers.redis_list`, `redis_stream` or `redis_pubsub`. Bind List and Stream relays to separate PostgreSQL outbox queues. Drain previously mixed outbox queues with the existing relay before switching to separate relay processes.
 
 ## 3.0.0
 
