@@ -7,6 +7,7 @@ from taskiq.kicker import AsyncKicker
 
 from ..._tools.publishing import TaskProducer, TaskPublisher, publication
 from ._broker import NativeBroker
+from ._router import Route
 
 _Parameters = ParamSpec("_Parameters")
 _Result = TypeVar("_Result")
@@ -35,7 +36,7 @@ class PostgreSQLProducer(TaskPublisher):
 @asynccontextmanager
 async def open_producer(
     factory: Callable[[str], NativeBroker],
-    channels: Mapping[str, Mapping[str, FunctionType]],
+    channels: Mapping[str, Mapping[str, Route]],
 ) -> AsyncGenerator[PostgreSQLProducer, None]:
     publishers: dict[Callable[..., object], TaskProducer] = {}
     async with AsyncExitStack() as stack:
@@ -44,7 +45,8 @@ async def open_producer(
         for channel, tasks in channels.items():
             broker = factory(channel)
             publications = {
-                handler: publication(handler, name) for name, handler in tasks.items()
+                route.handler: publication(route.handler, route.name, **route.labels)
+                for route in tasks.values()
             }
             publisher = TaskProducer(broker, publications)
             stack.push_async_callback(broker.shutdown)

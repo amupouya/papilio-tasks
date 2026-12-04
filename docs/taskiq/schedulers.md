@@ -49,6 +49,8 @@ Redis, NATS and Kafka routers support the same inline options. Include the desti
 
 SQS supports inline schedules on Standard and FIFO queues. For ZeroMQ, use `app.scheduler()` to create a beat publisher that waits for the worker subscription. [SQS scheduler example](sqs.md#schedule-and-retry-sqs-tasks) · [ZeroMQ scheduler example](zmq.md#schedule-and-retry-zeromq-tasks)
 
+For PostgreSQL, select the channel when creating the broker for beat. [PostgreSQL scheduler example](postgresql.md#schedule-and-retry-postgresql-tasks)
+
 ## Compose schedules
 
 Install the `taskiq` extra for native and modular schedules. The example uses `taskiq-redis` and a running Redis instance for delivery.

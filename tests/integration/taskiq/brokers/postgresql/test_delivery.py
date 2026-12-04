@@ -1,5 +1,5 @@
-from asyncio import Event, TaskGroup, run, sleep, timeout
-from contextlib import AsyncExitStack
+from asyncio import Event, TaskGroup, create_task, gather, run, sleep, timeout
+from contextlib import AsyncExitStack, aclosing
 from os import environ
 from time import monotonic
 from typing import assert_type
@@ -7,15 +7,23 @@ from uuid import uuid4
 
 import asyncpg
 import pytest
+from taskiq import TaskiqMessage
+from taskiq.acks import AckableMessage
+from taskiq.brokers.inmemory_broker import InmemoryResultBackend
+from taskiq.cli.scheduler.args import SchedulerArgs
+from taskiq.cli.scheduler.run import run_scheduler
 from taskiq.receiver import Receiver
 from taskiq.task import AsyncTaskiqTask
 from taskiq_postgresql.exceptions import SchemaNotReadyError
 
+from papilio_tasks.taskiq import Cron, Interval, Retry, TaskOptions
 from papilio_tasks.taskiq.brokers.postgresql import (
     PostgreSQLApp,
     PostgresqlBroker,
     PostgreSQLRouter,
 )
+from papilio_tasks.taskiq.middlewares import SmartRetryMiddleware
+from papilio_tasks.taskiq.schedulers import Scheduler
 
 
 async def _consume(broker: PostgresqlBroker, count: int) -> None:
@@ -162,5 +170,127 @@ def test_postgresql_closes_opened_channels_when_schema_startup_fails(dsn: str) -
                     await sleep(0.01)
         finally:
             await admin.close()
+
+    run(verify())
+
+
+def test_postgresql_keeps_task_options_on_manual_retry_and_channel_schedulers(
+    dsn: str,
+) -> None:
+    table = f"papilio_{uuid4().hex[:16]}"
+    billing, priority = f"{table}_billing", f"{table}_priority"
+    router = PostgreSQLRouter(channel=billing)
+    daily: TaskOptions = {
+        "name": "billing.close_day",
+        "schedule": Cron("* * * * *", offset="Asia/Tehran", schedule_id="daily"),
+        "retry": Retry(1, on=(TimeoutError,)),
+        "labels": {"feature": "billing", "level": 2},
+    }
+    attempts: list[float] = []
+    refreshed: list[bool] = []
+
+    @router.task(**daily)
+    async def close_day() -> str:
+        attempts.append(monotonic())
+        if len(attempts) == 1:
+            raise TimeoutError("Billing is temporarily unavailable")
+        return "closed"
+
+    @router.task(
+        name="billing.refresh", channel=priority, schedule=Interval(300), retry=False
+    )
+    async def refresh() -> None:
+        refreshed.append(True)
+
+    def factory(channel: str) -> PostgresqlBroker:
+        return PostgresqlBroker(
+            dsn,
+            table_name=table,
+            channel_name=channel,
+            run_migrations=True,
+            poll_interval=0.1,
+            query_timeout=3,
+            pool_kwargs={"min_size": 0, "max_size": 2},
+        )
+
+    app = PostgreSQLApp(channel=billing, broker_factory=factory)
+    app.include_router(router)
+    backend = InmemoryResultBackend[str]()
+    worker = app.worker().with_result_backend(backend)
+    worker.with_middlewares(SmartRetryMiddleware(default_delay=1))
+    priority_worker = app.worker(channel=priority)
+
+    async def execute(receiver: Receiver, delivery: AckableMessage) -> TaskiqMessage:
+        message = receiver.broker.formatter.loads(delivery.data)
+        message.parse_labels()
+        await receiver.callback(delivery, raise_err=True)
+        return message
+
+    async def verify() -> None:
+        async with timeout(20), AsyncExitStack() as stack:
+            admin = await asyncpg.connect(dsn)
+            stack.push_async_callback(admin.close)
+            stack.push_async_callback(admin.execute, f"DROP TABLE IF EXISTS {table}")
+            for broker in (worker, priority_worker):
+                broker.is_worker_process = True
+                await stack.enter_async_context(broker)
+            billing_deliveries = await stack.enter_async_context(
+                aclosing(worker.listen())
+            )
+            priority_deliveries = await stack.enter_async_context(
+                aclosing(priority_worker.listen())
+            )
+            receiver = Receiver(worker, max_async_tasks=4)
+            priority_receiver = Receiver(priority_worker, max_async_tasks=4)
+
+            async with app.producer() as producer:
+                sent = await producer.send(close_day)
+                assert_type(sent, AsyncTaskiqTask[str])
+
+            for attempt in (0, 1):
+                delivery = await anext(billing_deliveries)
+                message = await execute(receiver, delivery)
+                assert message.task_id == sent.task_id
+                assert message.task_name == "billing.close_day"
+                assert message.labels["feature"] == "billing"
+                assert message.labels["level"] == 2
+                assert message.labels["max_retries"] == 2
+                assert message.labels.get("_retries", 0) == attempt
+                assert {"schedule", "schedule_id", "types_of_exceptions"}.isdisjoint(
+                    message.labels
+                )
+            result = await backend.get_result(sent.task_id)
+            assert result.raise_for_error().return_value == "closed"
+            assert attempts[1] >= attempts[0] + 1
+
+            schedulers = (
+                Scheduler(app.worker()),
+                Scheduler(app.worker(channel=priority)),
+            )
+            runtimes = [
+                create_task(
+                    run_scheduler(SchedulerArgs(scheduler, [], configure_logging=False))
+                )
+                for scheduler in schedulers
+            ]
+            try:
+                async with TaskGroup() as deliveries:
+                    cron = deliveries.create_task(anext(billing_deliveries))
+                    interval = deliveries.create_task(anext(priority_deliveries))
+                scheduled = await execute(receiver, cron.result())
+                assert scheduled.task_name == "billing.close_day"
+                assert scheduled.labels["schedule_id"] == "daily"
+                assert scheduled.labels["feature"] == "billing"
+                recurring = await execute(priority_receiver, interval.result())
+                assert recurring.task_name == "billing.refresh"
+                assert recurring.labels["schedule_id"]
+                assert recurring.labels["retry_on_error"] is False
+            finally:
+                for runtime in runtimes:
+                    runtime.cancel()
+                await gather(*runtimes)
+
+        assert len(attempts) == 3
+        assert refreshed == [True]
 
     run(verify())

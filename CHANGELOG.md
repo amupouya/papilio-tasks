@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added typed names, recurring schedules, retry policies and labels to PostgreSQL task declarations.
 - Added typed schedules and retry policies to both SQS adapters. Retry publications use per-attempt FIFO deduplication and await SQS acceptance.
 - Added typed ZeroMQ task options and a scheduler factory that waits for a worker subscription before dispatch.
 - Added typed names, recurring schedules, retry policies and labels to Kafka task declarations.

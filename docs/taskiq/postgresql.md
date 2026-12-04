@@ -94,3 +94,38 @@ A send stores a row using the broker's own pool and transaction. Immediate work 
 Use the independent `taskiq-postgres-schedule` extra to [store Taskiq schedules in PostgreSQL](schedulers.md#persist-schedules-in-postgresql).
 
 Use the `taskiq-postgresql` extra to [store PostgreSQL results and progress](results.md#store-results-in-postgresql) in a separate table.
+
+## Schedule and retry PostgreSQL tasks
+
+Add this task to `billing_tasks.py` on the same `billing` router.
+
+```python
+from papilio_tasks.taskiq import Cron, Retry
+
+
+@billing.task(
+    name="billing.close_day",
+    channel="papilio_priority",
+    schedule=Cron("0 2 * * *", offset="Asia/Tehran"),
+    retry=Retry(2, on=(TimeoutError,)),
+    labels={"feature": "billing"},
+)
+async def close_day() -> None:
+    print("Closed billing day", flush=True)
+```
+
+Configure the priority worker and its scheduler in `pg_worker.py`.
+
+```python
+from pg_app import postgres
+
+from papilio_tasks.taskiq.middlewares import SmartRetryMiddleware
+from papilio_tasks.taskiq.schedulers import Scheduler
+
+priority = postgres.worker(channel="papilio_priority").with_middlewares(
+    SmartRetryMiddleware(default_delay=5)
+)
+scheduler = Scheduler(postgres.worker(channel="papilio_priority"))
+```
+
+Run the priority worker with `papilio-tasks broker run pg_worker:priority --workers 1` and beat with `papilio-tasks scheduler beat pg_worker:scheduler`. Beat publishes `close_day` on `papilio_priority` at 02:00 Tehran time. Create a scheduler for each channel that carries recurring work. Use `Interval(seconds)` for fixed intervals or `ScheduleRouter.add()` for calls with arguments. The worker stores a delayed retry on the same channel under the original task ID. [Scheduler guide](schedulers.md) · [Retry middleware guide](middlewares.md#delay-the-next-attempt)
