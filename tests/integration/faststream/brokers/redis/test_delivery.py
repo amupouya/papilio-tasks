@@ -6,20 +6,26 @@ from dishka import make_async_container
 from faststream.redis import RedisMessage
 from pydantic import BaseModel
 
-from papilio_tasks.faststream.brokers.redis import (
+from papilio_tasks.faststream.brokers.redis_list import (
     RedisListApp,
     RedisListEvent,
     RedisListRouter,
+)
+from papilio_tasks.faststream.brokers.redis_pubsub import (
     RedisPubSubApp,
     RedisPubSubEvent,
     RedisPubSubRouter,
+)
+from papilio_tasks.faststream.brokers.redis_stream import (
     RedisStreamApp,
     RedisStreamEvent,
     RedisStreamProducer,
     RedisStreamRouter,
     StreamSub,
 )
-from papilio_tasks.faststream.brokers.redis.dishka import RedisStreamProducerProvider
+from papilio_tasks.faststream.brokers.redis_stream.dishka import (
+    RedisStreamProducerProvider,
+)
 
 
 class OrderPlaced(BaseModel):

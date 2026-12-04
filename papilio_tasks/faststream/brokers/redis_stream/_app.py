@@ -1,39 +1,36 @@
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from typing import Generic, TypeVar
 
 from .._app import App
 from .._connection import connected
 from ._native import NativeRouter, RedisBroker
-from ._router import FeatureRouter, Subscription, SubscriptionKey
-
-Router = TypeVar("Router", bound=FeatureRouter)
-Producer = TypeVar("Producer")
+from ._producer import RedisStreamProducer
+from ._router import RedisStreamRouter, Subscription
 
 
-class RedisApplication(App, Generic[Router, Producer]):
+class RedisStreamApp(App):
     def __init__(
         self,
         url: str,
-        broker_factory: Callable[[str], RedisBroker],
-        producer_type: Callable[[RedisBroker], Producer],
+        *,
+        broker_factory: Callable[[str], RedisBroker] = RedisBroker,
     ) -> None:
         self._url = url
         self._broker_factory = broker_factory
-        self._producer_type = producer_type
-        self._subscriptions: dict[SubscriptionKey, Subscription] = {}
+        self._subscriptions: dict[tuple[str, str] | int, Subscription] = {}
         self._consumer = self._broker_factory(url)
         super().__init__(self._consumer)
 
-    def include_router(self, router: Router) -> None:
+    def include_router(self, router: RedisStreamRouter) -> None:
         """Attach a feature router before starting the application."""
         declarations = router.declarations
         subscriptions = self._subscriptions.copy()
         for declaration in declarations:
-            key = declaration.key if declaration.key is not None else id(declaration)
+            group = declaration.target.group
+            key = (declaration.target.name, group) if group else id(declaration)
             if key in subscriptions:
                 raise ValueError(
-                    f"A Redis subscriber is already registered for {declaration.destination!r}."
+                    f"A Redis subscriber is already registered for {declaration.target.name!r}."
                 )
             subscriptions[key] = declaration
         native_router = NativeRouter()
@@ -50,8 +47,8 @@ class RedisApplication(App, Generic[Router, Producer]):
         return broker
 
     @asynccontextmanager
-    async def producer(self) -> AsyncGenerator[Producer]:
+    async def producer(self) -> AsyncGenerator[RedisStreamProducer]:
         """Open a sending connection for reuse across publications."""
         broker = self._broker_factory(self._url)
         async with connected(broker):
-            yield self._producer_type(broker)
+            yield RedisStreamProducer(broker)

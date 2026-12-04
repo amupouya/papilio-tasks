@@ -9,11 +9,13 @@ from sqlalchemy import MetaData, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from papilio_tasks.faststream.brokers.redis import (
+from papilio_tasks.faststream.brokers.redis_list import (
     RedisListApp,
     RedisListEvent,
     RedisListRouter,
-    RedisPubSubEvent,
+)
+from papilio_tasks.faststream.brokers.redis_pubsub import RedisPubSubEvent
+from papilio_tasks.faststream.brokers.redis_stream import (
     RedisStreamApp,
     RedisStreamEvent,
     RedisStreamRouter,
