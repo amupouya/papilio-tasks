@@ -33,3 +33,11 @@ def nats_url() -> str:
     if url is None:
         pytest.skip("Set PAPILIO_TEST_NATS_URL to run FastStream delivery tests.")
     return url
+
+
+@pytest.fixture
+def redis_url() -> str:
+    url = environ.get("PAPILIO_TEST_REDIS_URL")
+    if url is None:
+        pytest.skip("Set PAPILIO_TEST_REDIS_URL to run FastStream delivery tests.")
+    return url

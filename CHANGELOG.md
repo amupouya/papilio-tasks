@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add FastStream Redis feature routers, typed List, Pub/Sub and Stream producers, and an optional Dishka provider. Relay PostgreSQL outbox records to Redis Lists and Streams.
 - Add FastStream NATS feature routers and typed producers for Core NATS and JetStream, with an optional Dishka provider. Relay PostgreSQL outbox records to JetStream with publish acknowledgements.
 - Add FastStream Confluent Kafka apps, consumer-group routers and typed producers. Relay existing Kafka outbox records with either installed Kafka driver.
 - Add FastStream AIOKafka apps, consumer-group routers and typed producers. Relay PostgreSQL outbox events to Kafka using the stored topic, key and event ID.
