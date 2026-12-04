@@ -7,7 +7,7 @@
   <p dir="rtl">تسک‌های پس‌زمینه و زمان‌بندی برای برنامه‌های ماژولار پایتون</p>
   <p>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="وضعیت GitHub Actions CI" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?event=push"></a>
-    <a href="CHANGELOG.md"><img alt="نسخهٔ 2.0.0" src="https://img.shields.io/badge/version-2.0.0-087CFF?style=flat-square"></a>
+    <a href="CHANGELOG.md"><img alt="نسخهٔ 3.0.0" src="https://img.shields.io/badge/version-3.0.0-087CFF?style=flat-square"></a>
     <a href="pyproject.toml"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white"></a>
     <a href="LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-7C3AED?style=flat-square"></a>
   </p>
@@ -21,13 +21,13 @@
 
 ## وضعیت پروژه
 
-نسخهٔ 2.0.0 یکپارچگی Taskiq برای تسک‌های تایپ‌دار، مسیریابی ماژولار بروکر، زمان‌بندی پایدار و تزریق وابستگی اختیاری با Dishka را ارائه می‌کند. [راهنمای شروع با بروکرها](docs/taskiq/brokers.md)
+نسخهٔ 3.0.0 یکپارچگی Taskiq برای تسک‌های تایپ‌دار، مسیریابی ماژولار بروکر، زمان‌بندی پایدار و تزریق وابستگی اختیاری با Dishka را ارائه می‌کند. [راهنمای شروع با بروکرها](docs/taskiq/brokers.md)
 
 روش ساخت و بررسی بسته از همین پوشه در [راهنمای توسعه و انتشار](docs/development.md) آمده است.
 
 ## شروع سریع
 
-افزونهٔ Taskiq را پس از انتشار با pip نصب کنید. برای استفاده از پوشهٔ پروژه پیش از انتشار، `bash scripts/setup-dev.sh taskiq` و بعد `source .venv/bin/activate` را اجرا کنید.
+افزونهٔ Taskiq را با pip نصب کنید. برای توسعه از پوشهٔ پروژه، `bash scripts/setup-dev.sh taskiq` و بعد `source .venv/bin/activate` را اجرا کنید.
 
 ```bash
 python -m pip install 'papilio-tasks[taskiq]'

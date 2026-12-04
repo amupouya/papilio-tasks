@@ -7,7 +7,7 @@
   <p>Background jobs and schedules for modular Python applications.</p>
   <p>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="GitHub Actions CI status" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?event=push"></a>
-    <a href="CHANGELOG.md"><img alt="Version 2.0.0" src="https://img.shields.io/badge/version-2.0.0-087CFF?style=flat-square"></a>
+    <a href="CHANGELOG.md"><img alt="Version 3.0.0" src="https://img.shields.io/badge/version-3.0.0-087CFF?style=flat-square"></a>
     <a href="pyproject.toml"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white"></a>
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED?style=flat-square"></a>
   </p>
@@ -21,13 +21,13 @@
 
 ## Project status
 
-Version 2.0.0 provides the Taskiq integration for typed tasks, modular broker routing, persisted schedules and optional Dishka dependencies. [Broker quickstart](docs/taskiq/brokers.md)
+Version 3.0.0 provides the Taskiq integration for typed tasks, modular broker routing, persisted schedules and optional Dishka dependencies. [Broker quickstart](docs/taskiq/brokers.md)
 
 Build and verify the distribution from this checkout with the [development and release guide](docs/development.md).
 
 ## Quickstart
 
-Install the published Taskiq extra with pip. For a checkout before publication, use `bash scripts/setup-dev.sh taskiq` and `source .venv/bin/activate`.
+Install the published Taskiq extra with pip. For local development from a checkout, use `bash scripts/setup-dev.sh taskiq` and `source .venv/bin/activate`.
 
 ```bash
 python -m pip install 'papilio-tasks[taskiq]'
