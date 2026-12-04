@@ -42,6 +42,8 @@ FRAMEWORKS = {
     "taskiq-ydb": {"taskiq"},
     "taskiq-service-bus": {"taskiq"},
     "faststream": {"faststream"},
+    "faststream-rabbit": {"faststream"},
+    "faststream-outbox-postgresql": {"faststream"},
     "all": {"faststream", "taskiq"},
 }
 
@@ -365,3 +367,26 @@ def test_wheel_installs_the_selected_integrations() -> None:
             distribution(backend_distribution)
         for backend in FASTSTREAM_BACKENDS:
             import_module(f"faststream.{backend}")
+
+
+def test_faststream_transport_and_outbox_storage_are_independent() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    import_module("papilio_tasks.faststream.outbox")
+    rabbit = "papilio_tasks.faststream.brokers.rabbit"
+    postgres = "papilio_tasks.faststream.outbox.postgresql"
+    if profile in {"faststream-rabbit", "all"}:
+        assert import_module(rabbit).RabbitApp.__name__ == "RabbitApp"
+        assert find_spec("faststream_outbox") is None
+    elif profile == "faststream-outbox-postgresql":
+        assert import_module(postgres).PostgresOutbox.__name__ == "PostgresOutbox"
+        assert find_spec("aio_pika") is None
+        assert find_spec("taskiq") is None
+    elif profile in {"base", "faststream"}:
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[faststream-rabbit\]"
+        ):
+            import_module(rabbit)
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[faststream-outbox-postgresql\]"
+        ):
+            import_module(postgres)

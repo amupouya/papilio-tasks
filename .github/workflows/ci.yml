@@ -39,7 +39,7 @@ jobs:
         run: |
           wheels=(dist/*.whl)
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka]"
+          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-rabbit-dishka,faststream-outbox-postgresql-dishka]"
       - name: Check style and types
         run: |
           ruff check .
@@ -101,6 +101,10 @@ jobs:
             profile: taskiq-rabbit
           - python-version: '3.11'
             profile: faststream
+          - python-version: '3.11'
+            profile: faststream-rabbit
+          - python-version: '3.11'
+            profile: faststream-outbox-postgresql
           - python-version: '3.11'
             profile: all
           - python-version: '3.14'
@@ -539,10 +543,53 @@ jobs:
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/service_bus"
 
+  faststream-rabbit-postgresql:
+    name: FastStream RabbitMQ and PostgreSQL outbox
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      rabbitmq:
+        image: rabbitmq:4.4.1-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: papilio_test
+          RABBITMQ_DEFAULT_PASS: papilio_test
+        ports:
+          - 5672/tcp
+        options: --health-cmd "rabbitmq-diagnostics -q check_running" --health-interval 5s --health-timeout 5s --health-retries 12
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: papilio_test
+          POSTGRES_PASSWORD: papilio_test
+        ports:
+          - 5432/tcp
+        options: --health-cmd "pg_isready -U papilio_test" --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: distributions
+          path: dist/
+      - name: Verify installed FastStream delivery and outbox
+        working-directory: ${{ runner.temp }}
+        env:
+          PAPILIO_TEST_PROFILE: faststream-rabbit-dishka,faststream-outbox-postgresql-dishka
+          PAPILIO_TEST_RABBITMQ_URL: amqp://papilio_test:papilio_test@127.0.0.1:${{ job.services.rabbitmq.ports['5672'] }}/
+          PAPILIO_TEST_POSTGRESQL_DSN: postgresql://papilio_test:papilio_test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/papilio_test
+        run: |
+          bash "$GITHUB_WORKSPACE/scripts/install-test-wheel.sh"
+          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/faststream"
+
   publish-package:
     name: Publish to PyPI
     if: github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && inputs.publish
-    needs: [quality, installed-package, taskiq-brokers, taskiq-redis, taskiq-nats, taskiq-kafka, taskiq-sqs, taskiq-postgresql, taskiq-ydb, taskiq-service-bus]
+    needs: [quality, installed-package, taskiq-brokers, taskiq-redis, taskiq-nats, taskiq-kafka, taskiq-sqs, taskiq-postgresql, taskiq-ydb, taskiq-service-bus, faststream-rabbit-postgresql]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
