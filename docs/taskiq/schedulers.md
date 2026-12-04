@@ -41,7 +41,7 @@ papilio-tasks scheduler beat billing:scheduler
 
 With beat running, the worker prints both messages on the first tick. Beat then dispatches the cron task on each matching minute and the interval task every 30 seconds. Use `Cron(..., offset="Asia/Tehran")` to evaluate the expression in a local timezone. The same `close_day` callable can also be sent with `await producer.send(close_day)` inside `app.producer()`.
 
-Pass optional Taskiq or application labels as `labels={...}`. `TaskOptions` types the common `name`, `schedule` and `labels` fields if you keep them in a dictionary. Use the router or task `queue` option to change the destination. `Scheduler` reads inline declarations on the broker you give it, so select the corresponding exchange and queues when constructing that broker.
+Pass optional Taskiq or application labels as `labels={...}`. `TaskOptions` types the common fields if you keep them in a dictionary. Use the router or task `queue` option to change the destination. `Scheduler` reads inline declarations on the broker you give it, so select the corresponding exchange and queues when constructing that broker. See the [middleware guide](middlewares.md#retry-selected-task-errors) for the `retry` option.
 
 An inline schedule supplies no message arguments. Use `ScheduleRouter.add()` for calls with arguments or for additional schedules. The scheduler checks argument binding, cron field count and timezone, whole-second intervals and duplicate IDs during composition. An inline schedule ID is derived from the registered task name unless `schedule_id=` is explicit. Taskiq generates a new task ID for each dispatch. [Taskiq scheduling](https://taskiq-python.github.io/guide/scheduling-tasks.html)
 

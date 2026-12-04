@@ -71,11 +71,12 @@ before = set(modules)
 for namespace in argv[1:]:
     import_module(namespace)
 
-from papilio_tasks.taskiq import Cron, Interval, TaskOptions
+from papilio_tasks.taskiq import Cron, Interval, Retry, TaskOptions
 
 assert Cron("* * * * *").expression == "* * * * *"
 assert Interval(10).seconds == 10
-assert set(TaskOptions.__optional_keys__) == {'name', 'schedule', 'labels'}
+assert Retry(2).on == (Exception,)
+assert set(TaskOptions.__optional_keys__) == {'name', 'schedule', 'retry', 'labels'}
 
 loaded = set(modules) - before
 roots = {name.partition('.')[0] for name in loaded}
@@ -128,8 +129,20 @@ def test_installed_cli_help_version_and_optional_runtime() -> None:
 @pytest.mark.parametrize(
     ("name", "exports"),
     (
-        ("retry", {"RetryMiddleware", "RetryPolicy", "retry_with"}),
-        ("retry.middleware", {"RetryMiddleware"}),
+        (
+            "retry",
+            {
+                "RetryMiddleware",
+                "RetryPolicy",
+                "SimpleRetryMiddleware",
+                "SmartRetryMiddleware",
+                "retry_with",
+            },
+        ),
+        (
+            "retry.middleware",
+            {"RetryMiddleware", "SimpleRetryMiddleware", "SmartRetryMiddleware"},
+        ),
         ("logging", {"TaskLoggingMiddleware"}),
     ),
 )
@@ -143,6 +156,21 @@ def test_taskiq_middleware_import_is_opt_in(name: str, exports: set[str]) -> Non
     else:
         with pytest.raises(ModuleNotFoundError, match=r"papilio-tasks\[taskiq\]"):
             import_module(namespace)
+
+
+def test_common_taskiq_middleware_imports_are_available_when_selected() -> None:
+    namespace = import_module("papilio_tasks.taskiq.middlewares")
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    for symbol in (
+        "SimpleRetryMiddleware",
+        "SmartRetryMiddleware",
+        "TaskLoggingMiddleware",
+    ):
+        if "taskiq" in FRAMEWORKS[profile]:
+            assert getattr(namespace, symbol).__name__ == symbol
+        else:
+            with pytest.raises(ModuleNotFoundError, match=r"papilio-tasks\[taskiq\]"):
+                getattr(namespace, symbol)
 
 
 @pytest.mark.parametrize(

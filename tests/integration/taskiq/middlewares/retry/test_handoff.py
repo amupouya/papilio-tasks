@@ -1,5 +1,6 @@
 from asyncio import run, timeout
 from contextlib import aclosing
+from dataclasses import dataclass
 from logging import INFO
 from os import environ
 from uuid import uuid4
@@ -9,6 +10,7 @@ from taskiq import BrokerMessage, TaskiqMessage, TaskiqMiddleware
 from taskiq.brokers.inmemory_broker import InmemoryResultBackend
 from taskiq.receiver import Receiver
 
+from papilio_tasks.taskiq import Retry
 from papilio_tasks.taskiq.brokers.rabbit import (
     AioPikaBroker,
     Exchange,
@@ -16,12 +18,15 @@ from papilio_tasks.taskiq.brokers.rabbit import (
     RabbitApp,
     RabbitRouter,
 )
-from papilio_tasks.taskiq.middlewares.logging import TaskLoggingMiddleware
-from papilio_tasks.taskiq.middlewares.retry import (
-    RetryMiddleware,
-    RetryPolicy,
-    retry_with,
+from papilio_tasks.taskiq.middlewares import (
+    SimpleRetryMiddleware,
+    TaskLoggingMiddleware,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class Invoice:
+    number: str
 
 
 @pytest.mark.parametrize("handoff", ("transport", "post_send"))
@@ -54,15 +59,14 @@ def test_retry_keeps_the_correct_result_when_publication_raises(
 
     router = RabbitRouter(queue=name)
 
-    @router.task
-    @retry_with(RetryPolicy(max_retries=1, exceptions=(TimeoutError,)))
-    async def invoice(invoice_id: str) -> str:
-        attempts.append(invoice_id)
+    @router.task(retry=Retry(max_retries=1, on=(TimeoutError,)))
+    async def invoice(payload: Invoice) -> str:
+        attempts.append(payload.number)
         if len(attempts) == 1:
             raise TimeoutError("Original execution failure")
         if handoff == "post_send":
             raise TimeoutError("Final execution failure")
-        return invoice_id
+        return payload.number
 
     app = RabbitApp(url, exchange=name, queue=name, broker_factory=factory)
     app.include_router(router)
@@ -70,13 +74,15 @@ def test_retry_keeps_the_correct_result_when_publication_raises(
     worker = app.worker().with_result_backend(backend)
     log_name = "papilio_tasks.taskiq.tasks"
     caplog.set_level(INFO, logger=log_name)
-    worker.with_middlewares(RetryMiddleware(), FailAfterSend(), TaskLoggingMiddleware())
+    worker.with_middlewares(
+        SimpleRetryMiddleware(), FailAfterSend(), TaskLoggingMiddleware()
+    )
     worker.is_worker_process = True
 
     async def verify() -> None:
         async with timeout(12), worker, aclosing(worker.listen()) as deliveries:
             async with app.producer() as producer:
-                job = await producer.send(invoice, invoice_id="INV-42")
+                job = await producer.send(invoice, Invoice("INV-42"))
             receiver = Receiver(worker)
             await receiver.callback(await anext(deliveries), raise_err=True)
             if handoff == "transport":

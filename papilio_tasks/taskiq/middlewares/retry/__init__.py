@@ -1,4 +1,10 @@
 from ._policy import RetryPolicy, retry_with
-from .middleware import RetryMiddleware
+from .middleware import RetryMiddleware, SimpleRetryMiddleware, SmartRetryMiddleware
 
-__all__ = ["RetryMiddleware", "RetryPolicy", "retry_with"]
+__all__ = [
+    "RetryMiddleware",
+    "RetryPolicy",
+    "SimpleRetryMiddleware",
+    "SmartRetryMiddleware",
+    "retry_with",
+]

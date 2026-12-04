@@ -2,6 +2,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import cast
 
+from ..._tools.retry import RETRY_LABELS, retry_labels
 from ...schedulers.triggers import Cron, Interval
 from ._native import Exchange, ExchangeType, Queue
 from ._router import RabbitRouter
@@ -109,9 +110,13 @@ def include_routes(
         reserved = {"queue_name", "task_name", "func"}
         if schedule is not None:
             reserved.add("schedule")
+        if "retry" in options:
+            reserved.update(RETRY_LABELS)
         conflicts = reserved.intersection(labels)
         if conflicts:
             raise ValueError(f"Task {name!r} uses reserved labels {sorted(conflicts)}.")
+        if "retry" in options:
+            labels.update(retry_labels(options["retry"]))
         routes[name] = Route(task, name, exchange, queue, schedule, labels)
         handlers.add(id(task))
     _validate_topology(routes.values())

@@ -34,6 +34,13 @@ class TaskLoggingMiddleware(TaskiqMiddleware):
             outcome = "failed"
             level = WARNING
 
+        retry_count: object = message.labels.get("_retries", 0)
+        if isinstance(retry_count, str):
+            try:
+                retry_count = int(retry_count)
+            except ValueError:
+                retry_count = 0
+
         self._logger.log(
             level,
             "Task %s %s",
@@ -42,7 +49,7 @@ class TaskLoggingMiddleware(TaskiqMiddleware):
             extra={
                 "task_id": message.task_id,
                 "task_name": message.task_name,
-                "task_retry_count": message.labels.get("_retries", 0),
+                "task_retry_count": retry_count,
                 "task_outcome": outcome,
                 "task_execution_seconds": result.execution_time,
                 "task_error_type": type(error).__name__ if error is not None else None,

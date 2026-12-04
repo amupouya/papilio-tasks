@@ -53,7 +53,7 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های 
 
 برای نگه‌داری نتیجه، InMemory، Redis، NATS Object Store، Amazon S3، PostgreSQL یا YDB را انتخاب کنید و نتیجهٔ ذخیره‌شده را با شناسهٔ تسک بخوانید. [راهنمای result backend](docs/taskiq/results.md)
 
-اجرای تسک‌ها را لاگ کنید و سیاست retry فوری را کنار هر تسک تعریف کنید. [راهنمای middleware](docs/taskiq/middlewares.md)
+اجرای تسک‌ها را لاگ کنید و سیاست تایپ‌شدهٔ retry را روی تسک RabbitMQ تعریف کنید. worker حالت فوری یا تأخیری را انتخاب می‌کند. [راهنمای middleware](docs/taskiq/middlewares.md)
 
 ## Powered by
 

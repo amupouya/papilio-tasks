@@ -1,9 +1,29 @@
 from collections.abc import Mapping
-from typing import TypedDict
+from dataclasses import dataclass
+from typing import Literal, TypedDict
 
 from .schedulers.triggers import Cron, Interval
 
-__all__ = ["TaskOptions"]
+__all__ = ["Retry", "TaskOptions"]
+
+
+def _is_exception_type(value: object) -> bool:
+    return isinstance(value, type) and issubclass(value, Exception)
+
+
+@dataclass(frozen=True, slots=True)
+class Retry:
+    """Set the number of retries after the first attempt and the matching errors."""
+
+    max_retries: int
+    on: tuple[type[Exception], ...] = (Exception,)
+
+    def __post_init__(self) -> None:
+        if type(self.max_retries) is not int or self.max_retries < 0:
+            raise ValueError("max_retries must be a non-negative integer.")
+        if not self.on or not all(map(_is_exception_type, self.on)):
+            raise ValueError("on must contain one or more Exception types.")
+        object.__setattr__(self, "on", tuple(self.on))
 
 
 class TaskOptions(TypedDict, total=False):
@@ -11,4 +31,5 @@ class TaskOptions(TypedDict, total=False):
 
     name: str
     schedule: Cron | Interval
+    retry: Retry | Literal[False]
     labels: Mapping[str, object]

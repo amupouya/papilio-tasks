@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added typed RabbitMQ retry declarations and Taskiq-backed immediate and delayed retry modes with the original error preserved when handoff cannot be confirmed.
 - Added inline cron and interval schedules, explicit task names and native labels to RabbitMQ routers.
 - Added structured logging for Taskiq attempts with task identity, duration and outcome.
 - Added opt-in immediate Taskiq retries with worker-local exception policies and the original error preserved when publication cannot be confirmed.
