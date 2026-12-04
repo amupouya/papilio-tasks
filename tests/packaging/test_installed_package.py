@@ -72,8 +72,11 @@ for namespace in argv[1:]:
     import_module(namespace)
 
 from papilio_tasks.taskiq import Cron, Interval, Retry, TaskOptions
+from papilio_tasks.taskiq.schedulers import At, Cron as ScheduleCron
 
 assert Cron("* * * * *").expression == "* * * * *"
+assert ScheduleCron is Cron
+assert At.__name__ == 'At'
 assert Interval(10).seconds == 10
 assert Retry(2).on == (Exception,)
 assert set(TaskOptions.__optional_keys__) == {'name', 'schedule', 'retry', 'labels'}
@@ -84,6 +87,16 @@ unexpected = roots - stdlib_module_names - {'papilio_tasks'}
 assert not unexpected, sorted(unexpected)
 """
     run([executable, "-I", "-c", script, *TASKIQ_NAMESPACES], check=True)
+
+
+def test_common_scheduler_import_is_opt_in() -> None:
+    namespace = import_module("papilio_tasks.taskiq.schedulers")
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if "taskiq" in FRAMEWORKS[profile]:
+        assert namespace.Scheduler.__name__ == "Scheduler"
+    else:
+        with pytest.raises(ModuleNotFoundError, match=r"papilio-tasks\[taskiq\]"):
+            _ = namespace.Scheduler
 
 
 def test_installed_cli_help_version_and_optional_runtime() -> None:

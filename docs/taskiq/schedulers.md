@@ -198,7 +198,7 @@ In the application from the [NATS broker guide](nats.md), expose a scheduler in 
 from os import environ
 
 from nats_app import nats
-from papilio_tasks.taskiq.schedulers.composition import Scheduler
+from papilio_tasks.taskiq.schedulers import Scheduler
 from papilio_tasks.taskiq.schedulers.sources.nats import NATSKeyValueScheduleSource
 
 store = NATSKeyValueScheduleSource(
@@ -216,6 +216,35 @@ papilio-tasks scheduler beat nats_scheduler:scheduler
 Run the worker from the NATS broker guide separately. The scheduler uses a publishing JetStream connection and leaves task consumption to the worker. Use a separate source instance with the same bucket, prefix and serializer in the application that writes with `scheduler.schedule()`. Start that instance once per application and close it at shutdown.
 
 Each record uses the native key `{prefix}.{schedule_id}`. Use disjoint prefixes within a shared bucket and valid NATS KV key characters in custom IDs. The source reads the latest live revision, including when a bucket retains history. After dispatch, one-time cleanup removes the dispatched revision only. A replacement written while dispatch is in progress stays in the bucket. [NATS Key-Value storage](https://docs.nats.io/learn/key-value/)
+
+### Change a persisted schedule
+
+With `NATSKeyValueScheduleSource`, keep the handle returned by `schedule()` or recover it with `get_schedule()` after a restart. Use an open source with the same bucket and prefix as beat.
+
+```python
+from datetime import UTC, datetime, timedelta
+
+from papilio_tasks.taskiq.schedulers import At, Scheduler
+from papilio_tasks.taskiq.schedulers.sources.nats import NATSKeyValueScheduleSource
+
+
+async def move_schedule(
+    scheduler: Scheduler, store: NATSKeyValueScheduleSource, schedule_id: str
+) -> None:
+    job = await scheduler.get_schedule(store, schedule_id)
+    if job is None:
+        return
+
+    print(job.status, job.trigger)
+    await job.pause()
+    tomorrow = datetime.now(UTC) + timedelta(days=1)
+    await job.reschedule(At(tomorrow))
+    await job.resume()
+```
+
+Use `await job.unschedule()` to delete the record. A change retains the schedule ID, registered task name, destination and arguments. If a record is changed or removed before a write, `ScheduleConflictError` from `papilio_tasks.taskiq.schedulers` tells the caller to read it again before retrying. An overdue one-time schedule can run on the next scheduler tick after resume. Each trigger on the same task has its own schedule ID and handle.
+
+Run beat with the Papilio `Scheduler` and `NATSKeyValueScheduleSource` for managed schedules. Beat skips paused records and checks stored revisions before enqueueing. A dispatch already admitted to the broker can still complete. Other sources retain their existing scheduling operations. [Taskiq scheduler and handle](https://taskiq-python.github.io/guide/scheduling-tasks.html)
 
 ## Persist schedules in PostgreSQL
 

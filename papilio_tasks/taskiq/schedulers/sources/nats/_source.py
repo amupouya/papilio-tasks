@@ -1,13 +1,19 @@
 from collections.abc import AsyncIterator
-from typing import Self, cast
+from datetime import UTC, datetime
+from typing import cast
 
 try:
     from nats.aio.client import Client
     from nats.js import JetStreamContext
-    from nats.js.errors import BadRequestError, BucketNotFoundError
+    from nats.js.errors import (
+        BadRequestError,
+        BucketNotFoundError,
+        KeyNotFoundError,
+        KeyWrongLastSequenceError,
+    )
     from nats.js.kv import KeyValue
-    from pydantic import PrivateAttr
     from taskiq import ScheduledTask
+    from taskiq.exceptions import ScheduledTaskCancelledError
     from taskiq_nats.schedule_source import NATSKeyValueScheduleSource as _NativeSource
 except ModuleNotFoundError as error:
     if error.name not in {"nats", "taskiq", "taskiq_nats"}:
@@ -18,23 +24,15 @@ except ModuleNotFoundError as error:
         name=error.name,
     ) from error
 
+from ..._managed import ManagedScheduleSource, ScheduleConflictError, StoredSchedule
 
-class _StoredSchedule(ScheduledTask):
-    _revision: int | None = PrivateAttr(default=None)
-
-    @classmethod
-    def from_record(cls, payload: object, revision: int | None) -> Self:
-        schedule = cls.model_validate(payload)
-        schedule._revision = revision
-        return schedule
-
-    @property
-    def revision(self) -> int | None:
-        return self._revision
+_PAUSED_TRIGGER = "_papilio_paused_trigger"
+_TRIGGER_FIELDS = ("time", "cron", "cron_offset", "interval")
+_PAUSED_TIME = datetime.max.replace(tzinfo=UTC).isoformat()
 
 
-class NATSKeyValueScheduleSource(_NativeSource):
-    """Read current Taskiq schedule records from a JetStream KV bucket."""
+class NATSKeyValueScheduleSource(_NativeSource, ManagedScheduleSource):
+    """Read and manage Taskiq schedule records in a JetStream KV bucket."""
 
     async def startup(self) -> None:
         """Connect to JetStream and open or create the bucket."""
@@ -62,25 +60,91 @@ class NATSKeyValueScheduleSource(_NativeSource):
                 if entry is None:
                     break
                 if entry.value:
-                    payload = self.serializer.loadb(entry.value)
-                    schedule = _StoredSchedule.from_record(payload, entry.revision)
-                    schedules[entry.key] = schedule
+                    schedule = self._decode(entry)
+                    if schedule.paused:
+                        schedules.pop(entry.key, None)
+                    else:
+                        schedules[entry.key] = schedule
                 else:
                     schedules.pop(entry.key, None)
         finally:
             await watcher.stop()  # pyright: ignore[reportUnknownMemberType]
         return list(schedules.values())
 
-    async def post_send(self, task: ScheduledTask) -> None:
-        if not isinstance(task, _StoredSchedule):
-            await super().post_send(task)
-            return
-        revision = task.revision
-        if task.time is None or revision is None:
-            return
+    def _decode(self, entry: KeyValue.Entry) -> StoredSchedule:
+        if entry.value is None or entry.revision is None:
+            raise ValueError(f"Incomplete NATS KV schedule {entry.key!r}.")
+        decoded: object = self.serializer.loadb(entry.value)
+        if not isinstance(decoded, dict):
+            return StoredSchedule.from_record(decoded, str(entry.revision))
+        fields = cast("dict[str, object]", decoded)
+        if _PAUSED_TRIGGER in fields:
+            trigger = fields[_PAUSED_TRIGGER]
+            if not isinstance(trigger, dict):
+                raise ValueError(f"Invalid paused trigger for schedule {entry.key!r}.")
+            timing = cast("dict[str, object]", trigger)
+            payload = {**fields, **{key: timing[key] for key in _TRIGGER_FIELDS}}
+            return StoredSchedule.from_record(payload, str(entry.revision), paused=True)
+        return StoredSchedule.from_record(fields, str(entry.revision))
+
+    async def read_schedule(self, schedule_id: str) -> StoredSchedule | None:
         try:
-            await self.kv.delete(f"{self.prefix}.{task.schedule_id}", last=revision)
+            entry = await self.kv.get(f"{self.prefix}.{schedule_id}")
+        except KeyNotFoundError:
+            return None
+        return self._decode(entry)
+
+    async def write_schedule(
+        self, task: ScheduledTask, *, revision: str | None = None, paused: bool = False
+    ) -> StoredSchedule:
+        key = f"{self.prefix}.{task.schedule_id}"
+        payload = task.model_dump(mode="json")
+        if paused:
+            payload[_PAUSED_TRIGGER] = {name: payload[name] for name in _TRIGGER_FIELDS}
+            # Native Taskiq readers can decode the record with a due date far in the future.
+            payload.update(
+                time=_PAUSED_TIME, cron=None, cron_offset=None, interval=None
+            )
+        encoded = self.serializer.dumpb(payload)
+        if revision is None:
+            new_revision = await self.kv.put(key, encoded)
+        else:
+            try:
+                new_revision = await self.kv.update(key, encoded, last=int(revision))
+            except KeyWrongLastSequenceError as error:
+                raise ScheduleConflictError(
+                    f"Schedule {task.schedule_id!r} changed."
+                ) from error
+        return StoredSchedule.from_record(
+            task.model_dump(), str(new_revision), paused=paused
+        )
+
+    async def remove_schedule(self, schedule_id: str, revision: str) -> None:
+        try:
+            await self.kv.delete(f"{self.prefix}.{schedule_id}", last=int(revision))
         except BadRequestError as error:
-            # The schedule was replaced or cancelled while dispatch was in flight.
             if error.err_code not in (10071, 10164):
                 raise
+            raise ScheduleConflictError(f"Schedule {schedule_id!r} changed.") from error
+
+    async def pre_send(self, task: ScheduledTask) -> None:
+        if not isinstance(task, StoredSchedule):
+            return
+        try:
+            entry = await self.kv.get(f"{self.prefix}.{task.schedule_id}")
+        except KeyNotFoundError as error:
+            raise ScheduledTaskCancelledError from error
+        if task.paused or str(entry.revision) != task.revision:
+            raise ScheduledTaskCancelledError
+
+    async def post_send(self, task: ScheduledTask) -> None:
+        if not isinstance(task, StoredSchedule):
+            await super().post_send(task)
+            return
+        if task.time is None:
+            return
+        try:
+            await self.remove_schedule(task.schedule_id, task.revision)
+        except ScheduleConflictError:
+            # The schedule was replaced or cancelled while dispatch was in flight.
+            pass

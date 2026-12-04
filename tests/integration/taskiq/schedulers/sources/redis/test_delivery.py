@@ -11,10 +11,9 @@ from redis.asyncio import Redis
 from taskiq.cli.scheduler.args import SchedulerArgs
 from taskiq.cli.scheduler.run import run_scheduler
 from taskiq.receiver import Receiver
-from taskiq.scheduler.created_schedule import CreatedSchedule
 
 from papilio_tasks.taskiq.brokers.redis import ListQueueBroker, RedisApp, RedisRouter
-from papilio_tasks.taskiq.schedulers.composition import At, Interval, Scheduler
+from papilio_tasks.taskiq.schedulers import At, Interval, ScheduleHandle, Scheduler
 from papilio_tasks.taskiq.schedulers.sources.redis import (
     ListRedisScheduleSource,
     RedisScheduleSource,
@@ -61,7 +60,7 @@ def test_redis_persists_and_delivers_one_time_schedule(
                 cancelled = await scheduler.schedule(
                     writer, invoice, Interval(60, schedule_id="cancel-me"), 99
                 )
-                assert_type(cancelled, CreatedSchedule[int])
+                assert_type(cancelled, ScheduleHandle[int])
                 await cancelled.unschedule()
                 created = await scheduler.schedule(
                     writer,

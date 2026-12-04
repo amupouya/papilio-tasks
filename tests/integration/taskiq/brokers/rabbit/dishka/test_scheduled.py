@@ -13,7 +13,6 @@ from taskiq.brokers.inmemory_broker import InmemoryResultBackend
 from taskiq.cli.scheduler.args import SchedulerArgs
 from taskiq.cli.scheduler.run import run_scheduler
 from taskiq.receiver import Receiver
-from taskiq.scheduler.created_schedule import CreatedSchedule
 
 from papilio_tasks.taskiq.brokers.rabbit import RabbitApp, RabbitRouter
 from papilio_tasks.taskiq.dependencies.dishka import (
@@ -21,7 +20,7 @@ from papilio_tasks.taskiq.dependencies.dishka import (
     service_task,
     setup_dishka,
 )
-from papilio_tasks.taskiq.schedulers.composition import At, Scheduler
+from papilio_tasks.taskiq.schedulers import At, ScheduleHandle, Scheduler
 
 
 def test_persisted_schedule_resolves_its_service_method_only_at_execution() -> None:
@@ -78,7 +77,7 @@ def test_persisted_schedule_resolves_its_service_method_only_at_execution() -> N
                 scheduled = await scheduler.schedule(
                     writer, invoice, due, "INV-42", tag="paid"
                 )
-                assert_type(scheduled, CreatedSchedule[str])
+                assert_type(scheduled, ScheduleHandle[str])
             finally:
                 await writer.shutdown()
 

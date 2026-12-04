@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added lookup, reschedule, pause and resume for NATS KV schedules through `papilio_tasks.taskiq.schedulers`.
 - Added `service_task` to register a Dishka-provided instance method with its typed arguments for producers and schedules.
 - Added typed RabbitMQ retry declarations and Taskiq-backed immediate and delayed retry modes with the original error preserved when handoff cannot be confirmed.
 - Added inline cron and interval schedules, explicit task names and native labels to RabbitMQ routers.

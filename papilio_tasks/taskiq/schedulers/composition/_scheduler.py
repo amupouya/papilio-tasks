@@ -5,13 +5,14 @@ from uuid import NAMESPACE_URL, uuid5
 from taskiq import AsyncBroker, ScheduledTask, ScheduleSource, TaskiqScheduler
 from taskiq.kicker import AsyncKicker
 from taskiq.schedule_sources import LabelScheduleSource
-from taskiq.scheduler.created_schedule import CreatedSchedule
 
 from .._inline import inline_schedules
+from .._managed import DispatchRecord, DispatchSource, ManagedScheduleSource
 from ..triggers import Trigger
 from ._records import inline_record, resolve_task, schedule_record, task_labels
 from ._router import ScheduleRouter
 from ._source import RouterScheduleSource
+from .handle import ScheduleHandle
 
 _Parameters = ParamSpec("_Parameters")
 _Result = TypeVar("_Result")
@@ -47,8 +48,20 @@ class Scheduler(TaskiqScheduler):
         configured_sources: list[ScheduleSource] = [self._router_source]
         if labels:
             configured_sources.append(LabelScheduleSource(broker))
-        configured_sources.extend(sources)
+        configured_sources.extend(
+            DispatchSource(source)
+            if isinstance(source, ManagedScheduleSource)
+            else source
+            for source in sources
+        )
         super().__init__(broker, configured_sources)
+
+    async def on_ready(self, source: ScheduleSource, task: ScheduledTask) -> None:
+        if isinstance(source, DispatchSource):
+            source = source.source
+            if isinstance(task, DispatchRecord):
+                task = task.stored
+        await super().on_ready(source, task)
 
     def include_router(self, router: ScheduleRouter) -> None:
         """Resolve and snapshot a feature's schedules before starting the scheduler."""
@@ -93,7 +106,7 @@ class Scheduler(TaskiqScheduler):
         /,
         *args: _Parameters.args,
         **kwargs: _Parameters.kwargs,
-    ) -> CreatedSchedule[_Result]:
+    ) -> ScheduleHandle[_Result]:
         """Write a task schedule to a caller-managed writable source."""
         target = resolve_task(self.broker, task)
         schedule_id = trigger.schedule_id or self.broker.id_generator()
@@ -104,5 +117,24 @@ class Scheduler(TaskiqScheduler):
             task_labels(target),
             cast("type[_Result] | None", target.return_type),
         )
-        await source.add_schedule(record)
-        return CreatedSchedule(kicker, source, record)
+        if isinstance(source, ManagedScheduleSource):
+            record = await source.write_schedule(record)
+        else:
+            await source.add_schedule(record)
+        return ScheduleHandle(kicker, source, record)
+
+    async def get_schedule(
+        self, source: ScheduleSource, schedule_id: str, /
+    ) -> ScheduleHandle[object] | None:
+        """Read a persisted schedule without resolving or executing its task."""
+        if not isinstance(source, ManagedScheduleSource):
+            raise NotImplementedError(
+                f"The source {type(source).__name__} does not support schedule lookup."
+            )
+        record = await source.read_schedule(schedule_id)
+        if record is None:
+            return None
+        kicker: AsyncKicker[..., object] = AsyncKicker(
+            record.task_name, self.broker, dict(record.labels)
+        )
+        return ScheduleHandle(kicker, source, record)

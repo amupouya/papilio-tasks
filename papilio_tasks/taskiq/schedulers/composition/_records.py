@@ -97,6 +97,17 @@ def schedule_record(
     kwargs: Mapping[str, object],
 ) -> ScheduledTask:
     validate_wire_arguments(task.original_func, args, kwargs)
+    task_fields = {
+        "task_name": task.task_name,
+        "labels": task_labels(task),
+        "schedule_id": schedule_id,
+        "args": [_wire_argument(arg) for arg in args],
+        "kwargs": {key: _wire_argument(value) for key, value in kwargs.items()},
+    }
+    return apply_trigger(task_fields, trigger)
+
+
+def apply_trigger(task_fields: Mapping[str, object], trigger: Trigger) -> ScheduledTask:
     cron: str | None = None
     offset: str | timedelta | None = None
     interval: int | timedelta | None = None
@@ -115,14 +126,12 @@ def schedule_record(
             if time.utcoffset() is None
             else time.astimezone(UTC)
         )
-    return ScheduledTask(
-        task_name=task.task_name,
-        labels=task_labels(task),
-        schedule_id=schedule_id,
-        args=[_wire_argument(arg) for arg in args],
-        kwargs={key: _wire_argument(value) for key, value in kwargs.items()},
-        cron=cron,
-        cron_offset=offset,
-        time=at,
-        interval=interval,
+    return ScheduledTask.model_validate(
+        {
+            **task_fields,
+            "cron": cron,
+            "cron_offset": offset,
+            "time": at,
+            "interval": interval,
+        }
     )
