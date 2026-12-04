@@ -245,3 +245,9 @@ With an existing Dishka container, use the [RabbitMQ producer provider](rabbit-d
 ### Native configuration
 
 String exchange names create direct exchanges. Pass native `Exchange` and `Queue` objects to specify options such as durability or a concrete routing key. `RabbitApp` resolves one destination per task, so its automatic routing supports direct exchanges and topic exchanges with concrete binding keys. A custom `broker_factory(url, exchange, queues)` can configure native options such as QoS or a result backend. Have it create a fresh `AioPikaBroker` for the supplied topology with the native `queue_name` routing label. Use `AioPikaBroker` directly for applications that manage routing patterns or topology themselves. [RabbitMQ adapter documentation](https://github.com/taskiq-python/taskiq-aio-pika)
+
+## Keep task messages compatible
+
+Set `name=` on a router task when its registered name must survive a module or function rename. For an existing task, keep the exact registered name already used in queued messages and saved schedules. Keep its input arguments compatible until those messages and schedules have been processed or migrated.
+
+Create a fresh native broker in the app's `broker_factory`. Apply shared wire settings there with Taskiq's `with_serializer()`, `with_formatter()` or `with_id_generator()`. Use compatible serializers and formatters on senders, workers and beat. Configure process-specific middleware and event handlers on the broker that owns those hooks. The [Redis guide](redis.md#configure-routing-and-delivery) and [RabbitMQ example](#native-configuration) describe each factory's transport options. [Taskiq message format](https://taskiq-python.github.io/guide/message-format.html)

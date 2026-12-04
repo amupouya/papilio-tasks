@@ -14,6 +14,18 @@ papilio-tasks scheduler beat runtime:scheduler --update-interval 10
 
 Each command accepts a target in `module:object` form. Export a configured broker or scheduler instance, or a zero-argument function that returns one. Use `--app-dir` to load the application from another directory. Taskiq runs the worker in child processes. Each child loads its own broker and starts consuming tasks. Run one scheduler beat per set of schedules unless the deployment coordinates dispatch across replicas.
 
+## Load task modules
+
+For Papilio routers, import the feature modules and call `app.include_router()` in the composition module before constructing the broker or scheduler. A feature module can live anywhere on the application's Python import path. Importing it creates its router declarations; including the router registers those declarations with the application.
+
+For tasks that use native `@broker.task` registration, pass module names after the target to import them during startup. Both worker and beat accept these arguments. Import a module only when its decorators and other module-level code should run in that process. Taskiq logs import errors from these extra modules and continues loading the other modules.
+
+```bash
+papilio-tasks broker run my_app.runtime:broker my_app.native_tasks
+```
+
+Opt in to Taskiq's filesystem discovery with `--fs-discover`. It searches the command's current working directory for `**/tasks.py` by default. Change the glob with `--tasks-pattern`. Set the working directory to the directory you want scanned. The `--app-dir` option adds a Python import path for the application target. [Taskiq CLI options](https://taskiq-python.github.io/guide/cli.html)
+
 ## Configure execution and shutdown
 
 ```bash
@@ -23,6 +35,6 @@ papilio-tasks scheduler beat --help
 
 The commands accept the native Taskiq options. For workers, `--workers` sets the number of child processes, `--max-async-tasks` limits asynchronous tasks and `--max-prefetch` sets how many deliveries may wait beyond that limit. Use `--max-fails 1` to exit on the first child failure. Use `--wait-tasks-timeout` and `--shutdown-timeout` to bound the worker's shutdown waits.
 
-For the scheduler, `--update-interval` sets how often it refreshes schedule sources and `--loop-interval` sets how often it checks for due tasks. Use `--send-timeout` to bound an individual dispatch. You can pass task modules explicitly after the target, or opt in to Taskiq's filesystem discovery with `--fs-discover`.
+For the scheduler, `--update-interval` sets how often it refreshes schedule sources and `--loop-interval` sets how often it checks for due tasks. Use `--send-timeout` to bound an individual dispatch.
 
 On POSIX, send `SIGTERM` or press Ctrl+C to stop the processes. The worker uses Taskiq's child-process shutdown. The beat stops the Taskiq scheduler and runs its broker and schedule-source shutdown hooks. [Taskiq CLI options](https://taskiq-python.github.io/guide/cli.html)
