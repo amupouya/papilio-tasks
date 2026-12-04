@@ -10,7 +10,7 @@ from .._inline import inline_schedules
 from .._managed import ManagedScheduleSource
 from ..triggers import Trigger
 from ._dispatch import DispatchRecord, DispatchSource
-from ._records import inline_record, resolve_task, schedule_record, task_labels
+from ._records import TaskResolver, inline_record, schedule_record, task_labels
 from ._router import ScheduleRouter
 from ._source import RouterScheduleSource
 from .handle import ScheduleHandle
@@ -32,6 +32,7 @@ class Scheduler(TaskiqScheduler):
         if broker.is_worker_process:
             raise ValueError("Scheduler requires a broker configured for sending.")
         self._router_source = RouterScheduleSource()
+        self._task_resolver = TaskResolver(broker)
         self._routers: set[ScheduleRouter] = set()
         self._task_counts: dict[str, int] = {}
         declarations = self._router_source.declarations
@@ -80,7 +81,7 @@ class Scheduler(TaskiqScheduler):
         records: dict[str, ScheduledTask] = {}
         counts = self._task_counts.copy()
         for declaration in router.declarations:
-            task = resolve_task(self.broker, declaration.task)
+            task = self._task_resolver.resolve(declaration.task)
             schedule_id = declaration.trigger.schedule_id
             if schedule_id is None:
                 index = counts.get(task.task_name, 0)
@@ -112,7 +113,7 @@ class Scheduler(TaskiqScheduler):
         **kwargs: _Parameters.kwargs,
     ) -> ScheduleHandle[_Result]:
         """Write a task schedule to a caller-managed writable source."""
-        target = resolve_task(self.broker, task)
+        target = self._task_resolver.resolve(task)
         schedule_id = trigger.schedule_id or self.broker.id_generator()
         record = schedule_record(target, trigger, schedule_id, args, kwargs)
         kicker: AsyncKicker[_Parameters, _Result] = AsyncKicker(

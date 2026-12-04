@@ -1,5 +1,5 @@
 from collections.abc import Callable, Mapping
-from dataclasses import asdict, is_dataclass
+from dataclasses import asdict, dataclass, is_dataclass
 from datetime import UTC, datetime, timedelta
 from inspect import signature, unwrap
 from typing import Annotated, cast, get_args, get_origin, get_type_hints
@@ -15,25 +15,60 @@ from ..triggers import Cron, Interval, Trigger
 _DEPENDENCY = type(TaskiqDepends())
 
 
-def resolve_task(
-    broker: AsyncBroker, handler: Callable[..., object]
-) -> AsyncTaskiqDecoratedTask[..., object]:
-    if isinstance(handler, AsyncTaskiqDecoratedTask):
-        if broker.find_task(handler.task_name) is handler and handler.broker is broker:
-            return cast("AsyncTaskiqDecoratedTask[..., object]", handler)
-        raise ValueError(f"Task {handler!r} is not registered with this scheduler.")
+@dataclass(frozen=True, slots=True, eq=False)
+class _Registration:
+    task: AsyncTaskiqDecoratedTask[..., object]
+    handler: Callable[..., object]
+    original: Callable[..., object]
 
-    original = unwrap(handler)
-    matches = [
-        candidate
-        for candidate in broker.get_all_tasks().values()
-        if candidate.broker is broker and unwrap(candidate.original_func) is original
-    ]
-    if len(matches) != 1:
-        raise ValueError(
-            f"Task {handler!r} must have exactly one registration with this scheduler."
-        )
-    return matches[0]
+
+class TaskResolver:
+    def __init__(self, broker: AsyncBroker) -> None:
+        self._broker = broker
+        self._registrations: dict[str, _Registration] = {}
+        self._origins: dict[int, list[AsyncTaskiqDecoratedTask[..., object]]] = {}
+
+    def resolve(
+        self, handler: Callable[..., object]
+    ) -> AsyncTaskiqDecoratedTask[..., object]:
+        broker = self._broker
+        if isinstance(handler, AsyncTaskiqDecoratedTask):
+            if (
+                broker.find_task(handler.task_name) is handler
+                and handler.broker is broker
+            ):
+                return cast("AsyncTaskiqDecoratedTask[..., object]", handler)
+            raise ValueError(f"Task {handler!r} is not registered with this scheduler.")
+
+        # Native registration and Dishka binding can change the broker after
+        # the scheduler is constructed. Only unwrap new or replaced handlers.
+        registrations: dict[str, _Registration] = {}
+        for name, task in broker.get_all_tasks().items():
+            if task.broker is not broker:
+                continue
+            source = task.original_func
+            entry = self._registrations.get(name)
+            if entry is None or entry.task is not task or entry.handler is not source:
+                original = unwrap(source)
+                entry = _Registration(task, source, original)
+            registrations[name] = entry
+
+        if registrations != self._registrations:
+            origins: dict[int, list[AsyncTaskiqDecoratedTask[..., object]]] = {}
+            for entry in registrations.values():
+                origins.setdefault(id(entry.original), []).append(entry.task)
+            self._registrations = registrations
+            self._origins = origins
+
+        matches = self._origins.get(id(handler))
+        if matches is None:
+            original = unwrap(handler)
+            matches = self._origins.get(id(original))
+        if matches is None or len(matches) != 1:
+            raise ValueError(
+                f"Task {handler!r} must have exactly one registration with this scheduler."
+            )
+        return matches[0]
 
 
 def task_labels(task: AsyncTaskiqDecoratedTask[..., object]) -> dict[str, object]:

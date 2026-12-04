@@ -57,6 +57,8 @@ For Azure Service Bus, use `bus.scheduler()` to publish scheduled tasks to the i
 
 For InMemory, use `app.scheduler()` to execute schedules in the beat process itself. [InMemory scheduler example](brokers.md#schedule-and-retry-local-tasks)
 
+Build the scheduler once per process after including the task routers. Inline schedules are prepared during construction. Each call to `schedule()` writes a new record using the broker's existing registration. Repeated calls reuse task identity metadata while checking for changes in the native registry. Reading or modifying a persisted schedule works through its ID.
+
 ## Compose schedules
 
 Install the `taskiq` extra for native and modular schedules. The example uses `taskiq-redis` and a running Redis instance for delivery.

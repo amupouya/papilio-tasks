@@ -2,6 +2,9 @@ from asyncio import Queue, create_task, run, timeout
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from functools import wraps
+from inspect import unwrap
+from unittest.mock import patch
 
 import pytest
 from taskiq.cli.scheduler.args import SchedulerArgs
@@ -128,3 +131,37 @@ def test_router_composition_rejects_collisions_atomically() -> None:
             await source.shutdown()
 
     run(verify())
+
+
+def test_scheduler_reuses_task_identity_and_detects_native_registry_changes() -> None:
+    broker = InMemoryBroker()
+    scheduler = Scheduler(broker)
+
+    async def report() -> None:
+        pass
+
+    @wraps(report)
+    async def stored_report() -> None:
+        await report()
+
+    broker.register_task(stored_report, task_name="report")
+
+    def include_report() -> None:
+        router = ScheduleRouter()
+        router.add(report, Interval(300))
+        scheduler.include_router(router)
+
+    target = "papilio_tasks.taskiq.schedulers.composition._records.unwrap"
+    with patch(target, wraps=unwrap) as resolve_original:
+        include_report()
+        include_report()
+        resolve_original.assert_called_once_with(stored_report)
+
+        broker.register_task(stored_report, task_name="second-report")
+        with pytest.raises(ValueError, match="exactly one registration"):
+            include_report()
+        assert resolve_original.call_count == 2
+
+        broker.local_task_registry.pop("second-report")
+        include_report()
+        assert resolve_original.call_count == 2

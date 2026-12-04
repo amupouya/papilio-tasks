@@ -93,22 +93,31 @@ def setup_dishka(container: AsyncContainer, broker: _Broker) -> _Broker:
             return broker
         raise ValueError("The broker already uses another Dishka container.")
 
+    inspected: dict[str, Callable[..., object]] = {}
+
     def bind() -> None:
+        checked: dict[str, Callable[..., object]] = {}
         bindings: list[
             tuple[
                 AsyncTaskiqDecoratedTask[..., object], Callable[..., Awaitable[object]]
             ]
         ] = []
-        for task in broker.local_task_registry.values():
+        for name, task in broker.local_task_registry.items():
             source = task.original_func
-            if getattr(source, "__papilio_dishka_bound__", False):
+            checked[name] = source
+            if inspected.get(name) is source or getattr(
+                source, "__papilio_dishka_bound__", False
+            ):
                 continue
             invocation = describe(source)
             if invocation is not None:
                 handler = _bind_handler(source, invocation, container)
                 bindings.append((task, handler))
+                checked[name] = handler
         for task, handler in bindings:
             task.original_func = handler
+        inspected.clear()
+        inspected.update(checked)
 
     def on_startup(_state: object) -> None:
         bind()
