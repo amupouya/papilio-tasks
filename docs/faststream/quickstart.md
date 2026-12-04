@@ -1,6 +1,6 @@
 # Build a modular FastStream application
 
-Publish one order event from a separate process. The billing and notifications features receive it through their own RabbitMQ queues. Each feature defines its own subscriber. The worker module composes the routers.
+Publish one order event from a separate process. The billing and notifications features receive it through their own RabbitMQ queues. Each feature defines its own subscriber. The worker module registers both routers on the broker created by `RabbitApp`.
 
 ## Install and start RabbitMQ
 
@@ -177,5 +177,7 @@ app.add_middleware(TimeoutMiddleware(5.0))
 ```
 
 Start the same worker target. The app owns the subscriber broker, middleware and Dishka container, and closes them on shutdown. Use `async with app` when embedding the worker and `app.broker` when you need to access the configured native broker for operations such as declaring an exchange.
+
+For advanced composition, attach another native broker explicitly with FastStream's `app.add_broker()`. App middleware applies to each broker attached before you register the middleware.
 
 [Add retries, Outbox and Inbox to this application](reliability.md).
