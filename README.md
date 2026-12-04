@@ -53,7 +53,7 @@ Run a configured worker with `papilio-tasks broker run` or a scheduler with `pap
 
 Choose InMemory, Redis, NATS Object Store, Amazon S3, PostgreSQL or YDB for results and retrieve saved results by task ID. [Result backend guide](docs/taskiq/results.md)
 
-Log task attempts and declare typed retry policies on supported brokers. Workers select the retry mode and can persist retries for beat to publish, including on ZeroMQ. [Middleware guide](docs/taskiq/middlewares.md)
+Log task attempts and declare typed retry policies on supported brokers. Track whether retries were published directly, stored or dispatched by beat. [Middleware guide](docs/taskiq/middlewares.md)
 
 ## Powered by
 

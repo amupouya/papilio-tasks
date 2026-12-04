@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Logged confirmations for direct retry, schedule storage and managed beat dispatch with task identity and retry number.
 - Added typed InMemory task declarations and local beat execution. Local runtimes drain retries before shutdown.
 - Added typed Service Bus task options and a sending-only beat broker for included queues and topics.
 - Added typed names, recurring schedules, retry policies and labels to YDB task declarations.

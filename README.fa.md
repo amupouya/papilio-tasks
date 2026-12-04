@@ -53,7 +53,7 @@ Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های 
 
 برای نگه‌داری نتیجه، InMemory، Redis، NATS Object Store، Amazon S3، PostgreSQL یا YDB را انتخاب کنید و نتیجهٔ ذخیره‌شده را با شناسهٔ تسک بخوانید. [راهنمای result backend](docs/taskiq/results.md)
 
-اجرای تسک‌ها را لاگ کنید و روی بروکرهای پشتیبانی‌شده سیاست تایپ‌شدهٔ retry تعریف کنید. worker حالت retry را انتخاب می‌کند و می‌تواند تلاش بعدی را برای ارسال توسط beat ذخیره کند. این مسیر در ZeroMQ هم در دسترس است. [راهنمای middleware](docs/taskiq/middlewares.md)
+اجرای تسک‌ها را لاگ کنید و روی بروکرهای پشتیبانی‌شده سیاست تایپ‌شدهٔ retry تعریف کنید. در لاگ می‌توانید نتیجهٔ انتشار مستقیم، ذخیره برای اجرای بعدی یا ارسال retry توسط beat را ببینید. [راهنمای middleware](docs/taskiq/middlewares.md)
 
 ## Powered by
 

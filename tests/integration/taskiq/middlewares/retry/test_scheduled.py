@@ -95,7 +95,9 @@ def test_smart_retry_recovers_a_stored_attempt_without_restarting_beat(
     backend = InmemoryResultBackend[str]()
     worker = app.worker().with_result_backend(backend)
     log_name = "papilio_tasks.taskiq.tasks"
+    retry_log_name = "papilio_tasks.taskiq.retries"
     caplog.set_level(INFO, logger=log_name)
+    caplog.set_level(INFO, logger=retry_log_name)
     middleware = SmartRetryMiddleware(default_delay=1, schedule_source=writer)
     worker.with_middlewares(middleware, TaskLoggingMiddleware())
     worker.is_worker_process = True
@@ -135,6 +137,21 @@ def test_smart_retry_recovers_a_stored_attempt_without_restarting_beat(
                     await sleep(0.1)
                 assert publications == [(job.task_id, stored[0].schedule_id)] * 2
                 assert cleanup_calls == [stored[0].schedule_id] * 2
+                handoffs = [
+                    vars(record)
+                    for record in caplog.records
+                    if record.name == retry_log_name
+                ]
+                assert [
+                    (fields["retry_phase"], fields["retry_outcome"])
+                    for fields in handoffs
+                ] == [
+                    ("store", "confirmed"),
+                    ("dispatch", "unconfirmed"),
+                    ("dispatch", "confirmed"),
+                ]
+                assert all(fields["task_id"] == job.task_id for fields in handoffs)
+                assert all(fields["task_retry_count"] == 1 for fields in handoffs)
             finally:
                 release_send.set()
                 runtime.cancel()

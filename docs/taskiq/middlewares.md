@@ -67,3 +67,17 @@ retry = SmartRetryMiddleware(
 A worker can also use `SmartRetryMiddleware(default_delay=5, schedule_source=writer)`. Start and close the writer with the worker's lifecycle. Each retry attempt uses a schedule ID derived from its task ID and attempt number. Run beat with a separate instance of the same source pointed at the same store and prefix. The original task error is saved if the worker cannot confirm the write. A successful write leaves the result pending until execution resumes. With a Papilio-managed source, a one-time record stays eligible on the next beat refresh after a send failure. Beat retries cleanup separately when the broker has already confirmed publication. A lost broker confirmation can result in repeated delivery. Keep one active beat per schedule namespace if delivery must be coordinated. [Scheduler guide](schedulers.md#change-a-persisted-schedule)
 
 Immediate retry, RabbitMQ delayed queues and Redis-backed beat delivery were verified. Direct retry requires a broker configuration that awaits publication. The Papilio SQS adapters send retries directly and use a stable deduplication ID for each FIFO attempt. Use a schedule source for FIFO retry delays. [SQS retry guide](sqs.md#schedule-and-retry-sqs-tasks) · [Taskiq middleware contract](https://taskiq-python.github.io/extending-taskiq/middleware.html)
+
+## Track retry handoffs
+
+Configure `papilio_tasks.taskiq.retries` at INFO to collect retry handoffs. Warnings cover unconfirmed handoffs and errors raised by a send hook after publication was confirmed. Each record includes `task_name`, `task_id`, `task_retry_count`, `retry_phase`, `retry_outcome` and `retry_error_type`. The record omits arguments, return values and exception messages.
+
+| Phase | Confirmation |
+| --- | --- |
+| `publish` | The worker's broker accepted the direct retry. |
+| `store` | The schedule source accepted the pending retry. |
+| `dispatch` | Beat confirmed broker publication of a retry from a Papilio-managed schedule source. |
+
+`retry_outcome` is `confirmed` or `unconfirmed`. An unconfirmed operation may have failed before publication or lost its acknowledgement after acceptance. A confirmed operation can carry a hook error type while the published retry still owns the next result. Beat cleanup has separate diagnostics.
+
+For counters derived from logs, group by `task_name`, `retry_phase` and `retry_outcome`. Use the logical ID and attempt number to correlate the records of one task. Attach Taskiq's native `OpenTelemetryMiddleware` on each broker that needs general send and execution spans. [Taskiq OpenTelemetry middleware](https://taskiq-python.github.io/available-components/middlewares.html#opentelemetry-middleware)

@@ -59,7 +59,7 @@ def test_retry_keeps_the_correct_result_when_publication_raises(
 
     router = RabbitRouter(queue=name)
 
-    @router.task(retry=Retry(max_retries=1, on=(TimeoutError,)))
+    @router.task(name="billing.invoice", retry=Retry(max_retries=1, on=(TimeoutError,)))
     async def invoice(payload: Invoice) -> str:
         attempts.append(payload.number)
         if len(attempts) == 1:
@@ -73,7 +73,9 @@ def test_retry_keeps_the_correct_result_when_publication_raises(
     backend = InmemoryResultBackend[str]()
     worker = app.worker().with_result_backend(backend)
     log_name = "papilio_tasks.taskiq.tasks"
+    retry_log_name = "papilio_tasks.taskiq.retries"
     caplog.set_level(INFO, logger=log_name)
+    caplog.set_level(INFO, logger=retry_log_name)
     worker.with_middlewares(
         SimpleRetryMiddleware(), FailAfterSend(), TaskLoggingMiddleware()
     )
@@ -111,5 +113,19 @@ def test_retry_keeps_the_correct_result_when_publication_raises(
             assert [vars(log)["task_retry_count"] for log in logs] == [0, 1]
             assert [vars(log)["task_id"] for log in logs] == [job.task_id] * 2
             assert all("INV-42" not in log.getMessage() for log in logs)
+            handoffs = [log for log in caplog.records if log.name == retry_log_name]
+            assert len(handoffs) == 1
+            record = handoffs[0]
+            fields = vars(record)
+            expected = "unconfirmed" if handoff == "transport" else "confirmed"
+            error_type = "ConnectionError" if handoff == "transport" else "RuntimeError"
+            assert fields["task_id"] == job.task_id
+            assert fields["task_name"] == "billing.invoice"
+            assert fields["task_retry_count"] == 1
+            assert fields["retry_phase"] == "publish"
+            assert fields["retry_outcome"] == expected
+            assert fields["retry_error_type"] == error_type
+            assert record.exc_info is None
+            assert "INV-42" not in record.getMessage()
 
     run(verify())

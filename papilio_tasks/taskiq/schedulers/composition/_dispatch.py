@@ -11,6 +11,7 @@ from taskiq.kicker import AsyncKicker
 from taskiq.utils import maybe_awaitable
 
 from ..._tools._publication import TrackedPublication
+from ..._tools.retry import log_retry_handoff
 from .._managed import ManagedScheduleSource, StoredSchedule
 
 _logger = getLogger(__name__)
@@ -93,9 +94,11 @@ class DispatchRecord(ScheduledTask):
             task.task_name, publication, dict(task.labels)
         )
         kicker.with_labels(schedule_id=task.schedule_id).with_task_id(task.task_id)
+        send_error: Exception | None = None
         try:
             await kicker.kiq(*task.args, **task.kwargs)
-        except Exception:
+        except Exception as error:
+            send_error = error
             if not publication.confirmed:
                 raise
             _logger.exception(
@@ -103,6 +106,14 @@ class DispatchRecord(ScheduledTask):
             )
         finally:
             attempt.confirmed = publication.confirmed
+            log_retry_handoff(
+                task_id=task.task_id,
+                task_name=task.task_name,
+                attempt=task.labels.get("_retries"),
+                phase="dispatch",
+                confirmed=publication.confirmed,
+                error=send_error,
+            )
 
 
 class DispatchSource(ScheduleSource):

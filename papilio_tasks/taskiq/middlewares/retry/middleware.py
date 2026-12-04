@@ -1,5 +1,4 @@
 from collections.abc import Iterable
-from logging import getLogger
 from uuid import NAMESPACE_URL, uuid5
 
 try:
@@ -14,11 +13,11 @@ except ModuleNotFoundError as error:
     ) from error
 
 from ..._tools._publication import TrackedPublication
+from ..._tools.retry import log_retry_handoff
 from ._policy import policy_for
 
 __all__ = ["RetryMiddleware", "SimpleRetryMiddleware", "SmartRetryMiddleware"]
 
-_logger = getLogger(__name__)
 _BASE_DELAY = "_papilio_retry_base_delay"
 
 
@@ -63,34 +62,58 @@ class SmartRetryMiddleware(_NativeSmartRetry):
         retry_message = message.model_copy(update={"labels": labels})
         try:
             await super().on_error(retry_message, result, exception)
-        except Exception:
-            _logger.exception("Could not confirm retry for %s", message.task_id)
+        except Exception as error:  # noqa: BLE001 - Taskiq must save the original error.
+            phase = "store" if self.schedule_source is not None else "publish"
+            log_retry_handoff(
+                task_id=message.task_id,
+                task_name=message.task_name,
+                attempt=previous + 1,
+                phase=phase,
+                confirmed=False,
+                error=error,
+            )
 
     async def on_send(
         self, kicker: AsyncKicker[..., object], message: TaskiqMessage, delay: float
     ) -> None:
         # The transport delay belongs to this publication, not to the stored job.
         kicker.labels.pop("delay", None)
+        attempt: object = kicker.labels.get("_retries")
         if self.schedule_source is not None:
-            attempt: object = kicker.labels.get("_retries")
             if type(attempt) is int and kicker.custom_schedule_id is None:
                 name = f"papilio-taskiq/retry/{message.task_id}/{attempt}"
                 schedule_id = uuid5(NAMESPACE_URL, name)
                 kicker.with_schedule_id(schedule_id.hex)
             await super().on_send(kicker, message, delay)
+            log_retry_handoff(
+                task_id=message.task_id,
+                task_name=message.task_name,
+                attempt=attempt,
+                phase="store",
+                confirmed=True,
+            )
             return
 
         publication = TrackedPublication(kicker.broker)
         kicker.with_broker(publication)
+        hook_error: Exception | None = None
         try:
             if delay == 0:
                 await kicker.kiq(*message.args, **message.kwargs)
             else:
                 await super().on_send(kicker, message, delay)
-        except Exception:
+        except Exception as error:
             if not publication.confirmed:
                 raise
-            _logger.exception("A send hook failed after retry for %s", message.task_id)
+            hook_error = error
+        log_retry_handoff(
+            task_id=message.task_id,
+            task_name=message.task_name,
+            attempt=attempt,
+            phase="publish",
+            confirmed=publication.confirmed,
+            error=hook_error,
+        )
 
 
 class SimpleRetryMiddleware(SmartRetryMiddleware):
