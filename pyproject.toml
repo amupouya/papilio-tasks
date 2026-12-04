@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "papilio-tasks"
 version = "4.0.0"
-description = "Taskiq jobs and schedules and FastStream events for modular Python applications"
+description = "Modular Python jobs, schedules, events, and pipelines with Taskiq, FastStream, and Dramatiq"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -64,6 +64,7 @@ faststream-all = [
 ]
 dramatiq = ["dramatiq>=2.2.1,<2.3"]
 dramatiq-cli = ["papilio-tasks[dramatiq]", "rich>=14.1,<16"]
+dramatiq-dishka = ["papilio-tasks[dramatiq]", "dishka>=1.10.1,<2"]
 dramatiq-rabbitmq = ["dramatiq[rabbitmq]>=2.2.1,<2.3"]
 dramatiq-redis = ["dramatiq[redis]>=2.2.1,<2.3"]
 dramatiq-all = ["papilio-tasks[dramatiq-cli,dramatiq-rabbitmq,dramatiq-redis]"]

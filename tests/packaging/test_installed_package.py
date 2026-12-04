@@ -55,6 +55,7 @@ FRAMEWORKS = {
     "faststream-inbox-postgresql": set[str](),
     "dramatiq": {"dramatiq"},
     "dramatiq-cli": {"dramatiq"},
+    "dramatiq-dishka": {"dramatiq", "dishka"},
     "dramatiq-rabbitmq": {"dramatiq"},
     "dramatiq-redis": {"dramatiq"},
     "all": {"dramatiq", "faststream", "taskiq"},
@@ -437,6 +438,22 @@ def test_dramatiq_brokers_are_independently_installable() -> None:
             extra = "dramatiq" if profile == "base" else f"dramatiq-{backend}"
             with pytest.raises(ModuleNotFoundError, match=rf"papilio-tasks\[{extra}\]"):
                 import_module(namespace)
+
+
+def test_dramatiq_dishka_has_its_own_extra() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if profile != "base" and not profile.startswith("dramatiq"):
+        pytest.skip("Dramatiq isolation is checked in its own profiles.")
+
+    namespace = "papilio_tasks.dramatiq.dependencies.dishka"
+    if profile == "dramatiq-dishka":
+        integration = import_module(namespace)
+        assert integration.ProducerProvider.__name__ == "ProducerProvider"
+    else:
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[dramatiq-dishka\]"
+        ):
+            import_module(namespace)
 
 
 def test_dramatiq_cli_delegates_native_worker_options() -> None:

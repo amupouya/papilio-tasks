@@ -126,6 +126,8 @@ jobs:
           - python-version: '3.11'
             profile: dramatiq-cli
           - python-version: '3.11'
+            profile: dramatiq-dishka
+          - python-version: '3.11'
             profile: dramatiq-rabbitmq
           - python-version: '3.11'
             profile: dramatiq-redis
@@ -204,7 +206,7 @@ jobs:
           PAPILIO_TEST_RABBITMQ_URL: amqp://guest:guest@127.0.0.1:5672/
           PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:6379/0
         run: |
-          bash "$GITHUB_WORKSPACE/scripts/install-test-wheel.sh" dramatiq-all
+          bash "$GITHUB_WORKSPACE/scripts/install-test-wheel.sh" dramatiq-all,dramatiq-dishka
           python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/dramatiq"
 
   taskiq-brokers:
