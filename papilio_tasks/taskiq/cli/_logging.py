@@ -2,7 +2,7 @@ import sys
 from collections.abc import Generator
 from contextlib import contextmanager
 from importlib.util import find_spec
-from logging import Handler, getLogger
+from logging import Handler, LogRecord, getLogger
 from os import environ
 
 
@@ -20,9 +20,16 @@ def install_terminal_logging(level: int | None) -> Handler | None:
 
     from rich.console import Console
     from rich.logging import RichHandler
+    from rich.text import Text
+    from rich.theme import Theme
 
-    console = Console(file=sys.stderr)
-    handler = RichHandler(
+    class TerminalLogHandler(RichHandler):
+        def get_level_text(self, record: LogRecord) -> Text:
+            return Text(" ▕ ", style=f"logging.level.{record.levelname.lower()}")
+
+    theme = Theme({"logging.level.debug": "blue", "logging.level.info": "cyan"})
+    console = Console(file=sys.stderr, theme=theme)
+    handler = TerminalLogHandler(
         console=console,
         rich_tracebacks=True,
         show_time=False,
