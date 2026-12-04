@@ -17,4 +17,10 @@ def test_version_matches_public_documentation() -> None:
 
     changelog_path = ROOT / "CHANGELOG.md"
     changelog = changelog_path.read_text(encoding="utf-8")
-    assert f"## {version}\n" in changelog
+    sections = f"\n{changelog}".split("\n## ")
+    headings_and_notes = (section.partition("\n") for section in sections)
+    matching_notes = [
+        notes for heading, _, notes in headings_and_notes if heading == version
+    ]
+    assert len(matching_notes) == 1
+    assert matching_notes[0].strip(), f"Release {version} needs notes in the changelog."
