@@ -25,7 +25,43 @@ Version 2.0.0 provides the Taskiq integration for typed tasks, modular broker ro
 
 Build and verify the distribution from this checkout with the [development and release guide](docs/development.md).
 
-## Install from a checkout
+## Quickstart
+
+Install the published Taskiq extra with pip. For a checkout before publication, use `bash scripts/setup-dev.sh taskiq` and `source .venv/bin/activate`.
+
+```bash
+python -m pip install 'papilio-tasks[taskiq]'
+```
+
+Save as `jobs.py`.
+
+```python
+import asyncio
+
+from papilio_tasks.taskiq.brokers.memory import InMemoryBroker
+
+broker = InMemoryBroker()
+
+
+@broker.task
+async def add_one(value: int) -> int:
+    return value + 1
+
+
+async def main() -> None:
+    async with broker:
+        job = await add_one.kiq(41)
+        result = await job.wait_result(timeout=5)
+        print(result.return_value)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Run `python jobs.py` to print `42`. For a separate worker and publisher, select a shared broker such as RabbitMQ or Redis. Install its extra with `python -m pip install 'papilio-tasks[taskiq-rabbit]'` or `python -m pip install 'papilio-tasks[taskiq-redis]'`. [Worker and beat commands](docs/taskiq/cli.md)
+
+## Broker extras and development setup
 
 From the repository root, run the command for your broker, then activate the environment with `source .venv/bin/activate`. To set up all brokers and Dishka for local development, run `bash scripts/setup-dev.sh`.
 

@@ -25,7 +25,43 @@
 
 روش ساخت و بررسی بسته از همین پوشه در [راهنمای توسعه و انتشار](docs/development.md) آمده است.
 
-## نصب از پوشهٔ پروژه
+## شروع سریع
+
+افزونهٔ Taskiq را پس از انتشار با pip نصب کنید. برای استفاده از پوشهٔ پروژه پیش از انتشار، `bash scripts/setup-dev.sh taskiq` و بعد `source .venv/bin/activate` را اجرا کنید.
+
+```bash
+python -m pip install 'papilio-tasks[taskiq]'
+```
+
+این نمونه را در `jobs.py` ذخیره کنید.
+
+```python
+import asyncio
+
+from papilio_tasks.taskiq.brokers.memory import InMemoryBroker
+
+broker = InMemoryBroker()
+
+
+@broker.task
+async def add_one(value: int) -> int:
+    return value + 1
+
+
+async def main() -> None:
+    async with broker:
+        job = await add_one.kiq(41)
+        result = await job.wait_result(timeout=5)
+        print(result.return_value)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+`python jobs.py` عدد `42` را چاپ می‌کند. اگر worker و فرستنده در فرایندهای جدا اجرا می‌شوند، از یک بروکر مشترک مثل RabbitMQ یا Redis استفاده کنید. افزونهٔ بروکر را با `python -m pip install 'papilio-tasks[taskiq-rabbit]'` یا `python -m pip install 'papilio-tasks[taskiq-redis]'` نصب کنید. [دستورهای worker و beat](docs/taskiq/cli.md)
+
+## افزونه‌های بروکر و محیط توسعه
 
 دستور بروکر موردنیاز را از ریشهٔ پروژه اجرا کنید، سپس با `source .venv/bin/activate` محیط را فعال کنید. برای نصب همهٔ بروکرها و Dishka در محیط توسعه، `bash scripts/setup-dev.sh` را اجرا کنید.
 

@@ -2,14 +2,17 @@
 
 The `papilio-tasks` command ships with the base package. Run `papilio-tasks --help` or `papilio-tasks --version` to see the commands and installed version. To run a worker or scheduler, install the extra for your broker.
 
+Worker and beat startup show a butterfly, the installed version and the import target once on the parent terminal. Redirected output contains the regular runtime logs. Set `NO_COLOR=1` for plain ASCII in an interactive terminal.
+
 ## Run a worker and a scheduler
 
-The [Redis scheduler example](schedulers.md#compose-schedules) defines the targets below. Set up the environment from the repository root.
+The [Redis scheduler example](schedulers.md#compose-schedules) defines the targets below. Install the Redis extra from the published package.
 
 ```bash
-bash scripts/setup-dev.sh taskiq-redis
-source .venv/bin/activate
+python -m pip install 'papilio-tasks[taskiq-redis]'
 ```
+
+For development from a checkout, use `bash scripts/setup-dev.sh taskiq-redis` and `source .venv/bin/activate` from the repository root.
 
 Start Redis, then run each command in its own activated terminal from the example's application directory.
 
