@@ -8,7 +8,8 @@ from papilio_tasks.taskiq.brokers.memory import InMemoryApp, InMemoryBroker
 
 
 def test_in_memory_app_rejects_duplicate_registration_atomically() -> None:
-    broker = create_autospec(InMemoryBroker, instance=True, spec_set=True)
+    broker = create_autospec(InMemoryBroker(), spec_set=True)
+    broker._running_tasks = set()
     native_broker = cast(InMemoryBroker, broker)
     app = InMemoryApp(broker_factory=lambda: native_broker)
 

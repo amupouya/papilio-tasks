@@ -55,6 +55,8 @@ For YDB, one beat broker can send to multiple topics. Use `topics=` when buildin
 
 For Azure Service Bus, use `bus.scheduler()` to publish scheduled tasks to the included queues and topics from one beat process. [Service Bus scheduler example](service-bus.md#schedule-and-retry-service-bus-tasks)
 
+For InMemory, use `app.scheduler()` to execute schedules in the beat process itself. [InMemory scheduler example](brokers.md#schedule-and-retry-local-tasks)
+
 ## Compose schedules
 
 Install the `taskiq` extra for native and modular schedules. The example uses `taskiq-redis` and a running Redis instance for delivery.

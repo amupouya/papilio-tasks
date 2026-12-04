@@ -1,11 +1,21 @@
-from asyncio import run, sleep
-from typing import assert_type
+from asyncio import Event, TaskGroup, create_task, run, sleep, timeout
+from typing import assert_type, cast
 
 import pytest
-from taskiq import TaskiqEvents, TaskiqState
+from taskiq import Context, TaskiqDepends, TaskiqEvents, TaskiqMessage, TaskiqState
+from taskiq.cli.scheduler.args import SchedulerArgs
+from taskiq.cli.scheduler.run import run_scheduler
 from taskiq.task import AsyncTaskiqTask
 
-from papilio_tasks.taskiq.brokers.memory import InMemoryApp, InMemoryBroker
+from papilio_tasks.taskiq import Cron, Interval, Retry, TaskOptions
+from papilio_tasks.taskiq.brokers.memory import (
+    InMemoryApp,
+    InMemoryBroker,
+    InMemoryRouter,
+)
+from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
+
+_CONTEXT = cast(Context, TaskiqDepends())
 
 
 def test_in_memory_brokers_keep_task_registrations_independent() -> None:
@@ -94,5 +104,100 @@ def test_in_memory_app_runs_modules_on_one_broker_and_drains_on_exit() -> None:
             next_job = await next_invoice_task.kiq(invoice_id="inv-43")
             next_invoice = await next_job.wait_result(timeout=5)
             assert next_invoice.return_value == "INV-43"
+
+    run(verify())
+
+
+def test_in_memory_executes_typed_schedules_and_drains_retries() -> None:
+    billing = InMemoryRouter()
+    options: TaskOptions = {
+        "name": "billing.close_day",
+        "schedule": Cron("* * * * *", offset="Asia/Tehran", schedule_id="daily"),
+        "retry": Retry(1, on=(TimeoutError,)),
+        "labels": {"feature": "billing", "level": 2},
+    }
+
+    async def verify() -> None:
+        manual: list[TaskiqMessage] = []
+        scheduled: dict[str, TaskiqMessage] = {}
+        retry_started = Event()
+        allow_retry = Event()
+        schedules_ran = Event()
+        events: list[str] = []
+
+        def factory() -> InMemoryBroker:
+            broker = InMemoryBroker().with_middlewares(SimpleRetryMiddleware())
+
+            @broker.on_event(TaskiqEvents.CLIENT_SHUTDOWN)
+            def close(_: TaskiqState) -> None:
+                events.append("closed")
+
+            return broker
+
+        @billing.task(**options)
+        async def close_day(context: Context = _CONTEXT) -> str:
+            message = context.message
+            if "schedule_id" in message.labels:
+                scheduled[message.task_name] = message
+                if len(scheduled) == 2:
+                    schedules_ran.set()
+                return "closed"
+            manual.append(message)
+            if len(manual) == 1:
+                raise TimeoutError("Billing is temporarily unavailable")
+            retry_started.set()
+            await allow_retry.wait()
+            events.append("retried")
+            return "closed"
+
+        @billing.task(name="billing.refresh", schedule=Interval(300), retry=False)
+        async def refresh(context: Context = _CONTEXT) -> None:
+            message = context.message
+            scheduled[message.task_name] = message
+            if len(scheduled) == 2:
+                schedules_ran.set()
+
+        async def release_retry() -> None:
+            await retry_started.wait()
+            await sleep(0)
+            allow_retry.set()
+
+        app = InMemoryApp(broker_factory=factory)
+        app.include_router(billing)
+
+        async with timeout(12):
+            async with TaskGroup() as jobs:
+                jobs.create_task(release_retry())
+                async with app.run() as runner:
+                    task = runner.task(close_day)
+                    job = await task.kiq()
+                    assert_type(job, AsyncTaskiqTask[str])
+
+            assert events == ["retried", "closed"]
+            result = await job.get_result()
+            assert result.raise_for_error().return_value == "closed"
+            assert [message.task_id for message in manual] == [job.task_id] * 2
+            assert manual[0].task_name == "billing.close_day"
+            assert manual[0].labels["feature"] == "billing"
+            assert manual[0].labels["level"] == 2
+            assert manual[0].labels["max_retries"] == 2
+            assert manual[1].labels["_retries"] == 1
+
+            scheduler = app.scheduler()
+            arguments = SchedulerArgs(scheduler, [], configure_logging=False)
+            runtime = create_task(run_scheduler(arguments))
+            try:
+                await schedules_ran.wait()
+                daily = scheduled["billing.close_day"]
+                interval = scheduled["billing.refresh"]
+                assert daily.labels["schedule_id"] == "daily"
+                assert daily.labels["feature"] == "billing"
+                assert interval.labels["schedule_id"]
+                assert interval.labels["retry_on_error"] is False
+            finally:
+                runtime.cancel()
+                await runtime
+
+        assert events == ["retried", "closed", "closed"]
 
     run(verify())

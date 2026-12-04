@@ -83,7 +83,44 @@ if __name__ == "__main__":
 
 `python local_app.py` prints `INV-42 3`. `include_tasks()` accepts Python functions and rejects duplicate task names as a group. `runner.task()` resolves the original function to its native Taskiq handle and raises `ValueError` if the function is unavailable in that run.
 
-Each `app.run()` owns a fresh broker. Use its task handles inside that context. At exit, the app calls Taskiq's `wait_all()` for jobs already running, then shuts down the broker. Pass a `broker_factory` that returns a fresh `InMemoryBroker` to customize native settings such as result retention or `await_inplace`. [Taskiq InMemory broker documentation](https://taskiq-python.github.io/available-components/brokers.html#inmemorybroker)
+Each `app.run()` owns a fresh broker. Use its task handles inside that context. At exit, the app waits for running jobs and any work they enqueue, then shuts down the broker. Pass a `broker_factory` that returns a fresh `InMemoryBroker` to customize native settings such as result retention or `await_inplace`. [Taskiq InMemory broker documentation](https://taskiq-python.github.io/available-components/brokers.html#inmemorybroker)
+
+## Schedule and retry local tasks
+
+Use an `InMemoryRouter` when a feature needs named tasks, cron or interval schedules, retry policies or native labels. Save this example as `local_beat.py`.
+
+```python
+from papilio_tasks.taskiq import Interval, Retry
+from papilio_tasks.taskiq.brokers.memory import (
+    InMemoryApp,
+    InMemoryBroker,
+    InMemoryRouter,
+)
+from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
+
+billing = InMemoryRouter()
+
+
+@billing.task(
+    name="billing.refresh",
+    schedule=Interval(30),
+    retry=Retry(2, on=(TimeoutError,)),
+)
+async def refresh() -> None:
+    print("Refreshed billing cache", flush=True)
+
+
+def broker_factory() -> InMemoryBroker:
+    broker = InMemoryBroker()
+    return broker.with_middlewares(SimpleRetryMiddleware())
+
+
+app = InMemoryApp(broker_factory=broker_factory)
+app.include_router(billing)
+scheduler = app.scheduler()
+```
+
+Run `papilio-tasks scheduler beat local_beat:scheduler`. The beat process executes `refresh` on its first tick and every 30 seconds. It drains running jobs and immediate retries on shutdown. The same application supports manual execution with `await runner.task(refresh).kiq()` inside `app.run()`. Each runtime has its own broker and in-memory results. [Scheduler guide](schedulers.md) · [Retry middleware guide](middlewares.md#retry-selected-task-errors)
 
 ## Deliver a task through RabbitMQ
 
