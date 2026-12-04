@@ -45,7 +45,7 @@ Pass optional Taskiq or application labels as `labels={...}`. `TaskOptions` type
 
 An inline schedule supplies no message arguments. Use `ScheduleRouter.add()` for calls with arguments or for additional schedules. The scheduler checks argument binding, cron field count and timezone, whole-second intervals and duplicate IDs during composition. An inline schedule ID is derived from the registered task name unless `schedule_id=` is explicit. Taskiq generates a new task ID for each dispatch. [Taskiq scheduling](https://taskiq-python.github.io/guide/scheduling-tasks.html)
 
-Redis routers support the same inline options. Select the queue or Streams used by the scheduled tasks when creating their sending broker. [Redis scheduler example](redis.md#schedule-and-retry-redis-tasks)
+Redis and NATS routers support the same inline options. Select the queues, Streams or subjects used by the scheduled tasks when creating their sending broker. [Redis scheduler example](redis.md#schedule-and-retry-redis-tasks) · [NATS scheduler example](nats.md#schedule-and-retry-nats-tasks)
 
 ## Compose schedules
 

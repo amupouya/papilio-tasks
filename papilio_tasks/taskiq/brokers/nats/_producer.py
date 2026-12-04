@@ -20,7 +20,7 @@ async def open_producer(
     try:
         publications = {
             route.handler: publication(
-                route.handler, route.name, nats_subject=route.subject
+                route.handler, route.name, nats_subject=route.subject, **route.labels
             )
             for route in routes.values()
         }

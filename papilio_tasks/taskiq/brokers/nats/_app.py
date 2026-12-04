@@ -6,7 +6,12 @@ from hashlib import blake2s
 from types import FunctionType
 from typing import Generic, Protocol, TypeVar, cast
 
-from ..._tools.registration import copy_task_function
+from ..._tools.registration import (
+    copy_task_function,
+    registration_name,
+    registration_options,
+)
+from ...schedulers._inline import store_inline_schedules
 from ._brokers import NatsBroker, PullBasedJetStreamBroker, PushBasedJetStreamBroker
 from ._native import ConsumerConfig
 from ._producer import NatsProducer, NatsTransport, open_producer
@@ -67,12 +72,22 @@ class NatsApp(Generic[_Broker]):
             else validate_subject(router.subject)
         )
         routes = self._routes.copy()
-        for handler, override in router.tasks:
-            name = f"{handler.__module__}:{handler.__name__}"
+        handlers = {route.handler for route in routes.values()}
+        for declaration in router.declarations:
+            handler = declaration.handler
+            options = declaration.options
+            name = registration_name(handler, options)
             if name in routes:
                 raise ValueError(f"Task {name!r} is already registered.")
+            if handler in handlers:
+                raise ValueError(f"Task handler for {name!r} is already registered.")
+            override = declaration.subject
             destination = subject if override is None else validate_subject(override)
-            routes[name] = Route(handler, name, destination)
+            schedule, labels = registration_options(
+                name, options, route_labels={"nats_subject"}
+            )
+            routes[name] = Route(handler, name, destination, schedule, labels)
+            handlers.add(handler)
         self._routes = routes
 
     def _broker(self, subject: str, routes: Mapping[str, Route]) -> _Broker:
@@ -118,8 +133,16 @@ class NatsApp(Generic[_Broker]):
             original = cast(FunctionType, route.handler)
             handler = copy_task_function(original)
             broker.register_task(
-                handler, task_name=route.name, nats_subject=route.subject
+                handler,
+                task_name=route.name,
+                nats_subject=route.subject,
+                **route.labels,
             )
+        inline = {
+            route.name: route.schedule for route in routes if route.schedule is not None
+        }
+        if inline:
+            store_inline_schedules(broker, inline)
         return broker
 
     def producer(self) -> AbstractAsyncContextManager[NatsProducer]:

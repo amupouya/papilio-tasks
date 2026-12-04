@@ -77,6 +77,37 @@ With JetStream, each app factory uses one stream for its task subjects. Set `str
 
 Enter `nats.producer()` once during a long-running sender's lifespan. It uses one connection for all app subjects and publishes JetStream tasks without creating a consumer. Finish outstanding sends before exiting the context.
 
-Use the same extra to [store Taskiq schedules in JetStream KV](schedulers.md#persist-schedules-in-nats).
-
 Use the [NATS Object Store result backend](results.md#store-results-in-nats-object-store) to retain results and progress in JetStream.
+
+## Schedule and retry NATS tasks
+
+Add this task to `billing_tasks.py` on the same `billing` router.
+
+```python
+from papilio_tasks.taskiq import Cron, Retry
+
+
+@billing.task(
+    name="billing.close_day",
+    subject="papilio.jobs.closing",
+    schedule=Cron("0 2 * * *", offset="Asia/Tehran"),
+    retry=Retry(2, on=(TimeoutError,)),
+    labels={"feature": "billing"},
+)
+async def close_day() -> None:
+    print("Closed billing day", flush=True)
+```
+
+Use the shared app to expose both entrypoints in `nats_worker.py`.
+
+```python
+from nats_app import nats
+
+from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
+from papilio_tasks.taskiq.schedulers import Scheduler
+
+broker = nats.worker(subject="papilio.jobs.*").with_middlewares(SimpleRetryMiddleware())
+scheduler = Scheduler(nats.worker(subject="papilio.jobs.*"))
+```
+
+Run the worker with `papilio-tasks broker run nats_worker:broker` and beat with `papilio-tasks scheduler beat nats_worker:scheduler`. Beat publishes `close_day` on `papilio.jobs.closing` at 02:00 Tehran time. Use `Interval(seconds)` for a fixed cadence or `ScheduleRouter.add()` for a scheduled call that needs arguments. Start the Core NATS worker before beat so the subscription is active. For JetStream, use a stream that covers the task's subject. [Scheduler guide](schedulers.md) · [Retry middleware guide](middlewares.md#retry-selected-task-errors) · [Persist schedules in JetStream KV](schedulers.md#persist-schedules-in-nats)
