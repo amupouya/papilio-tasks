@@ -1,17 +1,18 @@
 from dataclasses import dataclass
-from typing import Generic, TypeVar
+from typing import TypeVar
 
+from ..._events import EVENT_NAME_HEADER, TRANSPORT_HEADER, Event
 from ._native import AioPikaSendableMessage, RabbitExchange
 
 Payload = TypeVar("Payload", bound=AioPikaSendableMessage)
+EXCHANGE_HEADER = "papilio-rabbit-exchange"
+ROUTING_KEY_HEADER = "papilio-rabbit-routing-key"
 
 
 @dataclass(frozen=True, slots=True, init=False)
-class RabbitEvent(Generic[Payload]):
+class RabbitEvent(Event[Payload]):
     """Associate a payload type with its stable name and RabbitMQ destination."""
 
-    model: type[Payload]
-    name: str
     exchange: RabbitExchange
     routing_key: str
 
@@ -32,3 +33,11 @@ class RabbitEvent(Generic[Payload]):
         object.__setattr__(self, "name", name)
         object.__setattr__(self, "exchange", resolved)
         object.__setattr__(self, "routing_key", routing_key)
+
+    def outbox_headers(self) -> dict[str, str]:
+        return {
+            EVENT_NAME_HEADER: self.name,
+            TRANSPORT_HEADER: "rabbit",
+            EXCHANGE_HEADER: self.exchange.name,
+            ROUTING_KEY_HEADER: self.routing_key,
+        }

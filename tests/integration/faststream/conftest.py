@@ -17,3 +17,11 @@ def postgres_dsn() -> str:
     if dsn is None:
         pytest.skip("Set PAPILIO_TEST_POSTGRESQL_DSN to run outbox tests.")
     return dsn
+
+
+@pytest.fixture
+def kafka_servers() -> str:
+    servers = environ.get("PAPILIO_TEST_KAFKA_SERVERS")
+    if servers is None:
+        pytest.skip("Set PAPILIO_TEST_KAFKA_SERVERS to run FastStream delivery tests.")
+    return servers

@@ -46,6 +46,7 @@ faststream-outbox-postgresql-dishka = ["papilio-tasks[faststream-outbox-postgres
 faststream-redis = ["faststream[redis]>=0.7.9,<0.8"]
 faststream-nats = ["faststream[nats]>=0.7.9,<0.8"]
 faststream-kafka = ["faststream[kafka]>=0.7.9,<0.8"]
+faststream-kafka-dishka = ["papilio-tasks[faststream-kafka]", "dishka>=1.10.1,<2"]
 faststream-confluent = ["faststream[confluent]>=0.7.9,<0.8"]
 faststream-mqtt = ["faststream[mqtt]>=0.7.9,<0.8"]
 faststream-all = [
