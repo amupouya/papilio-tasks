@@ -1,14 +1,13 @@
 from asyncio import timeout
-from collections.abc import AsyncIterator, Iterable, Mapping
+from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import AsyncExitStack
 from re import ASCII, fullmatch
-from typing import Protocol, Self, cast
+from typing import Protocol, cast
 from uuid import UUID
 
 try:
-    from pydantic import PrivateAttr
-    from taskiq import ScheduledTask, ScheduleSource
-    from taskiq.serializers import PickleSerializer
+    from taskiq import ScheduledTask
+    from taskiq.exceptions import ScheduledTaskCancelledError
     from ydb import PrimitiveType, TypedValue
     from ydb.aio.driver import DriverConfig
     from ydb.aio.query import QuerySession, QuerySessionPool
@@ -23,29 +22,30 @@ except ModuleNotFoundError as error:
         name=error.name,
     ) from error
 
+from ..._managed import ManagedScheduleSource, ScheduleConflictError
+from ._records import ScheduleRecord
+
 _READ_RETRIES = RetrySettings(max_retries=3, idempotent=True)
+_DECLARE_ID = "DECLARE $id AS Uuid; "
 
 
 class _ResultSet(Protocol):
     @property
-    def rows(self) -> Iterable[Mapping[str, object]]: ...
+    def rows(self) -> Sequence[Mapping[str, object]]: ...
 
 
-class _StoredSchedule(ScheduledTask):
-    _payload: bytes = PrivateAttr()
-
-    @classmethod
-    def from_record(cls, task: ScheduledTask, payload: bytes) -> Self:
-        schedule = cls.model_validate(task, from_attributes=True)
-        schedule._payload = payload
-        return schedule
-
-    @property
-    def payload(self) -> bytes:
-        return self._payload
+def _schedule_key(schedule_id: str) -> TypedValue:
+    return TypedValue(UUID(schedule_id), PrimitiveType.UUID)
 
 
-class YdbScheduleSource(ScheduleSource):
+def _schedule_payload(row: Mapping[str, object]) -> bytes:
+    payload = row["schedule"]
+    if not isinstance(payload, bytes):
+        raise TypeError("YDB schedule records must contain bytes.")
+    return payload
+
+
+class YdbScheduleSource(ManagedScheduleSource):
     """Persist native UUID-keyed Taskiq schedule records in YDB."""
 
     def __init__(
@@ -68,7 +68,6 @@ class YdbScheduleSource(ScheduleSource):
         self._declare = declare
         self._resources: AsyncExitStack | None = None
         self._pool: QuerySessionPool | None = None
-        self._serializer = PickleSerializer()
 
     async def startup(self) -> None:
         """Connect and bind the schedule table without modifying stored rows."""
@@ -123,53 +122,105 @@ class YdbScheduleSource(ScheduleSource):
             results = cast("AsyncIterator[_ResultSet]", stream)
             async for result in results:
                 for row in result.rows:
-                    payload = row["schedule"]
-                    if not isinstance(payload, bytes):
-                        raise TypeError("YDB schedule records must contain bytes.")
-                    task = self._serializer.loadb(payload)
-                    if not isinstance(task, ScheduledTask):
-                        raise TypeError(
-                            "YDB schedule records must contain a ScheduledTask."
-                        )
-                    schedules.append(_StoredSchedule.from_record(task, payload))
+                    payload = _schedule_payload(row)
+                    record = ScheduleRecord.from_payload(payload)
+                    if not record.paused:
+                        schedules.append(record)
         return schedules
 
+    async def read_schedule(self, schedule_id: str) -> ScheduleRecord | None:
+        payload = await self._read_payload(schedule_id)
+        return ScheduleRecord.from_payload(payload) if payload is not None else None
+
+    async def _read_payload(self, schedule_id: str) -> bytes | None:
+        query = f"{_DECLARE_ID}SELECT schedule FROM {self._table} WHERE id = $id;"
+        pool = self._active_pool()
+        parameters = {"$id": _schedule_key(schedule_id)}
+        results = await pool.execute_with_retries(query, parameters, _READ_RETRIES)  # pyright: ignore[reportUnknownMemberType]
+        for result in cast("list[_ResultSet]", results):
+            for row in result.rows:
+                return _schedule_payload(row)
+        return None
+
     async def add_schedule(self, schedule: ScheduledTask) -> None:
-        if isinstance(schedule, _StoredSchedule):
-            schedule = ScheduledTask.model_validate(schedule.model_dump())
-        query = (
-            "DECLARE $id AS Uuid; DECLARE $task_name AS Utf8; DECLARE $schedule AS String; "
-            f"UPSERT INTO {self._table} (id, task_name, schedule) "
-            "VALUES ($id, $task_name, $schedule);"
+        await self.write_schedule(schedule)
+
+    async def write_schedule(
+        self, task: ScheduledTask, *, revision: str | None = None, paused: bool = False
+    ) -> ScheduleRecord:
+        record = ScheduleRecord.from_task(task, paused=paused)
+        declaration = (
+            f"{_DECLARE_ID}DECLARE $task_name AS Utf8; DECLARE $schedule AS String; "
         )
         pool = self._active_pool()
-        payload = self._serializer.dumpb(schedule)
-        parameters = {
-            "$id": TypedValue(UUID(schedule.schedule_id), PrimitiveType.UUID),
-            "$task_name": schedule.task_name,
-            "$schedule": payload,
+        parameters: dict[str, object] = {
+            "$id": _schedule_key(task.schedule_id),
+            "$task_name": task.task_name,
+            "$schedule": record.payload,
         }
-        await pool.execute_with_retries(query, parameters)  # pyright: ignore[reportUnknownMemberType]
+        if revision is None:
+            query = (
+                f"{declaration}UPSERT INTO {self._table} (id, task_name, schedule) "
+                "VALUES ($id, $task_name, $schedule);"
+            )
+            await pool.execute_with_retries(query, parameters)  # pyright: ignore[reportUnknownMemberType]
+        else:
+            current = await self._require_revision(task.schedule_id, revision)
+            query = (
+                f"{declaration}DECLARE $expected AS String; "
+                f"UPDATE {self._table} SET task_name = $task_name, schedule = $schedule "
+                "WHERE id = $id AND schedule = $expected RETURNING id;"
+            )
+            parameters["$expected"] = current.payload
+            if not await self._changed(query, parameters):
+                raise ScheduleConflictError(f"Schedule {task.schedule_id!r} changed.")
+        return record
 
     async def delete_schedule(self, schedule_id: str) -> None:
-        query = f"DECLARE $id AS Uuid; DELETE FROM {self._table} WHERE id = $id;"
+        query = f"{_DECLARE_ID}DELETE FROM {self._table} WHERE id = $id;"
         pool = self._active_pool()
-        parameters = {"$id": TypedValue(UUID(schedule_id), PrimitiveType.UUID)}
+        parameters = {"$id": _schedule_key(schedule_id)}
         await pool.execute_with_retries(query, parameters)  # pyright: ignore[reportUnknownMemberType]
+
+    async def remove_schedule(self, schedule_id: str, revision: str) -> None:
+        current = await self._require_revision(schedule_id, revision)
+        if not await self._delete_version(schedule_id, current.payload):
+            raise ScheduleConflictError(f"Schedule {schedule_id!r} changed.")
+
+    async def _require_revision(
+        self, schedule_id: str, revision: str
+    ) -> ScheduleRecord:
+        current = await self.read_schedule(schedule_id)
+        if current is None or current.revision != revision:
+            raise ScheduleConflictError(f"Schedule {schedule_id!r} changed.")
+        return current
+
+    async def _delete_version(self, schedule_id: str, payload: bytes) -> bool:
+        query = (
+            f"{_DECLARE_ID}DECLARE $expected AS String; "
+            f"DELETE FROM {self._table} WHERE id = $id AND schedule = $expected RETURNING id;"
+        )
+        parameters: dict[str, object] = {
+            "$id": _schedule_key(schedule_id),
+            "$expected": payload,
+        }
+        return await self._changed(query, parameters)
+
+    async def _changed(self, query: str, parameters: dict[str, object]) -> bool:
+        pool = self._active_pool()
+        results = await pool.execute_with_retries(query, parameters)  # pyright: ignore[reportUnknownMemberType]
+        return any(result.rows for result in cast("list[_ResultSet]", results))
+
+    async def pre_send(self, task: ScheduledTask) -> None:
+        if not isinstance(task, ScheduleRecord):
+            return
+        if task.paused or await self._read_payload(task.schedule_id) != task.payload:
+            raise ScheduledTaskCancelledError
 
     async def post_send(self, task: ScheduledTask) -> None:
         if task.time is None:
             return
-        if not isinstance(task, _StoredSchedule):
+        if isinstance(task, ScheduleRecord):
+            await self._delete_version(task.schedule_id, task.payload)
+        else:
             await self.delete_schedule(task.schedule_id)
-            return
-        query = (
-            "DECLARE $id AS Uuid; DECLARE $schedule AS String; "
-            f"DELETE FROM {self._table} WHERE id = $id AND schedule = $schedule;"
-        )
-        pool = self._active_pool()
-        parameters = {
-            "$id": TypedValue(UUID(task.schedule_id), PrimitiveType.UUID),
-            "$schedule": task.payload,
-        }
-        await pool.execute_with_retries(query, parameters)  # pyright: ignore[reportUnknownMemberType]

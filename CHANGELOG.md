@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added lookup, reschedule, pause and resume for YDB schedules while retaining native Taskiq UUID keys and readable records.
 - Added lookup, reschedule, pause and resume for PostgreSQL schedules using the existing UUID keys and JSONB table.
 - Added schedule management to Redis Cluster, Redis Sentinel and legacy standalone key-based sources.
 - Added schedule management to standalone Redis list sources with atomic record and index updates.

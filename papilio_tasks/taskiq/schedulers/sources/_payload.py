@@ -8,8 +8,11 @@ _PAUSED_TIME = datetime.max.replace(tzinfo=UTC).isoformat()
 PAUSED_FIELD = "_papilio_schedule_paused"
 
 
-def park_trigger(fields: dict[str, object]) -> None:
-    fields[_PAUSED_TRIGGER] = {field: fields[field] for field in _TIMING_FIELDS}
+def park_trigger(
+    fields: dict[str, object], *, metadata: dict[str, object] | None = None
+) -> None:
+    target = fields if metadata is None else metadata
+    target[_PAUSED_TRIGGER] = {field: fields[field] for field in _TIMING_FIELDS}
     # A Taskiq-native reader sees a valid one-time record parked in the future.
     fields.update(time=_PAUSED_TIME, cron=None, cron_offset=None, interval=None)
 

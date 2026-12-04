@@ -162,7 +162,7 @@ The list source reads one-time schedules for the current minute and can recover 
 
 ## Change a persisted schedule
 
-With the Papilio Redis, NATS KV or PostgreSQL schedule source, keep the handle returned by `schedule()` or recover it with `get_schedule()` after a restart. Use an open source that points to the same schedule storage as beat.
+With a Papilio Redis, NATS KV, PostgreSQL or YDB source, keep the handle returned by `schedule()` or recover it with `get_schedule()` after a restart. Use an open source that points to the same schedule storage as beat.
 
 ```python
 from datetime import UTC, datetime, timedelta
@@ -286,7 +286,7 @@ python -m pip install '.[taskiq-ydb]'
 # ydb_scheduler.py
 from ydb_app import config, ydb
 
-from papilio_tasks.taskiq.schedulers.composition import Scheduler
+from papilio_tasks.taskiq.schedulers import Scheduler
 from papilio_tasks.taskiq.schedulers.sources.ydb import YdbScheduleSource
 
 store = YdbScheduleSource(config, table_name="papilio_schedules")
@@ -297,7 +297,7 @@ scheduler = Scheduler(ydb.worker(), sources=[store])
 papilio-tasks scheduler beat ydb_scheduler:scheduler
 ```
 
-Run the YDB worker separately. Use the same database and table path in the scheduler and the application writing with `scheduler.schedule()`. The source uses the upstream UUID keys and pickled Taskiq records, so use a table populated by trusted applications. Omit a schedule ID to let Taskiq generate one or use a UUID string. Reusing the ID replaces the record. One-time cleanup only deletes a row when its stored payload matches the payload that was dispatched. [Taskiq YDB adapter](https://github.com/danfimov/taskiq-ydb)
+Run the YDB worker separately. Point the scheduler and the application calling `scheduler.schedule()` or `scheduler.get_schedule()` at the same database and table. Use a table populated by trusted applications because these records are pickled. The source keeps the upstream UUID keys and reads existing Taskiq records without a schema migration. Omit a schedule ID to let Taskiq generate one or use a UUID string. Creating a schedule with an existing ID replaces the record. Changes through a handle compare the stored revision, and one-time cleanup removes the version that beat dispatched. A paused schedule stays available by ID with its current trigger. [Taskiq YDB adapter](https://github.com/danfimov/taskiq-ydb)
 
 Startup preserves pending records and creates the table if missing by default. Set `declare=False` to validate an existing table at startup. Use `Scheduler(..., labels=True)` or include schedule routers to compose static declarations. Each writer and scheduler source owns one YDB driver and a query session pool. Set `pool_size=` to tune its session limit. [YDB Python SDK](https://ydb.tech/docs/en/dev/example-app/python/)
 
