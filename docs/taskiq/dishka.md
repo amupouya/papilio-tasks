@@ -6,14 +6,14 @@ Install `taskiq-dishka` alongside the broker extra. The RabbitMQ example uses a 
 python -m pip install '.[taskiq-rabbit,taskiq-dishka]'
 ```
 
-Declare the handler and provider in `billing_tasks.py`. The leading `FromDishka` parameter is resolved when the worker runs the task. Place `@inject` below the router decorator to expose the remaining parameters as the typed publishing signature.
+Declare the service and its provider in `billing_tasks.py`. Use `service_task` with the service class and its unbound instance method. Its typed publishing signature contains only the method's ordinary arguments.
 
 ```python
 from dishka import Provider, Scope, provide
 from taskiq import TaskiqMessage
 
 from papilio_tasks.taskiq.brokers.rabbit import RabbitRouter
-from papilio_tasks.taskiq.dependencies.dishka import FromDishka, inject
+from papilio_tasks.taskiq.dependencies.dishka import service_task
 
 
 class InvoiceService:
@@ -31,12 +31,8 @@ class BillingProvider(Provider):
 
 
 billing = RabbitRouter(queue="papilio-billing")
-
-
-@billing.task
-@inject
-async def invoice(service: FromDishka[InvoiceService], /, invoice_id: str) -> None:
-    await service.issue(invoice_id)
+issue = service_task(InvoiceService, InvoiceService.issue)
+invoice = billing.task(issue, name="billing.issue")
 ```
 
 Compose the router in `rabbit_app.py`.
@@ -72,7 +68,7 @@ async def close_container(_state: TaskiqState) -> None:
     await container.close()
 ```
 
-Start `taskiq worker rabbit_worker:broker --workers 1`. Put the sender in `send_invoice.py`.
+Start `papilio-tasks broker run rabbit_worker:broker --workers 1`. Put the sender in `send_invoice.py`.
 
 ```python
 from asyncio import run
@@ -95,6 +91,24 @@ Run `python send_invoice.py`. The worker prints `Issued INV-42 in <task_id>`, us
 
 ## Worker scope and ownership
 
-Call `setup_dishka(container, broker)` on the composed broker before execution. Each handler invocation with a `FromDishka` parameter opens a `Scope.REQUEST` child container. Its resources are closed when the handler returns, raises or is cancelled. APP resources can be shared across invocations and live until the application closes the root container. The same setup works with other Papilio task brokers. To configure InMemory, call `setup_dishka` from its broker factory. [Dishka scopes](https://dishka.readthedocs.io/en/latest/advanced/scopes.html)
+Call `setup_dishka(container, broker)` on the composed broker before execution. Each injected handler or service task opens a `Scope.REQUEST` child container. Its resources are closed when the handler returns, raises or is cancelled. APP resources can be shared across invocations and live until the application closes the root container. The same setup works with other Papilio task brokers. To configure InMemory, call `setup_dishka` from its broker factory. [Dishka scopes](https://dishka.readthedocs.io/en/latest/advanced/scopes.html)
 
-The worker also resolves multiple `FromDishka` parameters on ordinary registered functions. For typed sends, the `@inject` decorator projects one leading dependency out of the callable signature. A feature can use a request-scoped service that receives several providers through its own constructor. [Dishka context data](https://dishka.readthedocs.io/en/latest/advanced/context.html)
+The worker resolves the service task's type from Dishka's default component within that same request scope. Both sync and async instance methods are supported. The same `invoice` declaration can be scheduled with `Scheduler.schedule(source, invoice, trigger, ...)`. Persisted jobs contain the registered task name and call arguments. Use an explicit `name=` when jobs need to survive a service or module rename. [Scheduler guide](schedulers.md)
+
+## Inject a service into a task function
+
+An ordinary handler can still receive a service as a leading `FromDishka` parameter. Place `@inject` below the router decorator to expose the remaining parameters to the sender.
+
+```python
+from papilio_tasks.taskiq.dependencies.dishka import FromDishka, inject
+
+
+@billing.task
+@inject
+async def invoice_with_prefix(
+    service: FromDishka[InvoiceService], /, invoice_id: str, *, prefix: str = "BILL"
+) -> None:
+    await service.issue(f"{prefix}-{invoice_id}")
+```
+
+The worker can resolve multiple `FromDishka` parameters on ordinary registered functions. For typed sends, `@inject` projects one leading dependency out of the callable signature. A request-scoped service can receive several dependencies through its own constructor. [Dishka context data](https://dishka.readthedocs.io/en/latest/advanced/context.html)

@@ -3,7 +3,7 @@ from functools import wraps
 from inspect import Parameter
 from typing import Concatenate, Never, ParamSpec, TypeVar
 
-from ._signature import annotations, describe
+from ._signature import Invocation, annotations, describe
 
 _Dependency = TypeVar("_Dependency")
 _Parameters = ParamSpec("_Parameters")
@@ -27,6 +27,13 @@ def inject(
     ):
         raise TypeError("Use @inject with one leading positional FromDishka parameter.")
 
+    return declare_invocation(handler, invocation)
+
+
+def declare_invocation(
+    handler: Callable[Concatenate[_Dependency, _Parameters], _Result],
+    invocation: Invocation,
+) -> Callable[_Parameters, _Result]:
     @wraps(handler)
     def task(*_args: _Parameters.args, **_kwargs: _Parameters.kwargs) -> Never:
         raise RuntimeError("Call setup_dishka on the worker broker before execution.")
@@ -35,7 +42,9 @@ def inject(
         __signature__=invocation.wire,
         __papilio_wire_signature__=invocation.wire,
         __papilio_dishka_invocation__=invocation,
-        __papilio_dependency_parameters__=names,
+        __papilio_dependency_parameters__=tuple(
+            name for name, _ in invocation.dependencies
+        ),
     )
     task.__annotations__ = annotations(invocation.wire)
     return task

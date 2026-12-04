@@ -1,5 +1,5 @@
 try:
-    from dishka import AsyncContainer, FromDishka, Scope
+    from dishka import DEFAULT_COMPONENT, AsyncContainer, FromDishka, Scope
     from dishka.entities.key import DependencyKey
     from dishka.integrations.base import default_parse_dependency
     from dishka.integrations.taskiq import TaskiqProvider
@@ -13,6 +13,7 @@ except ModuleNotFoundError as error:
     ) from error
 
 __all__ = [
+    "DEFAULT_COMPONENT",
     "AsyncBroker",
     "AsyncContainer",
     "Context",

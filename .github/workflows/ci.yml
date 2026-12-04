@@ -187,7 +187,7 @@ jobs:
             "$GITHUB_WORKSPACE"/tests/integration/taskiq/brokers/test_rabbit*.py \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/rabbit" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/middlewares/retry"
-      - name: Verify Redis results and scheduled retries with RabbitMQ
+      - name: Verify Redis results and scheduled execution with RabbitMQ
         working-directory: ${{ runner.temp }}
         env:
           PAPILIO_TEST_RABBITMQ_URL: amqp://papilio_test:papilio_test@127.0.0.1:${{ job.services.rabbitmq.ports['5672'] }}/
@@ -199,6 +199,7 @@ jobs:
           python -m pip check
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/results/redis/test_delivery.py" \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/rabbit/dishka/test_scheduled.py" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/middlewares/retry/test_scheduled.py"
 
   taskiq-redis:

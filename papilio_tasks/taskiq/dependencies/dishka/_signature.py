@@ -14,20 +14,31 @@ class Invocation:
     dependencies: tuple[tuple[str, DependencyKey], ...]
 
 
+def resolved_signature(handler: Callable[..., object]) -> Signature:
+    original = signature(handler)
+    hints = get_type_hints(handler, include_extras=True)
+    parameters = [
+        parameter.replace(annotation=hints.get(parameter.name, parameter.annotation))
+        for parameter in original.parameters.values()
+    ]
+    return original.replace(
+        parameters=parameters,
+        return_annotation=hints.get("return", original.return_annotation),
+    )
+
+
 def describe(handler: Callable[..., object]) -> Invocation | None:
     prepared = getattr(handler, "__papilio_dishka_invocation__", None)
     if isinstance(prepared, Invocation):
         return prepared
 
-    original = signature(handler)
-    hints = get_type_hints(handler, include_extras=True)
+    original = resolved_signature(handler)
     dependencies: list[tuple[str, DependencyKey]] = []
     wire: list[Parameter] = []
     for parameter in original.parameters.values():
-        hint = hints.get(parameter.name, parameter.annotation)
-        dependency = default_parse_dependency(parameter, hint)
+        dependency = default_parse_dependency(parameter, parameter.annotation)
         if dependency is None:
-            wire.append(parameter.replace(annotation=hint))
+            wire.append(parameter)
             continue
         if parameter.kind in (Parameter.VAR_POSITIONAL, Parameter.VAR_KEYWORD):
             raise TypeError(
@@ -38,10 +49,7 @@ def describe(handler: Callable[..., object]) -> Invocation | None:
     if not dependencies:
         return None
 
-    arguments = original.replace(
-        parameters=wire,
-        return_annotation=hints.get("return", original.return_annotation),
-    )
+    arguments = original.replace(parameters=wire)
     return Invocation(handler, original, arguments, tuple(dependencies))
 
 

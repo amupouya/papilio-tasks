@@ -298,6 +298,7 @@ def test_dishka_worker_import_is_opt_in() -> None:
     if profile in {"taskiq-dishka", "taskiq-rabbit-dishka"}:
         integration = import_module(namespace)
         assert hasattr(integration, "setup_dishka")
+        assert hasattr(integration, "service_task")
     else:
         with pytest.raises(
             ModuleNotFoundError, match=r"papilio-tasks\[taskiq-dishka\]"

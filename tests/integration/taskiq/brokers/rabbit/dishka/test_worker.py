@@ -17,6 +17,7 @@ from papilio_tasks.taskiq.dependencies.dishka import (
     FromDishka,
     TaskiqProvider,
     inject,
+    service_task,
     setup_dishka,
 )
 from papilio_tasks.taskiq.middlewares.retry import (
@@ -31,7 +32,7 @@ class _Request:
     message: TaskiqMessage
 
 
-def test_rabbit_producer_sends_only_wire_arguments_to_a_dishka_worker() -> None:
+def test_rabbit_producer_sends_only_the_service_methods_wire_arguments() -> None:
     url = environ.get("PAPILIO_TEST_RABBITMQ_URL")
     if url is None:
         pytest.skip("Set PAPILIO_TEST_RABBITMQ_URL to verify RabbitMQ delivery.")
@@ -41,15 +42,19 @@ def test_rabbit_producer_sends_only_wire_arguments_to_a_dishka_worker() -> None:
     billing = RabbitRouter()
     handled: list[tuple[str, str, dict[str, object]]] = []
 
-    def request(message: TaskiqMessage) -> _Request:
-        return _Request(message)
+    class BillingService:
+        def __init__(self, message: TaskiqMessage) -> None:
+            self.message = message
 
-    @billing.task
-    @inject
-    async def invoice(service: FromDishka[_Request], /, invoice_id: str) -> str:
-        handled.append((service.message.task_id, invoice_id, service.message.kwargs))
-        return invoice_id
+        async def issue(self, invoice_id: str, *, tag: str = "bill") -> str:
+            handled.append((self.message.task_id, tag, self.message.kwargs))
+            return invoice_id
 
+    def request(message: TaskiqMessage) -> BillingService:
+        return BillingService(message)
+
+    issue = service_task(BillingService, BillingService.issue)
+    invoice = billing.task(issue, name="billing.issue")
     app.include_router(billing)
 
     async def verify() -> None:
@@ -62,7 +67,7 @@ def test_rabbit_producer_sends_only_wire_arguments_to_a_dishka_worker() -> None:
             async with timeout(15), broker, app.producer() as producer:
                 untyped_send = cast(Callable[..., Awaitable[object]], producer.send)
                 with pytest.raises(TypeError, match="provided by the worker"):
-                    await untyped_send(invoice, invoice_id="INV-42", service="extra")
+                    await untyped_send(invoice, invoice_id="INV-42", self="extra")
 
                 task = await producer.send(invoice, invoice_id="INV-42")
                 assert_type(task, AsyncTaskiqTask[str])
@@ -73,7 +78,7 @@ def test_rabbit_producer_sends_only_wire_arguments_to_a_dishka_worker() -> None:
                     max_async_tasks=1,
                 )
                 await receiver.listen(Event())
-                assert handled == [(task.task_id, "INV-42", {"invoice_id": "INV-42"})]
+                assert handled == [(task.task_id, "bill", {"invoice_id": "INV-42"})]
         finally:
             await container.close()
 
