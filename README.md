@@ -47,7 +47,7 @@ See the broker guides for [Redis](docs/taskiq/redis.md), [NATS](docs/taskiq/nats
 
 Add the `taskiq-dishka` extra alongside a broker to inject dependencies during task execution. A sending application can share its RabbitMQ producer with the `taskiq-rabbit-dishka` extra. [Dishka in workers](docs/taskiq/dishka.md) · [RabbitMQ producer with Dishka](docs/taskiq/rabbit-dishka.md)
 
-Compose cron, interval and one-time schedules from feature modules. Store runtime schedules with `taskiq-redis`, `taskiq-nats`, `taskiq-postgres-schedule` or `taskiq-ydb`. [Scheduler guide](docs/taskiq/schedulers.md)
+Declare cron and interval schedules on RabbitMQ tasks or compose schedules from feature modules. Store runtime schedules with `taskiq-redis`, `taskiq-nats`, `taskiq-postgres-schedule` or `taskiq-ydb`. [Scheduler guide](docs/taskiq/schedulers.md)
 
 Run a configured worker with `papilio-tasks broker run` or a scheduler with `papilio-tasks scheduler beat`. [CLI guide](docs/taskiq/cli.md)
 

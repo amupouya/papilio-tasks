@@ -1,6 +1,8 @@
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import cast
 
+from ...schedulers.triggers import Cron, Interval
 from ._native import Exchange, ExchangeType, Queue
 from ._router import RabbitRouter
 
@@ -11,6 +13,8 @@ class Route:
     name: str
     exchange: Exchange
     queue: Queue
+    schedule: Cron | Interval | None
+    labels: Mapping[str, object]
 
     @property
     def routing_key(self) -> str:
@@ -81,12 +85,35 @@ def include_routes(
     )
     router_queue = default_queue if router.queue is None else queue_config(router.queue)
     routes = existing.copy()
-    for task, queue_override in router.tasks:
-        name = f"{task.__module__}:{task.__name__}"
+    handlers = {id(route.handler) for route in existing.values()}
+    for declaration in router.declarations:
+        task, options = declaration.handler, declaration.options
+        name = options.get("name")
+        if name is None:
+            name = f"{task.__module__}:{task.__name__}"
+        if not name.strip():
+            raise ValueError("A task name must be nonempty.")
         if name in routes:
             raise ValueError(f"Task {name!r} is already registered.")
-        queue = router_queue if queue_override is None else queue_config(queue_override)
-        routes[name] = Route(task, name, exchange, queue)
+        if id(task) in handlers:
+            raise ValueError(f"Task handler for {name!r} is already registered.")
+        queue = (
+            router_queue
+            if declaration.queue is None
+            else queue_config(declaration.queue)
+        )
+        schedule = cast("Mapping[str, object]", options).get("schedule")
+        if schedule is not None and not isinstance(schedule, (Cron, Interval)):
+            raise TypeError(f"Task {name!r} requires a Cron or Interval schedule.")
+        labels = dict(options.get("labels", {}))
+        reserved = {"queue_name", "task_name", "func"}
+        if schedule is not None:
+            reserved.add("schedule")
+        conflicts = reserved.intersection(labels)
+        if conflicts:
+            raise ValueError(f"Task {name!r} uses reserved labels {sorted(conflicts)}.")
+        routes[name] = Route(task, name, exchange, queue, schedule, labels)
+        handlers.add(id(task))
     _validate_topology(routes.values())
     return routes
 

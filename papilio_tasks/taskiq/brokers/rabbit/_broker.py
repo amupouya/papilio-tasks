@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from ...schedulers._inline import store_inline_schedules
 from ._native import AioPikaBroker, Exchange, Queue
 from ._topology import Route
 
@@ -26,7 +27,15 @@ def build_broker(
     tasks: dict[int, AsyncTaskiqDecoratedTask[..., object]] = {}
     for route in routes:
         task = broker.register_task(
-            route.handler, task_name=route.name, queue_name=route.routing_key
+            route.handler,
+            task_name=route.name,
+            queue_name=route.routing_key,
+            **route.labels,
         )
         tasks[id(route.handler)] = task
+    inline = {
+        route.name: route.schedule for route in routes if route.schedule is not None
+    }
+    if inline:
+        store_inline_schedules(broker, inline)
     return broker, tasks

@@ -2,7 +2,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import ParamSpec
 
-from ._triggers import Trigger
+from ..triggers import Trigger
 
 _Parameters = ParamSpec("_Parameters")
 

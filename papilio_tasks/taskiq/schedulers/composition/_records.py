@@ -1,15 +1,18 @@
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime, timedelta
-from inspect import unwrap
-from typing import cast
+from inspect import signature, unwrap
+from typing import Annotated, cast, get_args, get_origin, get_type_hints
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel
-from taskiq import AsyncBroker, ScheduledTask
+from taskiq import AsyncBroker, ScheduledTask, TaskiqDepends
 from taskiq.decor import AsyncTaskiqDecoratedTask
 
 from ..._tools.wire import validate_wire_arguments
-from ._triggers import Cron, Interval, Trigger
+from ..triggers import Cron, Interval, Trigger
+
+_DEPENDENCY = type(TaskiqDepends())
 
 
 def resolve_task(
@@ -34,7 +37,45 @@ def resolve_task(
 
 
 def task_labels(task: AsyncTaskiqDecoratedTask[..., object]) -> dict[str, object]:
-    return {key: value for key, value in task.labels.items() if key != "schedule"}
+    return {
+        key: value
+        for key, value in task.labels.items()
+        if key not in {"schedule", "types_of_exceptions"}
+    }
+
+
+def inline_record(
+    task: AsyncTaskiqDecoratedTask[..., object],
+    trigger: Cron | Interval,
+    schedule_id: str,
+) -> ScheduledTask:
+    handler = task.original_func
+    call = signature(handler)
+    try:
+        call.bind()
+    except TypeError:
+        hints = get_type_hints(handler, include_extras=True)
+        injected = {
+            name: None
+            for name in call.parameters
+            if get_origin(hint := hints.get(name)) is Annotated
+            and any(isinstance(item, _DEPENDENCY) for item in get_args(hint)[1:])
+        }
+        try:
+            call.bind(**injected)
+        except TypeError as error:
+            raise TypeError(
+                f"Inline schedule for {task.task_name!r} requires a task callable "
+                "with no message arguments. Use ScheduleRouter.add() to pass arguments."
+            ) from error
+
+    if isinstance(trigger, Cron) and isinstance(trigger.offset, str):
+        try:
+            ZoneInfo(trigger.offset)
+        except (ValueError, ZoneInfoNotFoundError) as error:
+            raise ValueError(f"Invalid cron timezone {trigger.offset!r}.") from error
+
+    return schedule_record(task, trigger, schedule_id, (), {})
 
 
 def _wire_argument(value: object) -> object:
@@ -61,9 +102,10 @@ def schedule_record(
     interval: int | timedelta | None = None
     at: datetime | None = None
     if isinstance(trigger, Cron):
-        if len(trigger.expression.split()) != 5:
+        fields = trigger.expression.split()
+        if len(fields) != 5:
             raise ValueError("A cron expression must have five fields.")
-        cron, offset = trigger.expression, trigger.offset
+        cron, offset = " ".join(fields), trigger.offset
     elif isinstance(trigger, Interval):
         interval = trigger.seconds
     else:

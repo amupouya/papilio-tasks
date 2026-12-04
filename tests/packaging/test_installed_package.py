@@ -53,10 +53,12 @@ TASKIQ_NAMESPACES = (
     "papilio_tasks.taskiq.cli",
     "papilio_tasks.taskiq.dependencies",
     "papilio_tasks.taskiq.middlewares",
+    "papilio_tasks.taskiq.options",
     "papilio_tasks.taskiq.results",
     "papilio_tasks.taskiq.results.s3",
     "papilio_tasks.taskiq.schedulers",
     "papilio_tasks.taskiq.schedulers.sources",
+    "papilio_tasks.taskiq.schedulers.triggers",
 )
 
 
@@ -68,6 +70,12 @@ from sys import argv, modules, stdlib_module_names
 before = set(modules)
 for namespace in argv[1:]:
     import_module(namespace)
+
+from papilio_tasks.taskiq import Cron, Interval, TaskOptions
+
+assert Cron("* * * * *").expression == "* * * * *"
+assert Interval(10).seconds == 10
+assert set(TaskOptions.__optional_keys__) == {'name', 'schedule', 'labels'}
 
 loaded = set(modules) - before
 roots = {name.partition('.')[0] for name in loaded}

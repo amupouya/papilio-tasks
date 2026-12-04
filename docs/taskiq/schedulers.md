@@ -1,6 +1,49 @@
 # Taskiq schedulers
 
-Put each feature's schedules beside its tasks. Compose them on a sending broker with `Scheduler.include_router()`. Taskiq dispatches due messages to the broker and a worker executes the registered tasks. Dishka dependencies are resolved by the worker when the task runs.
+Put each feature's schedules beside its tasks. Taskiq dispatches due messages to the broker and a worker executes the registered tasks. Dishka dependencies are resolved by the worker when the task runs.
+
+## Schedule a RabbitMQ task where it is declared
+
+Install `python -m pip install '.[taskiq-rabbit]'` and set `RABBITMQ_URL` to the URL of a running RabbitMQ instance. Save this example as `billing.py`.
+
+```python
+from os import environ
+
+from papilio_tasks.taskiq import Cron, Interval
+from papilio_tasks.taskiq.brokers.rabbit import RabbitApp, RabbitRouter
+from papilio_tasks.taskiq.schedulers.composition import Scheduler
+
+billing = RabbitRouter(queue="billing")
+
+
+@billing.task(name="billing.close_day", schedule=Cron("* * * * *"))
+async def close_day() -> None:
+    print("Closed billing day", flush=True)
+
+
+@billing.task(schedule=Interval(30))
+async def refresh_rates() -> None:
+    print("Refreshed rates", flush=True)
+
+
+app = RabbitApp(environ["RABBITMQ_URL"], exchange="jobs", queue="billing")
+app.include_router(billing)
+worker = app.worker()
+scheduler = Scheduler(app.worker())
+```
+
+Run the worker and beat in separate processes.
+
+```bash
+papilio-tasks broker run billing:worker
+papilio-tasks scheduler beat billing:scheduler
+```
+
+With beat running, the worker prints both messages on the first tick. Beat then dispatches the cron task on each matching minute and the interval task every 30 seconds. Use `Cron(..., offset="Asia/Tehran")` to evaluate the expression in a local timezone. The same `close_day` callable can also be sent with `await producer.send(close_day)` inside `app.producer()`.
+
+Pass optional Taskiq or application labels as `labels={...}`. `TaskOptions` types the common `name`, `schedule` and `labels` fields if you keep them in a dictionary. Use the router or task `queue` option to change the destination. `Scheduler` reads inline declarations on the broker you give it, so select the corresponding exchange and queues when constructing that broker.
+
+An inline schedule supplies no message arguments. Use `ScheduleRouter.add()` for calls with arguments or for additional schedules. The scheduler checks argument binding, cron field count and timezone, whole-second intervals and duplicate IDs during composition. An inline schedule ID is derived from the registered task name unless `schedule_id=` is explicit. Taskiq generates a new task ID for each dispatch. [Taskiq scheduling](https://taskiq-python.github.io/guide/scheduling-tasks.html)
 
 ## Compose schedules
 

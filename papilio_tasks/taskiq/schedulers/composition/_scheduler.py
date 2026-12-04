@@ -7,10 +7,11 @@ from taskiq.kicker import AsyncKicker
 from taskiq.schedule_sources import LabelScheduleSource
 from taskiq.scheduler.created_schedule import CreatedSchedule
 
-from ._records import resolve_task, schedule_record, task_labels
+from .._inline import inline_schedules
+from ..triggers import Trigger
+from ._records import inline_record, resolve_task, schedule_record, task_labels
 from ._router import ScheduleRouter
 from ._source import RouterScheduleSource
-from ._triggers import Trigger
 
 _Parameters = ParamSpec("_Parameters")
 _Result = TypeVar("_Result")
@@ -31,6 +32,18 @@ class Scheduler(TaskiqScheduler):
         self._router_source = RouterScheduleSource()
         self._routers: set[ScheduleRouter] = set()
         self._task_counts: dict[str, int] = {}
+        declarations = self._router_source.declarations
+        for name, trigger in inline_schedules(broker).items():
+            task = broker.local_task_registry.get(name)
+            if task is None:
+                raise ValueError(f"Task {name!r} is missing for its inline schedule.")
+            schedule_id = (
+                trigger.schedule_id
+                or uuid5(NAMESPACE_URL, f"papilio-taskiq/{name}/inline").hex
+            )
+            if schedule_id in declarations:
+                raise ValueError(f"Schedule ID {schedule_id!r} is already declared.")
+            declarations[schedule_id] = inline_record(task, trigger, schedule_id)
         configured_sources: list[ScheduleSource] = [self._router_source]
         if labels:
             configured_sources.append(LabelScheduleSource(broker))

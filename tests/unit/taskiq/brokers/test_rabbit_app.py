@@ -3,7 +3,9 @@ from unittest.mock import patch
 
 import pytest
 
+from papilio_tasks.taskiq import Cron, Interval
 from papilio_tasks.taskiq.brokers.rabbit import AioPikaBroker, RabbitApp, RabbitRouter
+from papilio_tasks.taskiq.schedulers.composition import Scheduler, ScheduleRouter
 
 
 def test_router_conflict_does_not_partly_register_tasks() -> None:
@@ -75,3 +77,46 @@ def test_producer_closes_brokers_when_another_exchange_fails_to_start() -> None:
         run(enter_producer())
     assert len(started) == 2
     assert closed == started[::-1]
+
+
+def test_inline_schedule_conflicts_with_the_same_native_label() -> None:
+    app = RabbitApp("amqp://unused", exchange="jobs", queue="billing")
+    billing = RabbitRouter()
+    raw_schedule = [{"interval": 60}]
+
+    @billing.task(schedule=Interval(300), labels={"schedule": raw_schedule})
+    async def report() -> None: ...
+
+    with pytest.raises(ValueError, match="reserved labels.*schedule"):
+        app.include_router(billing)
+    with pytest.raises(ValueError, match="No tasks are registered"):
+        app.worker()
+
+
+def test_inline_schedule_id_cannot_be_reused_in_schedule_router() -> None:
+    app = RabbitApp("amqp://unused", exchange="jobs", queue="billing")
+    billing = RabbitRouter()
+
+    @billing.task(schedule=Cron("* * * * *", schedule_id="billing:daily"))
+    async def report() -> None: ...
+
+    app.include_router(billing)
+    scheduler = Scheduler(app.worker())
+    schedules = ScheduleRouter()
+    schedules.add(report, Interval(300, schedule_id="billing:daily"))
+
+    with pytest.raises(ValueError, match="billing:daily.*already declared"):
+        scheduler.include_router(schedules)
+
+
+def test_inline_schedule_rejects_a_required_message_argument() -> None:
+    app = RabbitApp("amqp://unused", exchange="jobs", queue="billing")
+    billing = RabbitRouter()
+
+    @billing.task(name="billing.invoice", schedule=Interval(300))
+    async def invoice(invoice_id: str) -> str:
+        return invoice_id
+
+    app.include_router(billing)
+    with pytest.raises(TypeError, match=r"billing\.invoice.*ScheduleRouter\.add"):
+        Scheduler(app.worker())
