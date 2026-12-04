@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add optional Dishka injection for FastStream subscribers. Each subscriber invocation gets its own request scope across the application's configured brokers.
 - Add FastStream MQTT feature routers, typed producers and an optional Dishka provider. Relay PostgreSQL outbox records to MQTT 5 using QoS 1 acknowledgements.
 - Add FastStream Redis feature routers, typed List, Pub/Sub and Stream producers, and an optional Dishka provider. Relay PostgreSQL outbox records to Redis Lists and Streams.
 - Add FastStream NATS feature routers and typed producers for Core NATS and JetStream, with an optional Dishka provider. Relay PostgreSQL outbox records to JetStream with publish acknowledgements.

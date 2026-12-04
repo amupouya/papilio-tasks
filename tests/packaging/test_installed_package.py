@@ -42,6 +42,7 @@ FRAMEWORKS = {
     "taskiq-ydb": {"taskiq"},
     "taskiq-service-bus": {"taskiq"},
     "faststream": {"faststream"},
+    "faststream-dishka": {"faststream"},
     "faststream-rabbit": {"faststream"},
     "faststream-kafka": {"faststream"},
     "faststream-confluent": {"faststream"},
@@ -452,3 +453,18 @@ def test_faststream_transport_and_outbox_storage_are_independent() -> None:
             ModuleNotFoundError, match=r"papilio-tasks\[faststream-outbox-postgresql\]"
         ):
             import_module(postgres)
+
+
+def test_faststream_subscriber_injection_is_optional() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    import_module("papilio_tasks.faststream.dependencies")
+    path = "papilio_tasks.faststream.dependencies.dishka"
+    if profile == "faststream-dishka":
+        assert import_module(path).setup_dishka.__name__ == "setup_dishka"
+        assert find_spec("aio_pika") is None
+        assert find_spec("taskiq") is None
+    elif profile in {"base", "faststream"}:
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[faststream-dishka\]"
+        ):
+            import_module(path)

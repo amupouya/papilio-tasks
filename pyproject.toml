@@ -39,6 +39,7 @@ taskiq-all = [
     "papilio-tasks[taskiq-zmq,taskiq-rabbit,taskiq-redis,taskiq-nats,taskiq-kafka,taskiq-sqs,taskiq-aio-sqs,taskiq-postgresql,taskiq-postgres-schedule,taskiq-ydb,taskiq-service-bus]",
 ]
 faststream = ["faststream>=0.7.9,<0.8"]
+faststream-dishka = ["papilio-tasks[faststream]", "dishka>=1.10.1,<2", "dishka-faststream>=0.7.1,<0.8"]
 faststream-rabbit = ["faststream[rabbit]>=0.7.9,<0.8"]
 faststream-rabbit-dishka = ["papilio-tasks[faststream-rabbit]", "dishka>=1.10.1,<2"]
 faststream-outbox-postgresql = ["faststream-outbox[asyncpg]>=0.21,<0.22"]
