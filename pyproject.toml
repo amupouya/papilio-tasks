@@ -20,6 +20,7 @@ Releases = "https://github.com/amupouya/papilio-tasks/releases"
 [project.scripts]
 papilio-tasks = "papilio_tasks.taskiq.cli._main:main"
 papilio-faststream = "papilio_tasks.faststream.cli._main:main"
+papilio-dramatiq = "papilio_tasks.dramatiq.cli._main:main"
 
 [project.optional-dependencies]
 taskiq = ["taskiq>=0.13,<0.14", "rich>=14.1,<16"]
@@ -61,7 +62,12 @@ faststream-mqtt-dishka = ["papilio-tasks[faststream-mqtt]", "dishka>=1.10.1,<2"]
 faststream-all = [
     "papilio-tasks[faststream-cli,faststream-rabbit,faststream-redis,faststream-nats,faststream-kafka,faststream-confluent,faststream-mqtt]",
 ]
-all = ["papilio-tasks[taskiq-all,faststream-all]"]
+dramatiq = ["dramatiq>=2.2.1,<2.3"]
+dramatiq-cli = ["papilio-tasks[dramatiq]", "rich>=14.1,<16"]
+dramatiq-rabbitmq = ["dramatiq[rabbitmq]>=2.2.1,<2.3"]
+dramatiq-redis = ["dramatiq[redis]>=2.2.1,<2.3"]
+dramatiq-all = ["papilio-tasks[dramatiq-cli,dramatiq-rabbitmq,dramatiq-redis]"]
+all = ["papilio-tasks[taskiq-all,faststream-all,dramatiq-all]"]
 
 [dependency-groups]
 test = ["pytest>=8.4,<10"]

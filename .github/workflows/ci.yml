@@ -39,7 +39,7 @@ jobs:
         run: |
           wheels=(dist/*.whl)
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-cli,faststream-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka,faststream-inbox-postgresql-dishka]"
+          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-cli,faststream-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka,faststream-inbox-postgresql-dishka,dramatiq-all]"
       - name: Check style and types
         run: |
           ruff check .
@@ -122,6 +122,14 @@ jobs:
           - python-version: '3.11'
             profile: faststream-inbox-postgresql
           - python-version: '3.11'
+            profile: dramatiq
+          - python-version: '3.11'
+            profile: dramatiq-cli
+          - python-version: '3.11'
+            profile: dramatiq-rabbitmq
+          - python-version: '3.11'
+            profile: dramatiq-redis
+          - python-version: '3.11'
             profile: all
           - python-version: '3.14'
             profile: all
@@ -160,6 +168,44 @@ jobs:
         if: matrix.profile == 'taskiq-dishka'
         working-directory: ${{ runner.temp }}
         run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/dependencies/dishka"
+
+  dramatiq-brokers:
+    name: Dramatiq brokers on RabbitMQ and Redis
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      rabbitmq:
+        image: rabbitmq:4.4.1-alpine
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:8.10.3-trixie
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: distributions
+          path: dist/
+      - name: Test worker delivery over both brokers
+        working-directory: ${{ runner.temp }}
+        env:
+          PAPILIO_TEST_RABBITMQ_URL: amqp://guest:guest@127.0.0.1:5672/
+          PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+        run: |
+          bash "$GITHUB_WORKSPACE/scripts/install-test-wheel.sh" dramatiq-all
+          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/dramatiq"
 
   taskiq-brokers:
     name: Taskiq brokers on RabbitMQ

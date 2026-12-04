@@ -53,7 +53,11 @@ FRAMEWORKS = {
     "faststream-mqtt": {"faststream"},
     "faststream-outbox-postgresql": {"faststream"},
     "faststream-inbox-postgresql": set[str](),
-    "all": {"faststream", "taskiq"},
+    "dramatiq": {"dramatiq"},
+    "dramatiq-cli": {"dramatiq"},
+    "dramatiq-rabbitmq": {"dramatiq"},
+    "dramatiq-redis": {"dramatiq"},
+    "all": {"dramatiq", "faststream", "taskiq"},
 }
 
 TASKIQ_NAMESPACES = (
@@ -397,7 +401,11 @@ def test_wheel_installs_the_selected_integrations() -> None:
     profile = environ.get("PAPILIO_TEST_PROFILE", "base")
     package = distribution("papilio-tasks")
 
-    for name in ("papilio_tasks.taskiq", "papilio_tasks.faststream"):
+    for name in (
+        "papilio_tasks.taskiq",
+        "papilio_tasks.faststream",
+        "papilio_tasks.dramatiq",
+    ):
         import_module(name)
 
     package_files = files("papilio_tasks")
@@ -405,7 +413,7 @@ def test_wheel_installs_the_selected_integrations() -> None:
     assert typing_marker.is_file()
     assert package.metadata["License-Expression"] == "MIT"
 
-    for framework in ("taskiq", "faststream", "dishka"):
+    for framework in ("taskiq", "faststream", "dramatiq", "dishka"):
         spec = find_spec(framework)
         assert (spec is not None) == (framework in FRAMEWORKS[profile])
 
@@ -414,6 +422,39 @@ def test_wheel_installs_the_selected_integrations() -> None:
             distribution(backend_distribution)
         for backend in FASTSTREAM_BACKENDS:
             import_module(f"faststream.{backend}")
+
+
+def test_dramatiq_brokers_are_independently_installable() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if profile != "base" and not profile.startswith("dramatiq"):
+        pytest.skip("Dramatiq isolation is checked in its own profiles.")
+
+    for backend in ("stub", "rabbitmq", "redis"):
+        namespace = f"papilio_tasks.dramatiq.brokers.{backend}"
+        if profile == f"dramatiq-{backend}" or backend == "stub" and profile != "base":
+            import_module(namespace)
+        else:
+            extra = "dramatiq" if profile == "base" else f"dramatiq-{backend}"
+            with pytest.raises(ModuleNotFoundError, match=rf"papilio-tasks\[{extra}\]"):
+                import_module(namespace)
+
+
+def test_dramatiq_cli_delegates_native_worker_options() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    filename = "papilio-dramatiq.exe" if os.name == "nt" else "papilio-dramatiq"
+    cli = Path(get_path("scripts"), filename)
+    help_result = run([cli, "--help"], check=True, capture_output=True, text=True)
+    assert "worker" in help_result.stdout
+    command = run(
+        [cli, "worker", "run", "--help"], check=False, capture_output=True, text=True
+    )
+    if "dramatiq" in FRAMEWORKS[profile]:
+        assert command.returncode == 0
+        assert "papilio-dramatiq worker run" in command.stdout
+        assert "--queues" in command.stdout and "--use-spawn" in command.stdout
+    else:
+        assert command.returncode == 2
+        assert "papilio-tasks[dramatiq-cli]" in command.stderr
 
 
 def test_faststream_transport_and_outbox_storage_are_independent() -> None:
