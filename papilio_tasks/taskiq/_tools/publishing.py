@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Coroutine, Mapping
+from collections.abc import Callable, Coroutine, Iterable, Mapping
 from dataclasses import dataclass
 from types import FunctionType
 from typing import ParamSpec, TypeVar, cast, get_type_hints, overload
@@ -8,7 +8,7 @@ from taskiq import AsyncBroker
 from taskiq.kicker import AsyncKicker
 from taskiq.task import AsyncTaskiqTask
 
-from .wire import validate_wire_arguments
+from .wire import prepare_wire_arguments
 
 _Parameters = ParamSpec("_Parameters")
 _Result = TypeVar("_Result")
@@ -29,6 +29,9 @@ def publication(
 
 
 class TaskPublisher(ABC):
+    def __init__(self, handlers: Iterable[Callable[..., object]]) -> None:
+        self._wire = prepare_wire_arguments(handlers)
+
     @abstractmethod
     def kicker(
         self, handler: Callable[_Parameters, _Result], /
@@ -61,7 +64,9 @@ class TaskPublisher(ABC):
     ) -> object:
         """Publish a registered task using the producer's existing broker."""
         kicker = self.kicker(handler)
-        validate_wire_arguments(handler, args, kwargs)
+        wire = self._wire.get(id(handler))
+        if wire is not None:
+            wire.validate(args, kwargs)
         return await kicker.kiq(*args, **kwargs)
 
 
@@ -75,6 +80,7 @@ class TaskProducer(TaskPublisher):
     ) -> None:
         self._broker = broker
         self._publications = publications
+        super().__init__(publications)
 
     def kicker(
         self, handler: Callable[_Parameters, _Result], /

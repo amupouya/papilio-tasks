@@ -20,6 +20,7 @@ class PostgreSQLProducer(TaskPublisher):
         self, publishers: Mapping[Callable[..., object], TaskProducer]
     ) -> None:
         self._publishers = publishers
+        super().__init__(publishers)
 
     def kicker(
         self, handler: Callable[_Parameters, _Result], /

@@ -1,11 +1,11 @@
 from collections.abc import AsyncGenerator, Callable, Coroutine, Iterable, Mapping
 from contextlib import AsyncExitStack, asynccontextmanager
-from typing import ParamSpec, TypeVar, cast, overload
+from typing import ParamSpec, TypeVar, overload
 
 from taskiq.decor import AsyncTaskiqDecoratedTask
 from taskiq.task import AsyncTaskiqTask
 
-from ..._tools.wire import validate_wire_arguments
+from ..._tools.wire import prepare_wire_arguments
 from ._broker import BrokerFactory, build_broker
 from ._topology import Route
 
@@ -20,6 +20,9 @@ class RabbitProducer:
         self, tasks: Mapping[int, AsyncTaskiqDecoratedTask[..., object]]
     ) -> None:
         self._tasks = tasks
+        self._wire = prepare_wire_arguments(
+            task.original_func for task in tasks.values()
+        )
 
     @overload
     async def send(
@@ -52,11 +55,10 @@ class RabbitProducer:
         if registered is None or registered.original_func is not task:
             raise ValueError(f"Task {task!r} is not registered with this producer.")
 
-        validate_wire_arguments(task, args, kwargs)
-        # Native registrations are indexed by the identity of this same function.
-        typed = cast(AsyncTaskiqDecoratedTask[_Parameters, object], registered)
-        delivery = await typed.kiq(*args, **kwargs)
-        return delivery
+        wire = self._wire.get(task_id)
+        if wire is not None:
+            wire.validate(args, kwargs)
+        return await registered.kiq(*args, **kwargs)
 
 
 @asynccontextmanager

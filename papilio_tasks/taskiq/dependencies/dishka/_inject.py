@@ -3,6 +3,7 @@ from functools import wraps
 from inspect import Parameter
 from typing import Concatenate, Never, ParamSpec, TypeVar
 
+from ..._tools.wire import WIRE_ARGUMENTS_ATTR, WireArguments
 from ._signature import Invocation, annotations, describe
 
 _Dependency = TypeVar("_Dependency")
@@ -40,11 +41,9 @@ def declare_invocation(
 
     task.__dict__.update(
         __signature__=invocation.wire,
-        __papilio_wire_signature__=invocation.wire,
         __papilio_dishka_invocation__=invocation,
-        __papilio_dependency_parameters__=tuple(
-            name for name, _ in invocation.dependencies
-        ),
     )
+    names = tuple(name for name, _ in invocation.dependencies)
+    task.__dict__[WIRE_ARGUMENTS_ATTR] = WireArguments(invocation.wire, names)
     task.__annotations__ = annotations(invocation.wire)
     return task
