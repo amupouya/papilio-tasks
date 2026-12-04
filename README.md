@@ -7,7 +7,7 @@
   <p>Background jobs and schedules for modular Python applications.</p>
   <p>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="GitHub Actions CI status" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?event=push"></a>
-    <a href="CHANGELOG.md"><img alt="Development version 0.1.0.dev1" src="https://img.shields.io/badge/version-0.1.0.dev1-087CFF?style=flat-square"></a>
+    <a href="CHANGELOG.md"><img alt="Version 2.0.0" src="https://img.shields.io/badge/version-2.0.0-087CFF?style=flat-square"></a>
     <a href="pyproject.toml"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white"></a>
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED?style=flat-square"></a>
   </p>
@@ -21,9 +21,9 @@
 
 ## Project status
 
-Papilio Tasks is in early development. The Taskiq integration supports modular local execution with InMemory and modular RabbitMQ routing through `include_router`. See the [broker quickstart](docs/taskiq/brokers.md) and .
+Version 2.0.0 provides the Taskiq integration for typed tasks, modular broker routing, persisted schedules and optional Dishka dependencies. [Broker quickstart](docs/taskiq/brokers.md)
 
-The development package can be built from this checkout. See the [development and release guide](docs/development.md) for verification and packaging.
+Build and verify the distribution from this checkout with the [development and release guide](docs/development.md).
 
 ## Install from a checkout
 

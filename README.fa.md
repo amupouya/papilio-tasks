@@ -7,7 +7,7 @@
   <p dir="rtl">تسک‌های پس‌زمینه و زمان‌بندی برای برنامه‌های ماژولار پایتون</p>
   <p>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="وضعیت GitHub Actions CI" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?event=push"></a>
-    <a href="CHANGELOG.md"><img alt="نسخهٔ توسعهٔ 0.1.0.dev1" src="https://img.shields.io/badge/version-0.1.0.dev1-087CFF?style=flat-square"></a>
+    <a href="CHANGELOG.md"><img alt="نسخهٔ 2.0.0" src="https://img.shields.io/badge/version-2.0.0-087CFF?style=flat-square"></a>
     <a href="pyproject.toml"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white"></a>
     <a href="LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-7C3AED?style=flat-square"></a>
   </p>
@@ -21,9 +21,9 @@
 
 ## وضعیت پروژه
 
-Papilio Tasks در مرحلهٔ اولیهٔ توسعه است. تسک‌های ماژولار Taskiq با InMemory در همان پردازه اجرا می‌شوند و در RabbitMQ با `include_router` مسیر می‌گیرند. [راهنمای شروع با بروکرها](docs/taskiq/brokers.md) و  را ببینید.
+نسخهٔ 2.0.0 یکپارچگی Taskiq برای تسک‌های تایپ‌دار، مسیریابی ماژولار بروکر، زمان‌بندی پایدار و تزریق وابستگی اختیاری با Dishka را ارائه می‌کند. [راهنمای شروع با بروکرها](docs/taskiq/brokers.md)
 
-بستهٔ توسعه از همین پوشه قابل ساخت است. روش بررسی و بسته‌بندی در [راهنمای توسعه و انتشار](docs/development.md) آمده است.
+روش ساخت و بررسی بسته از همین پوشه در [راهنمای توسعه و انتشار](docs/development.md) آمده است.
 
 ## نصب از پوشهٔ پروژه
 
