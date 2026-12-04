@@ -3,7 +3,7 @@
 Install the extra from the checkout. Set `PAPILIO_YDB_ENDPOINT` and `PAPILIO_YDB_DATABASE`. For a local YDB container, use `grpc://localhost:2136` and `/local`. Provide credentials and TLS settings through `DriverConfig` for the target database. [Running YDB locally](https://ydb.tech/docs/en/reference/docker/start)
 
 ```bash
-python -m pip install '.[taskiq-ydb]'
+bash scripts/setup-dev.sh taskiq-ydb
 ```
 
 Declare the feature tasks in `billing_tasks.py`.

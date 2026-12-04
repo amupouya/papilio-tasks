@@ -3,7 +3,7 @@
 Install the Redis extra from the checkout and set `PAPILIO_REDIS_URL` to a standalone Redis server in the worker and producer environments.
 
 ```bash
-python -m pip install '.[taskiq-redis]'
+bash scripts/setup-dev.sh taskiq-redis
 ```
 
 Save the app and its first task in `redis_jobs.py`.

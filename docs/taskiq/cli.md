@@ -4,10 +4,16 @@ The `papilio-tasks` command ships with the base package. Run `papilio-tasks --he
 
 ## Run a worker and a scheduler
 
-The [Redis scheduler example](schedulers.md#compose-schedules) defines the targets below. Start Redis and run these commands from the example's application directory in separate terminals.
+The [Redis scheduler example](schedulers.md#compose-schedules) defines the targets below. Set up the environment from the repository root.
 
 ```bash
-python -m pip install '.[taskiq-redis]'
+bash scripts/setup-dev.sh taskiq-redis
+source .venv/bin/activate
+```
+
+Start Redis, then run each command in its own activated terminal from the example's application directory.
+
+```bash
 papilio-tasks broker run billing_jobs:broker --workers 2
 papilio-tasks scheduler beat billing_jobs:scheduler --update-interval 10
 ```

@@ -7,7 +7,7 @@ A broker transports tasks. Its worker records the execution outcome through the 
 Install the extra for each service. Set `PAPILIO_RABBITMQ_URL` and `PAPILIO_REDIS_URL` to the running services.
 
 ```bash
-python -m pip install '.[taskiq-rabbit,taskiq-redis]'
+bash scripts/setup-dev.sh taskiq-rabbit,taskiq-redis
 ```
 
 ```python
@@ -144,7 +144,7 @@ Call `broker.with_result_backend(result_backend())` in the broker factory and pa
 Install `taskiq-postgresql` and set `PAPILIO_POSTGRESQL_DSN`. This extra includes asyncpg. Each result backend owns a query pool with `min_size=0` and `max_size=5` by default. Override either with the asyncpg pool options.
 
 ```bash
-python -m pip install '.[taskiq-postgresql]'
+bash scripts/setup-dev.sh taskiq-postgresql
 ```
 
 ```python
@@ -178,7 +178,7 @@ The backend writes progress and results to the same row. `await task.get_progres
 Install `taskiq-ydb` and set `PAPILIO_YDB_ENDPOINT` and `PAPILIO_YDB_DATABASE`. For local YDB, use `grpc://localhost:2136` and `/local`.
 
 ```bash
-python -m pip install '.[taskiq-ydb]'
+bash scripts/setup-dev.sh taskiq-ydb
 ```
 
 ```python

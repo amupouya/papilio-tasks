@@ -18,7 +18,7 @@ Configure `papilio_tasks.taskiq.tasks` in your application's logging setup or pa
 
 ## Retry selected task errors
 
-Install the extra for your broker. For RabbitMQ, use `python -m pip install '.[taskiq-rabbit]'`. Declare a retry policy on the feature router's task.
+Install the extra for your broker. For RabbitMQ, use `bash scripts/setup-dev.sh taskiq-rabbit`. Declare a retry policy on the feature router's task.
 
 ```python
 from billing.service import issue_invoice

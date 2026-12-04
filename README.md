@@ -27,21 +27,21 @@ Build and verify the distribution from this checkout with the [development and r
 
 ## Install from a checkout
 
-Install the extra for the broker you use.
+From the repository root, run the command for your broker, then activate the environment with `source .venv/bin/activate`. To set up all brokers and Dishka for local development, run `bash scripts/setup-dev.sh`.
 
 | Broker | Command |
 | --- | --- |
-| In-memory | `python -m pip install '.[taskiq]'` |
-| RabbitMQ | `python -m pip install '.[taskiq-rabbit]'` |
-| Redis standalone, Cluster and Sentinel | `python -m pip install '.[taskiq-redis]'` |
-| NATS Core and JetStream | `python -m pip install '.[taskiq-nats]'` |
-| Kafka | `python -m pip install '.[taskiq-kafka]'` |
-| ZeroMQ | `python -m pip install '.[taskiq-zmq]'` |
-| Amazon SQS (Capo) | `python -m pip install '.[taskiq-sqs]'` |
-| Amazon SQS (aiobotocore) | `python -m pip install '.[taskiq-aio-sqs]'` |
-| PostgreSQL | `python -m pip install '.[taskiq-postgresql]'` |
-| YDB | `python -m pip install '.[taskiq-ydb]'` |
-| Azure Service Bus | `python -m pip install '.[taskiq-service-bus]'` |
+| In-memory | `bash scripts/setup-dev.sh taskiq` |
+| RabbitMQ | `bash scripts/setup-dev.sh taskiq-rabbit` |
+| Redis standalone, Cluster and Sentinel | `bash scripts/setup-dev.sh taskiq-redis` |
+| NATS Core and JetStream | `bash scripts/setup-dev.sh taskiq-nats` |
+| Kafka | `bash scripts/setup-dev.sh taskiq-kafka` |
+| ZeroMQ | `bash scripts/setup-dev.sh taskiq-zmq` |
+| Amazon SQS (Capo) | `bash scripts/setup-dev.sh taskiq-sqs` |
+| Amazon SQS (aiobotocore) | `bash scripts/setup-dev.sh taskiq-aio-sqs` |
+| PostgreSQL | `bash scripts/setup-dev.sh taskiq-postgresql` |
+| YDB | `bash scripts/setup-dev.sh taskiq-ydb` |
+| Azure Service Bus | `bash scripts/setup-dev.sh taskiq-service-bus` |
 
 See the broker guides for [Redis](docs/taskiq/redis.md), [NATS](docs/taskiq/nats.md), [Kafka](docs/taskiq/kafka.md), [ZeroMQ](docs/taskiq/zmq.md), [Amazon SQS](docs/taskiq/sqs.md), [PostgreSQL](docs/taskiq/postgresql.md), [YDB](docs/taskiq/ydb.md) and [Azure Service Bus](docs/taskiq/service-bus.md).
 

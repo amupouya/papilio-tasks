@@ -3,7 +3,7 @@
 Install the extra from the checkout and set `PAPILIO_KAFKA_SERVERS` to a Kafka bootstrap endpoint in the worker and sender environments.
 
 ```bash
-python -m pip install '.[taskiq-kafka]'
+bash scripts/setup-dev.sh taskiq-kafka
 ```
 
 Declare the feature tasks in `billing_tasks.py`.

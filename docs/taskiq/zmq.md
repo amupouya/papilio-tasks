@@ -3,7 +3,7 @@
 Install the extra from the checkout. The example runs the publisher and worker on the same host over TCP.
 
 ```bash
-python -m pip install '.[taskiq-zmq]'
+bash scripts/setup-dev.sh taskiq-zmq
 ```
 
 Declare the feature tasks in `billing_tasks.py`.

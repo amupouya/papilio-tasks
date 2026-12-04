@@ -3,7 +3,7 @@
 Install the extra from the checkout and set `PAPILIO_NATS_URL` to a NATS server with JetStream enabled in both the worker and sender environments.
 
 ```bash
-python -m pip install '.[taskiq-nats]'
+bash scripts/setup-dev.sh taskiq-nats
 ```
 
 Declare the feature tasks in `billing_tasks.py`.

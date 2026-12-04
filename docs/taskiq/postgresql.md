@@ -3,7 +3,7 @@
 Install the PostgreSQL extra from the checkout. Set `PAPILIO_POSTGRESQL_DSN` to a direct PostgreSQL connection or a pooler that preserves sessions for `LISTEN`.
 
 ```bash
-python -m pip install '.[taskiq-postgresql]'
+bash scripts/setup-dev.sh taskiq-postgresql
 ```
 
 Declare the tasks in `billing_tasks.py`.

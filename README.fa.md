@@ -27,21 +27,21 @@
 
 ## نصب از پوشهٔ پروژه
 
-افزونهٔ بروکر موردنیاز را نصب کنید.
+دستور بروکر موردنیاز را از ریشهٔ پروژه اجرا کنید، سپس با `source .venv/bin/activate` محیط را فعال کنید. برای نصب همهٔ بروکرها و Dishka در محیط توسعه، `bash scripts/setup-dev.sh` را اجرا کنید.
 
 | بروکر | دستور |
 | --- | --- |
-| InMemory | `python -m pip install '.[taskiq]'` |
-| RabbitMQ | `python -m pip install '.[taskiq-rabbit]'` |
-| Redis مستقل، Cluster و Sentinel | `python -m pip install '.[taskiq-redis]'` |
-| NATS Core و JetStream | `python -m pip install '.[taskiq-nats]'` |
-| Kafka | `python -m pip install '.[taskiq-kafka]'` |
-| ZeroMQ | `python -m pip install '.[taskiq-zmq]'` |
-| Amazon SQS با Capo | `python -m pip install '.[taskiq-sqs]'` |
-| Amazon SQS با aiobotocore | `python -m pip install '.[taskiq-aio-sqs]'` |
-| PostgreSQL | `python -m pip install '.[taskiq-postgresql]'` |
-| YDB | `python -m pip install '.[taskiq-ydb]'` |
-| Azure Service Bus | `python -m pip install '.[taskiq-service-bus]'` |
+| InMemory | `bash scripts/setup-dev.sh taskiq` |
+| RabbitMQ | `bash scripts/setup-dev.sh taskiq-rabbit` |
+| Redis مستقل، Cluster و Sentinel | `bash scripts/setup-dev.sh taskiq-redis` |
+| NATS Core و JetStream | `bash scripts/setup-dev.sh taskiq-nats` |
+| Kafka | `bash scripts/setup-dev.sh taskiq-kafka` |
+| ZeroMQ | `bash scripts/setup-dev.sh taskiq-zmq` |
+| Amazon SQS با Capo | `bash scripts/setup-dev.sh taskiq-sqs` |
+| Amazon SQS با aiobotocore | `bash scripts/setup-dev.sh taskiq-aio-sqs` |
+| PostgreSQL | `bash scripts/setup-dev.sh taskiq-postgresql` |
+| YDB | `bash scripts/setup-dev.sh taskiq-ydb` |
+| Azure Service Bus | `bash scripts/setup-dev.sh taskiq-service-bus` |
 
 راهنمای بروکرهای [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md)، [Kafka](docs/taskiq/kafka.md)، [ZeroMQ](docs/taskiq/zmq.md)، [Amazon SQS](docs/taskiq/sqs.md)، [PostgreSQL](docs/taskiq/postgresql.md)، [YDB](docs/taskiq/ydb.md) و [Azure Service Bus](docs/taskiq/service-bus.md) را ببینید.
 

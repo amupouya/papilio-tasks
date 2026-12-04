@@ -2,18 +2,18 @@
 
 ## Local checks
 
-Use a virtual environment and pip 25.1 or later for dependency groups. Run these commands from the repository root.
+Run these commands from the repository root.
 
 ```bash
-python -m pip install --group dev
-python -m pip install -e '.[taskiq-rabbit-dishka,taskiq-redis,taskiq-nats,taskiq-kafka,taskiq-zmq]'
+bash scripts/setup-dev.sh
+source .venv/bin/activate
 ruff check .
 ruff format --check .
 pyright
 python -m pytest -q tests/unit tests/packaging/test_release_metadata.py
-python -m build
-python -m twine check --strict dist/*
 ```
+
+Setup reuses `.venv` and installs the development group and all broker extras, including optional Dishka support. Pass a comma-separated list, such as `bash scripts/setup-dev.sh faststream-rabbit`, to request specific extras. Use a fresh environment when checking whether an extra installs independently. Run setup again when you need the installed wheel to reflect local edits. Source checks from the checkout continue to inspect the files in the working tree.
 
 The [CI workflow](../.github/workflows/ci.yml) builds a wheel from the source distribution and checks the installed wheel outside the checkout on Linux. The base install runs across Python 3.11 through 3.14. Taskiq-only, RabbitMQ without Dishka, FastStream-only and combined profiles run in separate jobs. The combined profile runs on the oldest and newest Python in the matrix.
 

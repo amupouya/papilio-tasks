@@ -4,15 +4,14 @@ Pick one capability and agree on the caller, public imports, ownership and accep
 
 ## Set up the checkout
 
-Use a virtual environment with Python 3.11 or newer and pip 25.1 or newer.
+Run the setup script from the checkout with Python 3.11 or newer and Git, Bash and tar available.
 
 ```bash
-python -m pip install --upgrade 'pip>=25.1'
-python -m pip install --group dev
-python -m pip install -e .
+bash scripts/setup-dev.sh
+source .venv/bin/activate
 ```
 
-Install the optional backend needed for your change. Keep base imports independent of drivers and leave service startup to the selected runtime.
+The script installs the wheel and development tools in `.venv`. It builds from a temporary copy of the current files, so the checkout stays free of setuptools metadata. To request specific optional dependencies, pass a comma-separated list such as `bash scripts/setup-dev.sh faststream-rabbit`. Start integration services separately when needed. [Local checks](docs/development.md#local-checks)
 
 ## Design and code
 
