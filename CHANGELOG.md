@@ -6,7 +6,7 @@
 
 - Replaced the Taskiq application methods `worker()` and `scheduler()` with `create_broker()` and `create_scheduler()`. Call `create_scheduler()` when the application runs beat. The CLI continues to accept the configured broker and scheduler objects.
 - Added direct standalone Redis app constructors for Streams, Lists and Pub/Sub.
-- Added an interactive butterfly startup banner to the Taskiq worker and beat commands.
+- Added a Rich startup panel with a Papilio wordmark, command and target to the interactive Taskiq worker and beat commands.
 
 In the module used as the CLI target, replace `broker = app.worker()` with `broker = app.create_broker()` and `scheduler = app.scheduler()` with `scheduler = app.create_scheduler()`. Run `papilio-tasks broker run jobs:broker` for task execution and `papilio-tasks scheduler beat jobs:scheduler` for dispatching schedules, where `jobs` is your module name.
 

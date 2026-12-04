@@ -2,7 +2,7 @@
 
 The `papilio-tasks` command ships with the base package. Run `papilio-tasks --help` or `papilio-tasks --version` to see the commands and installed version. To run a worker or scheduler, install the extra for your broker.
 
-Worker and beat startup show a butterfly, the installed version and the import target once on the parent terminal. Redirected output contains the regular runtime logs. Set `NO_COLOR=1` for plain ASCII in an interactive terminal.
+Worker and beat startup show a Rich panel with the Papilio wordmark, installed version and import target once on the parent terminal. The panel omits the wordmark in narrow terminals. Redirected output contains the regular runtime logs. Set `NO_COLOR=1` for an unstyled ASCII panel.
 
 ## Run a worker and a scheduler
 

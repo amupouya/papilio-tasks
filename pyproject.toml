@@ -21,8 +21,8 @@ Releases = "https://github.com/amupouya/papilio-tasks/releases"
 papilio-tasks = "papilio_tasks.taskiq.cli._main:main"
 
 [project.optional-dependencies]
-taskiq = ["taskiq>=0.13,<0.14"]
-taskiq-zmq = ["taskiq[zmq]>=0.13,<0.14"]
+taskiq = ["taskiq>=0.13,<0.14", "rich>=14.1,<16"]
+taskiq-zmq = ["papilio-tasks[taskiq]", "taskiq[zmq]>=0.13,<0.14"]
 taskiq-rabbit = ["papilio-tasks[taskiq]", "taskiq-aio-pika>=0.6.1,<0.7"]
 taskiq-dishka = ["papilio-tasks[taskiq]", "dishka>=1.10.1,<2"]
 taskiq-rabbit-dishka = ["papilio-tasks[taskiq-rabbit,taskiq-dishka]"]

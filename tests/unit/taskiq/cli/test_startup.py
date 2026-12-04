@@ -1,3 +1,4 @@
+import re
 import sys
 from importlib.metadata import version
 
@@ -43,8 +44,10 @@ def test_banner_on_cli_startup(
     output = capsys.readouterr()
     assert output.out == ""
     if terminal:
-        assert output.err.count(f"Papilio Tasks {version('papilio-tasks')}") == 1
-        assert f"Starting Taskiq {mode}  jobs:target" in output.err
+        rendered = re.sub(r"\x1b\[[0-9;]*m", "", output.err)
+        assert rendered.count(f"Papilio Tasks {version('papilio-tasks')}") == 1
+        assert f"Starting  Taskiq {mode}" in rendered
+        assert "Target    jobs:target" in rendered
         assert ("\x1b[" in output.err) is (not plain)
     else:
         assert output.err == ""
