@@ -6,25 +6,38 @@ from .._native import Actor as NativeActor
 from .._native import Broker, Message, actor
 
 P = ParamSpec("P")
-R = TypeVar("R")
+R_co = TypeVar("R_co", covariant=True)
 
 
 @dataclass(frozen=True)
-class Actor(Generic[P, R]):
+class Actor(Generic[P, R_co]):
     """An actor's address and message signature, independent of a broker."""
 
     actor_name: str
     queue_name: str
 
-    def message(self, *args: P.args, **kwargs: P.kwargs) -> Message[R]:
+    def message(self, *args: P.args, **kwargs: P.kwargs) -> Message[R_co]:
         """Build a native Dramatiq message with fresh identity."""
+        return self.message_with_options(args=args, kwargs=kwargs)
+
+    def message_with_options(
+        self,
+        *,
+        args: tuple[object, ...] = (),
+        kwargs: dict[str, object] | None = None,
+        **options: object,
+    ) -> Message[R_co]:
+        """Build a message with native per-message options and callback names."""
         return Message(
             queue_name=self.queue_name,
             actor_name=self.actor_name,
             args=args,
-            kwargs=kwargs,
-            options={},
+            kwargs={} if kwargs is None else kwargs,
+            options=options,
         )
+
+
+R = TypeVar("R")
 
 
 class _ActorDecorator(Protocol):

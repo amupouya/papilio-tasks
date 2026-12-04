@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from os import environ
 from threading import Event
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-import pytest
 from dramatiq import Worker
 from dramatiq.middleware import AsyncIO
 
@@ -17,7 +15,9 @@ if TYPE_CHECKING:
     from papilio_tasks.dramatiq.brokers.redis import RedisBroker
 
 
-def _check_delivery(create_broker: Callable[[], RabbitmqBroker | RedisBroker]) -> None:
+def test_delivers_to_an_async_actor(
+    make_broker: Callable[[], RabbitmqBroker | RedisBroker],
+) -> None:
     queue_name = f"papilio-{uuid4().hex}"
     router = ActorRouter(queue_name=queue_name)
     received: list[str] = []
@@ -30,10 +30,10 @@ def _check_delivery(create_broker: Callable[[], RabbitmqBroker | RedisBroker]) -
             raise Retry(delay=20)
         complete.set()
 
-    consumer = create_broker()
+    consumer = make_broker()
     consumer.add_middleware(AsyncIO())
     consumer.include_router(router)
-    producer = create_broker()
+    producer = make_broker()
     worker = Worker(consumer, queues={queue_name}, worker_threads=1, worker_timeout=60)
     worker.start()
     try:
@@ -44,31 +44,3 @@ def _check_delivery(create_broker: Callable[[], RabbitmqBroker | RedisBroker]) -
         worker.stop()
         producer.close()
         consumer.close()
-
-
-def test_rabbitmq_delivers_to_an_async_actor() -> None:
-    url = environ.get("PAPILIO_TEST_RABBITMQ_URL")
-    if url is None:
-        pytest.skip("Set PAPILIO_TEST_RABBITMQ_URL for RabbitMQ delivery.")
-    pytest.importorskip("pika")
-    from papilio_tasks.dramatiq.brokers.rabbitmq import RabbitmqBroker
-
-    def broker() -> RabbitmqBroker:
-        return RabbitmqBroker(url=url, confirm_delivery=True)
-
-    _check_delivery(broker)
-
-
-def test_redis_delivers_to_an_async_actor() -> None:
-    url = environ.get("PAPILIO_TEST_REDIS_URL")
-    if url is None:
-        pytest.skip("Set PAPILIO_TEST_REDIS_URL for Redis delivery.")
-    pytest.importorskip("redis")
-    from papilio_tasks.dramatiq.brokers.redis import RedisBroker
-
-    namespace = f"papilio-{uuid4().hex}"
-
-    def broker() -> RedisBroker:
-        return RedisBroker(url=url, namespace=namespace)
-
-    _check_delivery(broker)
