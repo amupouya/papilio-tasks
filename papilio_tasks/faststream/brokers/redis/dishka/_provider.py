@@ -6,21 +6,43 @@ except ModuleNotFoundError as error:
     if error.name != "dishka":
         raise
     raise ModuleNotFoundError(
-        "Install papilio-tasks[faststream-redis-dishka] to use this provider.",
+        "Install papilio-tasks[faststream-redis-dishka] to use these providers.",
         name=error.name,
     ) from error
 
-from .. import RedisApp, RedisProducer
+from ..lists import RedisListApp, RedisListProducer
+from ..pubsub import RedisPubSubApp, RedisPubSubProducer
+from ..streams import RedisStreamApp, RedisStreamProducer
 
 
-class RedisProducerProvider(Provider):
-    """Provide one producer for the lifetime of an async Dishka container."""
-
-    def __init__(self, redis: RedisApp) -> None:
+class RedisListProducerProvider(Provider):
+    def __init__(self, app: RedisListApp) -> None:
         super().__init__()
-        self._redis = redis
+        self._app = app
         self.provide(self._producer, scope=Scope.APP)
 
-    async def _producer(self) -> AsyncIterator[RedisProducer]:
-        async with self._redis.producer() as producer:
+    async def _producer(self) -> AsyncIterator[RedisListProducer]:
+        async with self._app.producer() as producer:
+            yield producer
+
+
+class RedisPubSubProducerProvider(Provider):
+    def __init__(self, app: RedisPubSubApp) -> None:
+        super().__init__()
+        self._app = app
+        self.provide(self._producer, scope=Scope.APP)
+
+    async def _producer(self) -> AsyncIterator[RedisPubSubProducer]:
+        async with self._app.producer() as producer:
+            yield producer
+
+
+class RedisStreamProducerProvider(Provider):
+    def __init__(self, app: RedisStreamApp) -> None:
+        super().__init__()
+        self._app = app
+        self.provide(self._producer, scope=Scope.APP)
+
+    async def _producer(self) -> AsyncIterator[RedisStreamProducer]:
+        async with self._app.producer() as producer:
             yield producer

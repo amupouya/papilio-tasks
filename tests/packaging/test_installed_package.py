@@ -398,7 +398,8 @@ def test_faststream_transport_and_outbox_storage_are_independent() -> None:
         assert import_module(nats).NatsApp.__name__ == "NatsApp"
         assert find_spec("faststream_outbox") is None
     if profile in {"faststream-redis", "all"}:
-        assert import_module(redis).RedisApp.__name__ == "RedisApp"
+        assert import_module(redis).RedisStreamApp.__name__ == "RedisStreamApp"
+        assert import_module(redis).RedisListApp.__name__ == "RedisListApp"
         assert find_spec("faststream_outbox") is None
     if profile in {"faststream-mqtt", "all"}:
         assert import_module(mqtt).MQTTApp.__name__ == "MQTTApp"

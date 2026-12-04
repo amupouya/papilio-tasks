@@ -1,3 +1,11 @@
-from ._provider import RedisProducerProvider
+from ._provider import (
+    RedisListProducerProvider,
+    RedisPubSubProducerProvider,
+    RedisStreamProducerProvider,
+)
 
-__all__ = ["RedisProducerProvider"]
+__all__ = [
+    "RedisListProducerProvider",
+    "RedisPubSubProducerProvider",
+    "RedisStreamProducerProvider",
+]
