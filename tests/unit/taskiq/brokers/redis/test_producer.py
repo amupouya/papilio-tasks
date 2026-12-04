@@ -4,7 +4,8 @@ from unittest.mock import create_autospec
 
 import pytest
 
-from papilio_tasks.taskiq.brokers.redis import ListQueueBroker, RedisApp
+from papilio_tasks.taskiq import Retry
+from papilio_tasks.taskiq.brokers.redis import ListQueueBroker, RedisApp, RedisRouter
 
 
 def test_redis_producer_closes_broker_after_startup_failure() -> None:
@@ -25,3 +26,30 @@ def test_redis_producer_closes_broker_after_startup_failure() -> None:
     with pytest.raises(RuntimeError, match="Startup failed"):
         run(verify())
     broker.shutdown.assert_awaited_once_with()
+
+
+@pytest.mark.parametrize("label", ["queue_name", "max_retries"])
+def test_redis_rejects_conflicting_labels_before_committing_routes(label: str) -> None:
+    broker = create_autospec(ListQueueBroker, instance=True, spec_set=True)
+
+    def factory(*, queue_name: str) -> ListQueueBroker:
+        return cast(ListQueueBroker, broker)
+
+    app = RedisApp(queue="billing", broker_factory=factory)
+    invalid = RedisRouter()
+
+    @invalid.task(name="billing.first")
+    def first() -> None:
+        return
+
+    @invalid.task(retry=Retry(1), labels={label: "conflict"})
+    def rejected() -> None:
+        return
+
+    with pytest.raises(ValueError, match=f"reserved labels.*{label}"):
+        app.include_router(invalid)
+
+    valid = RedisRouter()
+    valid.task(first, name="billing.first")
+    app.include_router(valid)
+    broker.register_task.assert_not_called()

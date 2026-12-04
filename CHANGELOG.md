@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added typed names, recurring schedules, retry policies and labels to Redis task declarations.
 - Kept due persisted retries eligible after beat publication failures and retried cleanup after confirmed publication.
 - Added lookup, reschedule, pause and resume for YDB schedules while retaining native Taskiq UUID keys and readable records.
 - Added lookup, reschedule, pause and resume for PostgreSQL schedules using the existing UUID keys and JSONB table.

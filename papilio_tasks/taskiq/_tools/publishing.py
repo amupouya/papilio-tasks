@@ -17,12 +17,12 @@ _Result = TypeVar("_Result")
 @dataclass(frozen=True, slots=True)
 class Publication:
     name: str
-    labels: Mapping[str, str]
+    labels: Mapping[str, object]
     return_type: type[object] | None
 
 
 def publication(
-    handler: Callable[..., object], name: str, **labels: str
+    handler: Callable[..., object], name: str, /, **labels: object
 ) -> Publication:
     return_type = get_type_hints(handler).get("return")
     return Publication(name, labels, return_type)

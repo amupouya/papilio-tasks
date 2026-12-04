@@ -75,6 +75,39 @@ In a long-running sender, enter `redis.producer()` once during application start
 
 Native factory options control Redis connections, stream retention, consumer groups and other transport settings. Use the same Redis destination type on the producer and its workers. [Taskiq Redis adapter](https://github.com/taskiq-python/taskiq-redis)
 
+## Schedule and retry Redis tasks
+
+Add a recurring task to `billing_tasks.py` and use the same `billing` router from the quickstart.
+
+```python
+from papilio_tasks.taskiq import Cron, Retry
+
+
+@billing.task(
+    name="billing.close_day",
+    schedule=Cron("0 2 * * *", offset="Asia/Tehran"),
+    retry=Retry(2, on=(TimeoutError,)),
+    labels={"feature": "billing"},
+)
+async def close_day() -> None:
+    print("Closed billing day", flush=True)
+```
+
+Configure the worker and beat from the shared app.
+
+```python
+# redis_worker.py
+from redis_app import redis
+
+from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
+from papilio_tasks.taskiq.schedulers import Scheduler
+
+broker = redis.worker().with_middlewares(SimpleRetryMiddleware())
+scheduler = Scheduler(redis.worker())
+```
+
+Run `papilio-tasks broker run redis_worker:broker` and `papilio-tasks scheduler beat redis_worker:scheduler` in separate processes. Beat sends `close_day` to the billing queue at 02:00 Tehran time. `await producer.send(close_day)` inside `redis.producer()` sends the same task on demand. A task may declare `Interval(seconds)` in place of `Cron`; use `ScheduleRouter.add()` when a scheduled call needs arguments. Beat reads the registrations on the broker passed to `Scheduler`, so select the corresponding queues or Streams. [Scheduler guide](schedulers.md) · [Retry middleware guide](middlewares.md#retry-selected-task-errors)
+
 ## Use Redis Cluster or Sentinel
 
 Keep the router and worker setup from the example. Choose a factory for the deployment.

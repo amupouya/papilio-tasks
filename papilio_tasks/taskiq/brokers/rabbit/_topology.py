@@ -1,8 +1,7 @@
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import cast
 
-from ..._tools.retry import RETRY_LABELS, retry_labels
+from ..._tools.registration import registration_name, registration_options
 from ...schedulers.triggers import Cron, Interval
 from ._native import Exchange, ExchangeType, Queue
 from ._router import RabbitRouter
@@ -89,11 +88,7 @@ def include_routes(
     handlers = {id(route.handler) for route in existing.values()}
     for declaration in router.declarations:
         task, options = declaration.handler, declaration.options
-        name = options.get("name")
-        if name is None:
-            name = f"{task.__module__}:{task.__name__}"
-        if not name.strip():
-            raise ValueError("A task name must be nonempty.")
+        name = registration_name(task, options)
         if name in routes:
             raise ValueError(f"Task {name!r} is already registered.")
         if id(task) in handlers:
@@ -103,20 +98,9 @@ def include_routes(
             if declaration.queue is None
             else queue_config(declaration.queue)
         )
-        schedule = cast("Mapping[str, object]", options).get("schedule")
-        if schedule is not None and not isinstance(schedule, (Cron, Interval)):
-            raise TypeError(f"Task {name!r} requires a Cron or Interval schedule.")
-        labels = dict(options.get("labels", {}))
-        reserved = {"queue_name", "task_name", "func"}
-        if schedule is not None:
-            reserved.add("schedule")
-        if "retry" in options:
-            reserved.update(RETRY_LABELS)
-        conflicts = reserved.intersection(labels)
-        if conflicts:
-            raise ValueError(f"Task {name!r} uses reserved labels {sorted(conflicts)}.")
-        if "retry" in options:
-            labels.update(retry_labels(options["retry"]))
+        schedule, labels = registration_options(
+            name, options, route_labels={"queue_name"}
+        )
         routes[name] = Route(task, name, exchange, queue, schedule, labels)
         handlers.add(id(task))
     _validate_topology(routes.values())
