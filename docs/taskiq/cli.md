@@ -6,6 +6,8 @@ Worker and beat startup show a compact panel with the installed version, process
 
 Interactive runs mark native Taskiq messages with a colored severity rail and render failed-task tracebacks with Rich. `--log-level` controls verbosity. Redirecting stderr, setting `NO_COLOR=1` or passing a custom worker `--log-format` keeps plain logs. Use `--no-configure-logging` when your application configures its own logging.
 
+Run the [Redis worker example](redis.md) in a terminal to see the startup, task execution and shutdown messages. The worker uses the broker and task declarations from the example as they are.
+
 Attach [`TaskLoggingMiddleware`](middlewares.md#log-task-attempts) to the broker that executes your tasks for a completion line with the task name, outcome, duration and ID. A beat using a shared broker logs dispatch and the worker logs execution. InMemory beat can do both in one process. [Try it locally](brokers.md#schedule-and-retry-local-tasks)
 
 ## Run a worker and a scheduler
@@ -15,8 +17,6 @@ The [Redis scheduler example](schedulers.md#compose-schedules) defines the targe
 ```bash
 python -m pip install 'papilio-tasks[taskiq-redis]'
 ```
-
-For development from a checkout, use `bash scripts/setup-dev.sh taskiq-redis` and `source .venv/bin/activate` from the repository root.
 
 Start Redis, then run each command in its own activated terminal from the example's application directory.
 

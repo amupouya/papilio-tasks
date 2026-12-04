@@ -4,7 +4,7 @@ Put each feature's schedules beside its tasks. Taskiq dispatches due messages to
 
 ## Schedule a RabbitMQ task where it is declared
 
-Install `bash scripts/setup-dev.sh taskiq-rabbit` and set `RABBITMQ_URL` to the URL of a running RabbitMQ instance. Save this example as `billing.py`.
+Run `python -m pip install 'papilio-tasks[taskiq-rabbit]'` and set `RABBITMQ_URL` to the URL of a running RabbitMQ instance. Save this example as `billing.py`.
 
 ```python
 from os import environ
@@ -63,7 +63,7 @@ Build the scheduler once per process after including the task routers. Inline sc
 Install the `taskiq` extra for native and modular schedules. The example uses `taskiq-redis` and a running Redis instance for delivery.
 
 ```bash
-bash scripts/setup-dev.sh taskiq-redis
+python -m pip install 'papilio-tasks[taskiq-redis]'
 ```
 
 ```python
@@ -231,7 +231,7 @@ Pass the source for your deployment in `Scheduler(broker, sources=[store])`. Clu
 Install `taskiq-nats` and use a server with JetStream enabled. The source opens the named KV bucket at startup and creates it with the native defaults when it is missing. To choose a replication factor, retention or history depth, provision the bucket with those settings before starting the scheduler.
 
 ```bash
-bash scripts/setup-dev.sh taskiq-nats
+python -m pip install 'papilio-tasks[taskiq-nats]'
 ```
 
 In the application from the [NATS broker guide](nats.md), expose a scheduler in a separate module.
@@ -264,7 +264,7 @@ Each record uses the native key `{prefix}.{schedule_id}`. Use disjoint prefixes 
 Install `taskiq-postgres-schedule` alongside the extra for your task broker. This example uses the application from the [PostgreSQL broker guide](postgresql.md).
 
 ```bash
-bash scripts/setup-dev.sh taskiq-postgres-schedule,taskiq-postgresql
+python -m pip install 'papilio-tasks[taskiq-postgres-schedule,taskiq-postgresql]'
 ```
 
 ```python
@@ -290,7 +290,7 @@ The source opens one asyncpg pool at startup and closes it at shutdown. Its defa
 Install `taskiq-ydb`. The [YDB broker guide](ydb.md) configures the driver and worker used in this example.
 
 ```bash
-bash scripts/setup-dev.sh taskiq-ydb
+python -m pip install 'papilio-tasks[taskiq-ydb]'
 ```
 
 ```python

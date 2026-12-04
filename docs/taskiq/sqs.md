@@ -27,7 +27,7 @@ Set `AWS_REGION` and configure AWS credentials for both processes. For a local S
 ### Capo with queue declaration
 
 ```bash
-bash scripts/setup-dev.sh taskiq-sqs
+python -m pip install 'papilio-tasks[taskiq-sqs]'
 ```
 
 Create `sqs_app.py`. The adapter creates missing queues with the supplied options. Set `is_declare=False` on any queue managed by your infrastructure.
@@ -65,7 +65,7 @@ sqs.include_router(billing)
 ### aiobotocore with existing queues
 
 ```bash
-bash scripts/setup-dev.sh taskiq-aio-sqs
+python -m pip install 'papilio-tasks[taskiq-aio-sqs]'
 ```
 
 Provision `papilio-billing` as a Standard queue and `papilio-priority.fifo` as a FIFO queue. The adapter can use the Taskiq task ID as the FIFO deduplication ID. Use this implementation of `sqs_app.py`.

@@ -6,10 +6,10 @@ Use [modular RabbitMQ routing](#compose-a-modular-rabbitmq-worker) to register f
 
 ## Run a task in memory
 
-Install from the repository checkout.
+Install the Taskiq extra.
 
 ```bash
-bash scripts/setup-dev.sh taskiq
+python -m pip install 'papilio-tasks[taskiq]'
 ```
 
 Save as `local_tasks.py`.
@@ -127,10 +127,10 @@ Run `papilio-tasks scheduler beat local_beat:scheduler`. Beat runs `refresh` on 
 
 ## Deliver a task through RabbitMQ
 
-Install from the repository checkout and start a RabbitMQ service. Set `PAPILIO_RABBITMQ_URL` to its AMQP URL in both the worker and producer environments.
+Install the RabbitMQ extra and start a RabbitMQ service. Set `PAPILIO_RABBITMQ_URL` to its AMQP URL in both the worker and producer environments.
 
 ```bash
-bash scripts/setup-dev.sh taskiq-rabbit
+python -m pip install 'papilio-tasks[taskiq-rabbit]'
 ```
 
 Save as `rabbit_tasks.py`.

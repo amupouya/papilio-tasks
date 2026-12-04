@@ -2,18 +2,23 @@
 
 ## Local checks
 
-Run these commands from the repository root.
+Activate the [contributor environment](CONTRIBUTING.md#set-up-the-checkout) and run these commands from the repository root.
 
 ```bash
-bash scripts/setup-dev.sh
-source .venv/bin/activate
 ruff check .
 ruff format --check .
 pyright
 python -m pytest -q tests/unit tests/packaging/test_release_metadata.py
 ```
 
-Setup reuses `.venv` and installs the development group and all broker extras, including optional Dishka support. Pass a comma-separated list, such as `bash scripts/setup-dev.sh faststream-rabbit`, to request specific extras. Use a fresh environment when checking whether an extra installs independently. Run setup again when you need the installed wheel to reflect local edits. Source checks from the checkout continue to inspect the files in the working tree.
+To exercise the current CLI from the installed package, build and reinstall the wheel. The build script keeps setuptools metadata in a temporary directory.
+
+```bash
+bash scripts/build-distributions.sh
+python -m pip install --force-reinstall --no-deps dist/*.whl
+```
+
+Use a fresh environment when checking whether an extra installs independently. `scripts/install-test-wheel.sh` installs the wheel from `dist/` and its test dependencies for `PAPILIO_TEST_PROFILE`, the same way as the isolated CI jobs.
 
 The [CI workflow](.github/workflows/ci.yml) builds a wheel from the source distribution and checks the installed wheel outside the checkout on Linux. The base install runs across Python 3.11 through 3.14. Taskiq-only, RabbitMQ without Dishka, FastStream-only and combined profiles run in separate jobs. The combined profile runs on the oldest and newest Python in the matrix.
 

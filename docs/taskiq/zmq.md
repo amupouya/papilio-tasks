@@ -1,9 +1,9 @@
 # ZeroMQ broker
 
-Install the extra from the checkout. The example runs the publisher and worker on the same host over TCP.
+Install the extra. The example runs the publisher and worker on the same host over TCP.
 
 ```bash
-bash scripts/setup-dev.sh taskiq-zmq
+python -m pip install 'papilio-tasks[taskiq-zmq]'
 ```
 
 Declare the feature tasks in `billing_tasks.py`.

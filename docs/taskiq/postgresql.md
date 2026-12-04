@@ -1,9 +1,9 @@
 # PostgreSQL broker
 
-Install the PostgreSQL extra from the checkout. Set `PAPILIO_POSTGRESQL_DSN` to a direct PostgreSQL connection or a pooler that preserves sessions for `LISTEN`.
+Install the PostgreSQL extra. Set `PAPILIO_POSTGRESQL_DSN` to a direct PostgreSQL connection or a pooler that preserves sessions for `LISTEN`.
 
 ```bash
-bash scripts/setup-dev.sh taskiq-postgresql
+python -m pip install 'papilio-tasks[taskiq-postgresql]'
 ```
 
 Declare the tasks in `billing_tasks.py`.

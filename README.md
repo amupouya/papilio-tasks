@@ -25,7 +25,7 @@ Version 3.0.0 provides the Taskiq integration for typed tasks, modular broker ro
 
 ## Quickstart
 
-Install the published Taskiq extra with pip. For local development from a checkout, use `bash scripts/setup-dev.sh taskiq` and `source .venv/bin/activate`.
+Install the published Taskiq extra with pip.
 
 ```bash
 python -m pip install 'papilio-tasks[taskiq]'
@@ -59,23 +59,23 @@ if __name__ == "__main__":
 
 Run `python jobs.py` to print `42`. For a separate worker and publisher, select a shared broker such as RabbitMQ or Redis. Install its extra with `python -m pip install 'papilio-tasks[taskiq-rabbit]'` or `python -m pip install 'papilio-tasks[taskiq-redis]'`. [Worker and beat commands](docs/taskiq/cli.md)
 
-## Broker extras and development setup
+## Broker extras
 
-From the repository root, run the command for your broker, then activate the environment with `source .venv/bin/activate`. To set up all brokers and Dishka for local development, run `bash scripts/setup-dev.sh`.
+Install the extra for your broker in your project's Python environment.
 
 | Broker | Command |
 | --- | --- |
-| In-memory | `bash scripts/setup-dev.sh taskiq` |
-| RabbitMQ | `bash scripts/setup-dev.sh taskiq-rabbit` |
-| Redis standalone, Cluster and Sentinel | `bash scripts/setup-dev.sh taskiq-redis` |
-| NATS Core and JetStream | `bash scripts/setup-dev.sh taskiq-nats` |
-| Kafka | `bash scripts/setup-dev.sh taskiq-kafka` |
-| ZeroMQ | `bash scripts/setup-dev.sh taskiq-zmq` |
-| Amazon SQS (Capo) | `bash scripts/setup-dev.sh taskiq-sqs` |
-| Amazon SQS (aiobotocore) | `bash scripts/setup-dev.sh taskiq-aio-sqs` |
-| PostgreSQL | `bash scripts/setup-dev.sh taskiq-postgresql` |
-| YDB | `bash scripts/setup-dev.sh taskiq-ydb` |
-| Azure Service Bus | `bash scripts/setup-dev.sh taskiq-service-bus` |
+| In-memory | `python -m pip install 'papilio-tasks[taskiq]'` |
+| RabbitMQ | `python -m pip install 'papilio-tasks[taskiq-rabbit]'` |
+| Redis standalone, Cluster and Sentinel | `python -m pip install 'papilio-tasks[taskiq-redis]'` |
+| NATS Core and JetStream | `python -m pip install 'papilio-tasks[taskiq-nats]'` |
+| Kafka | `python -m pip install 'papilio-tasks[taskiq-kafka]'` |
+| ZeroMQ | `python -m pip install 'papilio-tasks[taskiq-zmq]'` |
+| Amazon SQS (Capo) | `python -m pip install 'papilio-tasks[taskiq-sqs]'` |
+| Amazon SQS (aiobotocore) | `python -m pip install 'papilio-tasks[taskiq-aio-sqs]'` |
+| PostgreSQL | `python -m pip install 'papilio-tasks[taskiq-postgresql]'` |
+| YDB | `python -m pip install 'papilio-tasks[taskiq-ydb]'` |
+| Azure Service Bus | `python -m pip install 'papilio-tasks[taskiq-service-bus]'` |
 
 See the broker guides for [Redis](docs/taskiq/redis.md), [NATS](docs/taskiq/nats.md), [Kafka](docs/taskiq/kafka.md), [ZeroMQ](docs/taskiq/zmq.md), [Amazon SQS](docs/taskiq/sqs.md), [PostgreSQL](docs/taskiq/postgresql.md), [YDB](docs/taskiq/ydb.md) and [Azure Service Bus](docs/taskiq/service-bus.md).
 

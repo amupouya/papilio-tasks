@@ -4,14 +4,16 @@ Pick one capability and agree on the caller, public imports, ownership and accep
 
 ## Set up the checkout
 
-Run the setup script from the checkout with Python 3.11 or newer and Git, Bash and tar available.
+Create a Python 3.11 or newer virtual environment from the repository root.
 
 ```bash
-bash scripts/setup-dev.sh
+python -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade 'pip>=25.1'
+python -m pip install --group dev 'papilio-tasks[all,taskiq-dishka]'
 ```
 
-The script installs the wheel and development tools in `.venv`. It builds from a temporary copy of the current files, so the checkout stays free of setuptools metadata. To request specific optional dependencies, pass a comma-separated list such as `bash scripts/setup-dev.sh faststream-rabbit`. Start integration services separately when needed. [Local checks](DEVELOPMENT.md#local-checks)
+The test and style commands run against the checkout. For installed-wheel and CLI changes, build a wheel from your current files and test that wheel. Start integration services separately when needed. [Local checks](DEVELOPMENT.md#local-checks)
 
 ## Design and code
 

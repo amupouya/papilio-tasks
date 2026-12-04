@@ -3,7 +3,7 @@
 Install `taskiq-dishka` alongside the broker extra. The RabbitMQ example uses a running RabbitMQ instance and a connection string in `PAPILIO_RABBITMQ_URL`.
 
 ```bash
-bash scripts/setup-dev.sh taskiq-rabbit,taskiq-dishka
+python -m pip install 'papilio-tasks[taskiq-rabbit,taskiq-dishka]'
 ```
 
 Declare the service and its provider in `billing_tasks.py`. Use `service_task` with the service class and its unbound instance method. Its typed publishing signature contains only the method's ordinary arguments.

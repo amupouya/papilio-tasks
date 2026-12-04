@@ -1,9 +1,9 @@
 # Azure Service Bus broker
 
-Install the extra from the checkout. Set `PAPILIO_SERVICE_BUS_CONNECTION` to the connection string for your Service Bus namespace. Create the `papilio-billing` queue, the `papilio-priority` topic and a `billing-worker` subscription on that topic. [Queues, topics and subscriptions](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions)
+Install the extra. Set `PAPILIO_SERVICE_BUS_CONNECTION` to the connection string for your Service Bus namespace. Create the `papilio-billing` queue, the `papilio-priority` topic and a `billing-worker` subscription on that topic. [Queues, topics and subscriptions](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions)
 
 ```bash
-bash scripts/setup-dev.sh taskiq-service-bus
+python -m pip install 'papilio-tasks[taskiq-service-bus]'
 ```
 
 Declare the feature tasks in `billing_tasks.py`.

@@ -25,7 +25,7 @@
 
 ## شروع سریع
 
-افزونهٔ Taskiq را با pip نصب کنید. برای توسعه از پوشهٔ پروژه، `bash scripts/setup-dev.sh taskiq` و بعد `source .venv/bin/activate` را اجرا کنید.
+افزونهٔ Taskiq را با pip نصب کنید.
 
 ```bash
 python -m pip install 'papilio-tasks[taskiq]'
@@ -59,23 +59,23 @@ if __name__ == "__main__":
 
 `python jobs.py` عدد `42` را چاپ می‌کند. اگر worker و فرستنده در فرایندهای جدا اجرا می‌شوند، از یک بروکر مشترک مثل RabbitMQ یا Redis استفاده کنید. افزونهٔ بروکر را با `python -m pip install 'papilio-tasks[taskiq-rabbit]'` یا `python -m pip install 'papilio-tasks[taskiq-redis]'` نصب کنید. [دستورهای worker و beat](docs/taskiq/cli.md)
 
-## افزونه‌های بروکر و محیط توسعه
+## افزونه‌های بروکر
 
-دستور بروکر موردنیاز را از ریشهٔ پروژه اجرا کنید، سپس با `source .venv/bin/activate` محیط را فعال کنید. برای نصب همهٔ بروکرها و Dishka در محیط توسعه، `bash scripts/setup-dev.sh` را اجرا کنید.
+افزونهٔ بروکر موردنیاز را در محیط پایتون پروژه نصب کنید.
 
 | بروکر | دستور |
 | --- | --- |
-| InMemory | `bash scripts/setup-dev.sh taskiq` |
-| RabbitMQ | `bash scripts/setup-dev.sh taskiq-rabbit` |
-| Redis مستقل، Cluster و Sentinel | `bash scripts/setup-dev.sh taskiq-redis` |
-| NATS Core و JetStream | `bash scripts/setup-dev.sh taskiq-nats` |
-| Kafka | `bash scripts/setup-dev.sh taskiq-kafka` |
-| ZeroMQ | `bash scripts/setup-dev.sh taskiq-zmq` |
-| Amazon SQS با Capo | `bash scripts/setup-dev.sh taskiq-sqs` |
-| Amazon SQS با aiobotocore | `bash scripts/setup-dev.sh taskiq-aio-sqs` |
-| PostgreSQL | `bash scripts/setup-dev.sh taskiq-postgresql` |
-| YDB | `bash scripts/setup-dev.sh taskiq-ydb` |
-| Azure Service Bus | `bash scripts/setup-dev.sh taskiq-service-bus` |
+| InMemory | `python -m pip install 'papilio-tasks[taskiq]'` |
+| RabbitMQ | `python -m pip install 'papilio-tasks[taskiq-rabbit]'` |
+| Redis مستقل، Cluster و Sentinel | `python -m pip install 'papilio-tasks[taskiq-redis]'` |
+| NATS Core و JetStream | `python -m pip install 'papilio-tasks[taskiq-nats]'` |
+| Kafka | `python -m pip install 'papilio-tasks[taskiq-kafka]'` |
+| ZeroMQ | `python -m pip install 'papilio-tasks[taskiq-zmq]'` |
+| Amazon SQS با Capo | `python -m pip install 'papilio-tasks[taskiq-sqs]'` |
+| Amazon SQS با aiobotocore | `python -m pip install 'papilio-tasks[taskiq-aio-sqs]'` |
+| PostgreSQL | `python -m pip install 'papilio-tasks[taskiq-postgresql]'` |
+| YDB | `python -m pip install 'papilio-tasks[taskiq-ydb]'` |
+| Azure Service Bus | `python -m pip install 'papilio-tasks[taskiq-service-bus]'` |
 
 راهنمای بروکرهای [Redis](docs/taskiq/redis.md)، [NATS](docs/taskiq/nats.md)، [Kafka](docs/taskiq/kafka.md)، [ZeroMQ](docs/taskiq/zmq.md)، [Amazon SQS](docs/taskiq/sqs.md)، [PostgreSQL](docs/taskiq/postgresql.md)، [YDB](docs/taskiq/ydb.md) و [Azure Service Bus](docs/taskiq/service-bus.md) را ببینید.
 

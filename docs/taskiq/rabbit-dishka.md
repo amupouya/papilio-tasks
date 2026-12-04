@@ -1,9 +1,9 @@
 # RabbitMQ producer with Dishka
 
-Use `RabbitProducerProvider` to share a `RabbitProducer` across handlers that send tasks from the same application process. Install the optional extra from the checkout.
+Use `RabbitProducerProvider` to share a `RabbitProducer` across handlers that send tasks from the same application process. Install the optional extra.
 
 ```bash
-bash scripts/setup-dev.sh taskiq-rabbit-dishka
+python -m pip install 'papilio-tasks[taskiq-rabbit-dishka]'
 ```
 
 Start the worker from the [modular RabbitMQ example](brokers.md#compose-a-modular-rabbitmq-worker). Use its `billing_tasks.py` and `task_app.py` with the following `send_with_dishka.py`.

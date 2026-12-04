@@ -1,9 +1,9 @@
 # Kafka broker
 
-Install the extra from the checkout and set `PAPILIO_KAFKA_SERVERS` to a Kafka bootstrap endpoint in the worker and sender environments.
+Install the extra and set `PAPILIO_KAFKA_SERVERS` to a Kafka bootstrap endpoint in the worker and sender environments.
 
 ```bash
-bash scripts/setup-dev.sh taskiq-kafka
+python -m pip install 'papilio-tasks[taskiq-kafka]'
 ```
 
 Declare the feature tasks in `billing_tasks.py`.
