@@ -1,7 +1,7 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from types import FunctionType
-from typing import TypeVar, Unpack, cast, overload
+from typing import TypeVar, Unpack, overload
 
 from ...options import TaskOptions
 from ...schedulers.triggers import Cron, Interval
@@ -35,11 +35,9 @@ class RedisRouter:
     )
 
     @property
-    def tasks(self) -> tuple[tuple[FunctionType, str | None], ...]:
+    def tasks(self) -> tuple[tuple[Callable[..., object], str | None], ...]:
         """Return a snapshot of the feature's declarations."""
-        return tuple(
-            (cast(FunctionType, task.handler), task.queue) for task in self._tasks
-        )
+        return tuple((task.handler, task.queue) for task in self._tasks)
 
     @property
     def declarations(self) -> tuple[Declaration, ...]:

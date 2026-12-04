@@ -14,7 +14,11 @@ from taskiq.receiver import Receiver
 from taskiq.task import AsyncTaskiqTask
 
 from papilio_tasks.taskiq import Cron, Interval, Retry, TaskOptions
-from papilio_tasks.taskiq.brokers.redis import RedisApp, RedisRouter, RedisStreamBroker
+from papilio_tasks.taskiq.brokers.redis import (
+    RedisRouter,
+    RedisStreamApp,
+    RedisStreamBroker,
+)
 from papilio_tasks.taskiq.middlewares import SimpleRetryMiddleware
 
 _CONTEXT = cast(Context, TaskiqDepends())
@@ -56,7 +60,7 @@ def test_redis_uses_the_same_task_options_for_manual_retry_and_beat() -> None:
             url, queue_name=queue_name, additional_streams={priority: ">"}
         )
 
-    app = RedisApp(queue=default, broker_factory=factory)
+    app = RedisStreamApp(queue=default, broker_factory=factory)
     app.include_router(billing)
     backend = InmemoryResultBackend[str]()
     worker = app.create_broker().with_result_backend(backend)

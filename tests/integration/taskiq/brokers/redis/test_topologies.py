@@ -12,7 +12,9 @@ from papilio_tasks.taskiq.brokers.redis import (
     ListQueueSentinelBroker,
     PubSubSentinelBroker,
     RedisApp,
+    RedisListApp,
     RedisRouter,
+    RedisStreamApp,
     RedisStreamClusterBroker,
     RedisStreamSentinelBroker,
 )
@@ -56,18 +58,18 @@ def test_cluster_delivers_tasks_and_follows_a_promoted_replica(
     async def prioritize(value: int) -> None:
         received.append(value)
 
-    app: RedisApp[ListQueueClusterBroker] | RedisApp[RedisStreamClusterBroker]
+    app: RedisListApp | RedisStreamApp
     if streams:
         stream_factory = partial(
             RedisStreamClusterBroker, cluster.url, client_name=name
         )
-        app = RedisApp(
+        app = RedisStreamApp(
             queue=queue,
             broker_factory=partial(stream_factory, additional_streams={extra: ">"}),
         )
     else:
         list_factory = partial(ListQueueClusterBroker, cluster.url, client_name=name)
-        app = RedisApp(queue=queue, broker_factory=list_factory)
+        app = RedisListApp(queue=queue, broker_factory=list_factory)
     app.include_router(router)
 
     async def verify() -> None:

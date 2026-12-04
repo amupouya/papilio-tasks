@@ -9,3 +9,6 @@ from ._router import RedisRouter as RedisRouter
 from ._sentinel import ListQueueSentinelBroker as ListQueueSentinelBroker
 from ._sentinel import PubSubSentinelBroker as PubSubSentinelBroker
 from ._sentinel import RedisStreamSentinelBroker as RedisStreamSentinelBroker
+from .lists import RedisListApp as RedisListApp
+from .pubsub import RedisPubSubApp as RedisPubSubApp
+from .streams import RedisStreamApp as RedisStreamApp
