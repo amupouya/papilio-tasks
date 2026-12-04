@@ -43,6 +43,7 @@ FRAMEWORKS = {
     "taskiq-service-bus": {"taskiq"},
     "faststream": {"faststream"},
     "faststream-rabbit": {"faststream"},
+    "faststream-kafka": {"faststream"},
     "faststream-outbox-postgresql": {"faststream"},
     "all": {"faststream", "taskiq"},
 }
@@ -373,11 +374,18 @@ def test_faststream_transport_and_outbox_storage_are_independent() -> None:
     profile = environ.get("PAPILIO_TEST_PROFILE", "base")
     import_module("papilio_tasks.faststream.outbox")
     rabbit = "papilio_tasks.faststream.brokers.rabbit"
+    kafka = "papilio_tasks.faststream.brokers.kafka"
     postgres = "papilio_tasks.faststream.outbox.postgresql"
     if profile in {"faststream-rabbit", "all"}:
         assert import_module(rabbit).RabbitApp.__name__ == "RabbitApp"
         assert find_spec("faststream_outbox") is None
-    elif profile == "faststream-outbox-postgresql":
+    if profile in {"faststream-kafka", "all"}:
+        assert import_module(kafka).KafkaApp.__name__ == "KafkaApp"
+        assert find_spec("faststream_outbox") is None
+    if profile == "faststream-kafka":
+        assert find_spec("aio_pika") is None
+        assert find_spec("taskiq") is None
+    if profile == "faststream-outbox-postgresql":
         assert import_module(postgres).PostgresOutbox.__name__ == "PostgresOutbox"
         assert find_spec("aio_pika") is None
         assert find_spec("taskiq") is None
@@ -386,6 +394,10 @@ def test_faststream_transport_and_outbox_storage_are_independent() -> None:
             ModuleNotFoundError, match=r"papilio-tasks\[faststream-rabbit\]"
         ):
             import_module(rabbit)
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[faststream-kafka\]"
+        ):
+            import_module(kafka)
         with pytest.raises(
             ModuleNotFoundError, match=r"papilio-tasks\[faststream-outbox-postgresql\]"
         ):

@@ -1,8 +1,11 @@
+from collections.abc import Mapping
+
 from aio_pika.abc import HeadersType
 from aiormq.abc import ConfirmationFrameType
 from pamqp.commands import Basic
 
-from ._event import Payload, RabbitEvent
+from ..._events import EVENT_NAME_HEADER, TRANSPORT_HEADER
+from ._event import EXCHANGE_HEADER, ROUTING_KEY_HEADER, Payload, RabbitEvent
 from ._native import RabbitBroker
 
 
@@ -64,3 +67,27 @@ class RabbitProducer:
         if isinstance(confirmation, Basic.Ack):
             return
         raise RuntimeError(f"RabbitMQ did not confirm outbox event {event_id!r}.")
+
+    async def publish_stored(
+        self,
+        payload: bytes,
+        /,
+        *,
+        headers: Mapping[str, str],
+        content_type: str | None,
+        correlation_id: str | None,
+    ) -> None:
+        """Forward a stored RabbitMQ event, including rows written before transport tags."""
+        if headers.get(TRANSPORT_HEADER, "rabbit") != "rabbit":
+            raise ValueError(
+                "This outbox queue contains an event for another transport."
+            )
+        await self.publish_encoded(
+            payload,
+            exchange=headers[EXCHANGE_HEADER],
+            routing_key=headers[ROUTING_KEY_HEADER],
+            event_id=headers["correlation_id"],
+            event_name=headers[EVENT_NAME_HEADER],
+            content_type=content_type,
+            correlation_id=correlation_id,
+        )

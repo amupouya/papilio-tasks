@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add FastStream AIOKafka apps, consumer-group routers and typed producers. Relay PostgreSQL outbox events to Kafka using the stored topic, key and event ID.
 - Add FastStream RabbitMQ feature routers, application-owned consumer brokers and typed producers, with an optional Dishka producer provider.
 - Add an optional PostgreSQL outbox adapter for FastStream. Bind a writer to an existing SQLAlchemy session, write events in bounded batches, and relay stored destinations to RabbitMQ.
 - Include the task duration and ID in the completion message emitted by `TaskLoggingMiddleware`. Use a compact startup panel.

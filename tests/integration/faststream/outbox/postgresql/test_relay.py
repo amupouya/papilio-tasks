@@ -6,6 +6,7 @@ import pytest
 from dishka import Provider, Scope, make_async_container
 from faststream import FastStream
 from faststream.rabbit import RabbitMessage
+from faststream_outbox import OutboxBroker
 from pydantic import BaseModel
 from sqlalchemy import Column, MetaData, String, Table, insert, select
 from sqlalchemy.engine import make_url
@@ -93,6 +94,7 @@ def test_outbox_uses_existing_session_and_relays_stored_destinations(
         engine = create_async_engine(url)
         sessions = async_sessionmaker(engine)
         relay = outbox.create_relay(engine, target=sender, max_workers=2)
+        legacy_writer = OutboxBroker(outbox_table=table)
 
         session_provider = Provider(scope=Scope.REQUEST)
         session_provider.from_context(provides=AsyncSession)
@@ -135,26 +137,38 @@ def test_outbox_uses_existing_session_and_relays_stored_destinations(
                     assert (await observer.scalars(select(table.c.id))).all() == []
 
                 await write("ORD-42")
+                async with sessions.begin() as session:
+                    await legacy_writer.publish(
+                        OrderPlaced(order_id="LEGACY"),
+                        queue="outgoing",
+                        session=session,
+                        headers={
+                            "papilio-event-name": order_placed.name,
+                            "papilio-rabbit-exchange": order_exchange.name,
+                            "papilio-rabbit-routing-key": "placed",
+                        },
+                    )
                 failed = select(table.c.id).where(table.c.attempts_count > 0)
                 while True:
                     async with sessions() as observer:
                         if await observer.scalar(failed) is not None:
                             assert (
                                 len((await observer.scalars(select(table.c.id))).all())
-                                == 4
+                                == 5
                             )
                             break
                     await sleep(0.02)
 
                 await consumer.start()
-                rows = [await deliveries.get() for _ in range(4)]
+                rows = [await deliveries.get() for _ in range(5)]
                 assert {row[:2] for row in rows} == {
                     (order_placed.name, "ORD-42"),
+                    (order_placed.name, "LEGACY"),
                     (stock_reserved.name, "SKU-0"),
                     (stock_reserved.name, "SKU-1"),
                     (stock_reserved.name, "SKU-2"),
                 }
-                assert len({row[2] for row in rows}) == 4
+                assert len({row[2] for row in rows}) == 5
 
                 while True:
                     async with sessions() as observer:

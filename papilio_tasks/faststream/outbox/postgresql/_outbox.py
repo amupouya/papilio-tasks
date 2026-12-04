@@ -1,15 +1,15 @@
 from typing import TYPE_CHECKING
 
 from ._native import FastStream, OutboxBroker
-from ._relay import RabbitRelay
+from ._relay import Relay
 from ._writer import OutboxWriter
 
 if TYPE_CHECKING:
     from sqlalchemy import Table
     from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession
 
-    from ...brokers.rabbit import RabbitApp
     from ._native import RetryStrategyProto
+    from ._relay import RelayTarget
 
 
 class PostgresOutbox:
@@ -41,14 +41,14 @@ class PostgresOutbox:
         self,
         engine: "AsyncEngine",
         *,
-        target: "RabbitApp",
+        target: "RelayTarget",
         fetch_batch_size: int = 10,
         max_workers: int = 1,
         retry_strategy: "RetryStrategyProto | None" = None,
     ) -> "FastStream":
-        """Build a relay that routes events by their stored RabbitMQ destinations."""
+        """Build a relay that routes events by their stored destinations."""
 
-        broker = RabbitRelay(
+        broker = Relay(
             engine,
             table=self._table,
             dlq_table=self._dlq_table,

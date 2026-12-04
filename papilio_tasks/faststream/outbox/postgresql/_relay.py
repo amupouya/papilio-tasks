@@ -1,18 +1,17 @@
 from __future__ import annotations
 
-from contextlib import AsyncExitStack
-from typing import TYPE_CHECKING
+from collections.abc import Mapping
+from contextlib import AbstractAsyncContextManager, AsyncExitStack
+from typing import TYPE_CHECKING, Protocol
 
 from faststream_outbox.annotations import OutboxMessage
 
 from ._native import OutboxBroker
-from ._writer import EVENT_NAME_HEADER, EXCHANGE_HEADER, ROUTING_KEY_HEADER
 
 if TYPE_CHECKING:
     from sqlalchemy import Table
     from sqlalchemy.ext.asyncio import AsyncEngine
 
-    from ...brokers.rabbit import RabbitApp, RabbitProducer
     from ._native import RetryStrategyProto
 
 
@@ -20,7 +19,23 @@ async def _encoded_body(message: OutboxMessage) -> bytes:
     return message.raw_message.payload
 
 
-class RabbitRelay(OutboxBroker):
+class RelayProducer(Protocol):
+    async def publish_stored(
+        self,
+        payload: bytes,
+        /,
+        *,
+        headers: Mapping[str, str],
+        content_type: str | None,
+        correlation_id: str | None,
+    ) -> None: ...
+
+
+class RelayTarget(Protocol):
+    def producer(self) -> AbstractAsyncContextManager[RelayProducer]: ...
+
+
+class Relay(OutboxBroker):
     """Start the publisher before polling and drain the relay before closing it."""
 
     def __init__(
@@ -30,7 +45,7 @@ class RabbitRelay(OutboxBroker):
         table: Table,
         dlq_table: Table | None,
         queue: str,
-        target: RabbitApp,
+        target: RelayTarget,
         fetch_batch_size: int,
         max_workers: int,
         retry_strategy: RetryStrategyProto | None,
@@ -38,7 +53,7 @@ class RabbitRelay(OutboxBroker):
         super().__init__(engine, outbox_table=table, dlq_table=dlq_table)
         self._target = target
         self._resources = AsyncExitStack()
-        self._target_producer: RabbitProducer | None = None
+        self._target_producer: RelayProducer | None = None
         registration = self.subscriber(
             queue,
             fetch_batch_size=fetch_batch_size,
@@ -68,13 +83,9 @@ class RabbitRelay(OutboxBroker):
         producer = self._target_producer
         if producer is None:
             raise RuntimeError("The outbox relay has no running producer.")
-        headers = message.headers
-        await producer.publish_encoded(
+        await producer.publish_stored(
             payload,
-            exchange=headers[EXCHANGE_HEADER],
-            routing_key=headers[ROUTING_KEY_HEADER],
-            event_id=headers["correlation_id"],
-            event_name=headers[EVENT_NAME_HEADER],
+            headers=message.headers,
             content_type=message.content_type,
             correlation_id=message.correlation_id,
         )
