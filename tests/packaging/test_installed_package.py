@@ -118,6 +118,26 @@ def test_installed_cli_help_version_and_optional_runtime() -> None:
 
 
 @pytest.mark.parametrize(
+    ("name", "exports"),
+    (
+        ("retry", {"RetryMiddleware", "RetryPolicy", "retry_with"}),
+        ("retry.middleware", {"RetryMiddleware"}),
+        ("logging", {"TaskLoggingMiddleware"}),
+    ),
+)
+def test_taskiq_middleware_import_is_opt_in(name: str, exports: set[str]) -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    namespace = f"papilio_tasks.taskiq.middlewares.{name}"
+    if "taskiq" in FRAMEWORKS[profile]:
+        middleware = import_module(namespace)
+        assert set(middleware.__all__) == exports
+        assert all(hasattr(middleware, name) for name in exports)
+    else:
+        with pytest.raises(ModuleNotFoundError, match=r"papilio-tasks\[taskiq\]"):
+            import_module(namespace)
+
+
+@pytest.mark.parametrize(
     ("backend", "extra", "profiles"),
     (
         (

@@ -185,7 +185,8 @@ jobs:
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
             "$GITHUB_WORKSPACE"/tests/integration/taskiq/brokers/test_rabbit*.py \
-            "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/rabbit"
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/rabbit" \
+            "$GITHUB_WORKSPACE/tests/integration/taskiq/middlewares/retry"
       - name: Read Redis results independently of RabbitMQ delivery
         working-directory: ${{ runner.temp }}
         env:

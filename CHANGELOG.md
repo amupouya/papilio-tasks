@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added structured logging for Taskiq attempts with task identity, duration and outcome.
+- Added opt-in immediate Taskiq retries with worker-local exception policies and the original error preserved when publication cannot be confirmed.
 - Removed the empty Taskiq worker and router namespaces. Worker commands live in `taskiq.cli`, and routers are exposed by each broker package.
 - Fixed recovery of overdue Redis list schedules with colon-delimited prefixes.
 - Fixed YDB worker startup when a concurrently declared topic is temporarily absent from schema reads.

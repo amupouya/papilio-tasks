@@ -53,6 +53,8 @@ Run a configured worker with `papilio-tasks broker run` or a scheduler with `pap
 
 Choose InMemory, Redis, NATS Object Store, Amazon S3, PostgreSQL or YDB for results and retrieve saved results by task ID. [Result backend guide](docs/taskiq/results.md)
 
+Log task attempts and enable immediate retries with policies declared next to each task. [Middleware guide](docs/taskiq/middlewares.md)
+
 ## Powered by
 
 [![Taskiq](https://img.shields.io/badge/Taskiq-background%20jobs-087CFF?style=flat-square)](https://taskiq-python.github.io/)

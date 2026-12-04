@@ -9,7 +9,6 @@ import pytest
 from dishka import Provider, Scope, make_async_container
 from taskiq import TaskiqMessage, TaskiqMiddleware
 from taskiq.brokers.inmemory_broker import InmemoryResultBackend
-from taskiq.middlewares import SimpleRetryMiddleware
 from taskiq.receiver import Receiver
 from taskiq.task import AsyncTaskiqTask
 
@@ -19,6 +18,11 @@ from papilio_tasks.taskiq.dependencies.dishka import (
     TaskiqProvider,
     inject,
     setup_dishka,
+)
+from papilio_tasks.taskiq.middlewares.retry import (
+    RetryMiddleware,
+    RetryPolicy,
+    retry_with,
 )
 
 
@@ -97,6 +101,7 @@ def test_rabbit_retry_releases_the_dishka_request_before_republication() -> None
         events.append("request closed")
 
     @billing.task
+    @retry_with(RetryPolicy(max_retries=1, exceptions=(TimeoutError,)))
     @inject
     async def invoice(service: FromDishka[_Request], /, invoice_id: str) -> str:
         attempts.append(service)
@@ -117,14 +122,7 @@ def test_rabbit_retry_releases_the_dishka_request_before_republication() -> None
         container = make_async_container(provider, TaskiqProvider())
         backend = InmemoryResultBackend[str]()
         worker = app.worker().with_result_backend(backend)
-        worker.with_middlewares(
-            ObserveRetry(),
-            SimpleRetryMiddleware(
-                default_retry_count=2,
-                default_retry_label=True,
-                types_of_exceptions=(TimeoutError,),
-            ),
-        )
+        worker.with_middlewares(ObserveRetry(), RetryMiddleware())
         setup_dishka(container, worker)
         worker.is_worker_process = True
         try:
