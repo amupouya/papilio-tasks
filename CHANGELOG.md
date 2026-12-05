@@ -7,6 +7,7 @@
 - Compose native Celery Canvas workflows and declare periodic tasks alongside feature tasks. Add optional support for RedBeat schedule edits, solar schedules, SQLAlchemy result storage, and Pydantic task validation.
 - Install the optional `celery-gcpubsub` extra in a separate environment from Taskiq YDB. Their upstream protobuf requirements are incompatible.
 - Add experimental ZooKeeper delivery with `celery-zookeeper`. The native ZooKeeper transport removes messages before execution, so a worker crash can lose an in-flight task.
+- Add experimental Azure Storage Queues delivery with `celery-azure-storage-queues`. Kombu deletes messages from the queue before their tasks finish, including late-acknowledged tasks.
 - Install the native Celery `s3://` result backend with `celery-results-s3`. Configure the bucket and optional endpoint on the Celery app.
 - Install the native gevent worker pool with `celery-gevent` and select it with `papilio-celery worker run module:app --pool=gevent`. Apply Celery's pool setup before importing the application, including when its module is named `multi`.
 

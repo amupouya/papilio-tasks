@@ -62,6 +62,7 @@ FRAMEWORKS = {
     "celery-confluent": {"celery"},
     "celery-gcpubsub": {"celery"},
     "celery-zookeeper": {"celery"},
+    "celery-azure-storage-queues": {"celery"},
     "celery-redbeat": {"celery"},
     "celery-solar": {"celery"},
     "celery-results-sqlalchemy": {"celery"},
@@ -653,6 +654,22 @@ def test_celery_zookeeper_import_is_opt_in() -> None:
     else:
         with pytest.raises(
             ModuleNotFoundError, match=r"papilio-tasks\[celery-zookeeper\]"
+        ):
+            import_module(path)
+
+
+def test_celery_azure_storage_queues_import_is_opt_in() -> None:
+    path = "papilio_tasks.celery.brokers.azure_storage_queues"
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if profile in {"celery-azure-storage-queues", "all"}:
+        azure_queues = import_module(path)
+        assert set(azure_queues.__all__) == {
+            "AzureStorageQueuesApp",
+            "AzureStorageQueuesRouter",
+        }
+    else:
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[celery-azure-storage-queues\]"
         ):
             import_module(path)
 

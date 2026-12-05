@@ -142,6 +142,8 @@ jobs:
           - python-version: '3.11'
             profile: celery-zookeeper
           - python-version: '3.11'
+            profile: celery-azure-storage-queues
+          - python-version: '3.11'
             profile: celery-redbeat
           - python-version: '3.11'
             profile: celery-solar
@@ -224,6 +226,21 @@ jobs:
           trap 'docker stop "$container" >/dev/null' EXIT
           export PAPILIO_TEST_ZOOKEEPER_HOST=$(docker port "$container" 2181/tcp)
           python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_zookeeper.py"
+      - name: Verify native Celery Azure Storage Queues delivery
+        if: matrix.profile == 'celery-azure-storage-queues'
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          key=$(printf '%s' 'papilio-azurite-queue-test-key' | base64 -w0)
+          emulator=$(docker run --detach --rm --publish 127.0.0.1::10001 \
+            --env "AZURITE_ACCOUNTS=devstoreaccount1:$key" \
+            mcr.microsoft.com/azure-storage/azurite@sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec \
+            azurite-queue --queueHost 0.0.0.0 --skipApiVersionCheck --disableTelemetry --location /data)
+          trap 'docker stop "$emulator" >/dev/null' EXIT
+          address=$(docker port "$emulator" 10001/tcp)
+          export PAPILIO_TEST_AZURE_QUEUE_URL="http://$address/devstoreaccount1"
+          export PAPILIO_TEST_AZURE_QUEUE_KEY="$key"
+          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_azure_storage_queues.py"
 
   taskiq-brokers:
     name: Taskiq brokers on RabbitMQ
