@@ -138,6 +138,10 @@ jobs:
           - python-version: '3.11'
             profile: celery-redbeat
           - python-version: '3.11'
+            profile: celery-solar
+          - python-version: '3.11'
+            profile: celery-results-sqlalchemy
+          - python-version: '3.11'
             profile: all
           - python-version: '3.14'
             profile: all
@@ -180,6 +184,10 @@ jobs:
         if: matrix.profile == 'celery-memory'
         working-directory: ${{ runner.temp }}
         run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_memory.py"
+      - name: Verify the native Celery SQLAlchemy result backend
+        if: matrix.profile == 'celery-results-sqlalchemy'
+        working-directory: ${{ runner.temp }}
+        run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/results"
 
   taskiq-brokers:
     name: Taskiq brokers on RabbitMQ

@@ -5,6 +5,7 @@ from importlib.resources import files
 from importlib.util import find_spec
 from os import environ
 from pathlib import Path
+from platform import python_implementation
 from re import sub
 from subprocess import run
 from sys import executable
@@ -60,6 +61,8 @@ FRAMEWORKS = {
     "celery-pgmq": {"celery"},
     "celery-confluent": {"celery"},
     "celery-redbeat": {"celery"},
+    "celery-solar": {"celery"},
+    "celery-results-sqlalchemy": {"celery"},
     "celery-cli": {"celery"},
     "all": {"celery", "faststream", "taskiq"},
 }
@@ -555,6 +558,43 @@ def test_celery_redbeat_import_is_opt_in() -> None:
         extra = "celery-redbeat" if "celery" in FRAMEWORKS[profile] else "celery"
         with pytest.raises(ModuleNotFoundError, match=rf"papilio-tasks\[{extra}\]"):
             import_module(path)
+
+
+def test_celery_solar_extra_registers_a_native_solar_schedule() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if profile not in {"celery-solar", "all"} or python_implementation() == "PyPy":
+        pytest.skip(
+            "Celery installs its solar dependency for the selected CPython profiles."
+        )
+
+    verification = """\
+from datetime import datetime, timedelta, timezone
+
+from papilio_tasks.celery.brokers.memory import InMemoryApp, InMemoryRouter
+from papilio_tasks.celery.schedules import solar
+
+midnight = datetime(2026, 1, 1, tzinfo=timezone.utc)
+sunrise = solar("sunrise", 35.6892, 51.3890, nowfun=lambda: midnight)
+router = InMemoryRouter()
+
+@router.task(name="lighting.open", schedule=sunrise)
+def open_blinds():
+    pass
+
+with InMemoryApp() as app:
+    app.include_router(router)
+    entry = app.conf.beat_schedule["lighting.open"]
+    assert entry["schedule"] is sunrise
+    assert timedelta(hours=3) < sunrise.remaining_estimate(midnight) < timedelta(hours=5)
+"""
+    verified = run(
+        [executable, "-I", "-c", verification],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+    assert verified.returncode == 0, verified.stderr
 
 
 def test_celery_confluent_import_is_opt_in() -> None:
