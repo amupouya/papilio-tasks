@@ -481,7 +481,7 @@ def test_celery_rabbit_import_is_opt_in() -> None:
             import_module(path)
 
 
-def test_celery_memory_and_canvas_imports_are_opt_in() -> None:
+def test_celery_memory_canvas_and_schedules_imports_are_opt_in() -> None:
     profile = environ.get("PAPILIO_TEST_PROFILE", "base")
     paths = (
         (
@@ -493,6 +493,11 @@ def test_celery_memory_and_canvas_imports_are_opt_in() -> None:
             "papilio_tasks.celery.canvas",
             "celery",
             {"Signature", "chain", "chord", "group"},
+        ),
+        (
+            "papilio_tasks.celery.schedules",
+            "celery",
+            {"Periodic", "Schedule", "crontab", "schedule", "solar"},
         ),
     )
     for path, extra, exports in paths:

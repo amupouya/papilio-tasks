@@ -8,6 +8,8 @@ from celery import current_app
 from celery.app.task import Task
 from celery.local import Proxy
 
+from ..schedules._definition import Periodic, Schedule
+
 Destination = TypeVar("Destination")
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -18,6 +20,7 @@ class TaskDeclaration(Generic[Destination]):
     function: Callable[..., object]
     queue: Destination | None
     options: dict[str, Any]
+    periodic: Periodic | None
 
 
 class TaskDeclarations(Generic[Destination]):
@@ -41,6 +44,7 @@ class TaskDeclarations(Generic[Destination]):
         bind: Literal[True],
         name: str | None = None,
         queue: Destination | None = None,
+        schedule: Schedule | Periodic | None = None,
         **options: object,
     ) -> Callable[[Callable[Concatenate[Task[..., Any], P], R]], Task[P, R]]: ...
 
@@ -51,6 +55,7 @@ class TaskDeclarations(Generic[Destination]):
         *,
         name: str | None = None,
         queue: Destination | None = None,
+        schedule: Schedule | Periodic | None = None,
         bind: Literal[False] = False,
         **options: object,
     ) -> Callable[[Callable[P, R]], Task[P, R]]: ...
@@ -62,10 +67,11 @@ class TaskDeclarations(Generic[Destination]):
         *,
         name: str | None = None,
         queue: Destination | None = None,
+        schedule: Schedule | Periodic | None = None,
         bind: bool = False,
         **options: object,
     ) -> Task[..., object] | Callable[[Any], Task[..., object]]:
-        """Declare a named Celery task with an optional queue override."""
+        """Declare a Celery task with optional queue and Beat configuration."""
 
         def declare(handler: Callable[..., object]) -> Task[..., object]:
             task_name = name or f"{handler.__module__}.{handler.__name__}"
@@ -75,8 +81,12 @@ class TaskDeclarations(Generic[Destination]):
                 )
 
             destination = queue if queue is not None else self._queue
+            if schedule is None or isinstance(schedule, Periodic):
+                periodic = schedule
+            else:
+                periodic = Periodic(schedule)
             self._tasks[task_name] = TaskDeclaration(
-                handler, destination, {"bind": bind, **options}
+                handler, destination, {"bind": bind, **options}, periodic
             )
 
             # Celery's shared_task uses the same proxy, but registers on every app.

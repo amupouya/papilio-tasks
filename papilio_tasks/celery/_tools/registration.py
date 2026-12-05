@@ -6,6 +6,7 @@ from typing import Any, Generic, TypeVar
 from celery import Celery
 from celery.app.task import Task
 
+from ..schedules._registration import PeriodicRegistration
 from .declarations import TaskDeclarations
 
 Destination = TypeVar("Destination")
@@ -21,6 +22,7 @@ class TaskRegistration(Generic[Destination]):
     ) -> None:
         self._app = app
         self._configure_routes = configure_routes
+        self._periodic = PeriodicRegistration(app)
         self._routers: set[TaskDeclarations[Destination]] = set()
 
     def include(self, router: TaskDeclarations[Destination]) -> None:
@@ -35,6 +37,12 @@ class TaskRegistration(Generic[Destination]):
                     f"Celery task {name!r} is already registered on this app."
                 )
 
+        periodic = {
+            name: declaration.periodic
+            for name, declaration in declarations
+            if declaration.periodic is not None
+        }
+        beat_schedule = self._periodic.prepare(periodic)
         try:
             for name, declaration in declarations:
                 register: Callable[[Callable[..., object]], object] = self._app.task(
@@ -48,6 +56,7 @@ class TaskRegistration(Generic[Destination]):
             }
             if destinations:
                 self._configure_routes(destinations)
+            self._periodic.include(beat_schedule)
         except Exception:
             for name, _ in declarations:
                 tasks.pop(name, None)

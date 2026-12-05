@@ -46,17 +46,17 @@ def test_installed_worker_and_beat_deliver_a_scheduled_task(tmp_path: Path) -> N
 import os
 from pathlib import Path
 from papilio_tasks.celery.brokers.rabbit import RabbitApp, RabbitRouter
+from papilio_tasks.celery.schedules import Periodic
 
 router = RabbitRouter()
 
-@router.task
-def mark() -> None:
-    Path("delivered.txt").write_text("delivered", encoding="utf-8")
+@router.task(schedule=Periodic(1.0, args=("delivered",)))
+def mark(value: str) -> None:
+    Path("delivered.txt").write_text(value, encoding="utf-8")
 
 app = RabbitApp(
     url=os.environ["PAPILIO_TEST_RABBITMQ_URL"],
     task_default_queue=os.environ["CELERY_TEST_QUEUE"],
-    beat_schedule={"mark": {"task": "jobs.mark", "schedule": 1.0}},
 )
 app.include_router(router)
 """,
@@ -98,7 +98,7 @@ app.include_router(router)
                     break
                 sleep(0.1)
             assert "succeeded" in worker_text, f"{worker_text}\n{beat_text}"
-            assert "Sending due task mark" in beat_text
+            assert "Sending due task jobs.mark" in beat_text
             assert "\x1b[" not in worker_text + beat_text
             assert (
                 tmp_path.joinpath("delivered.txt").read_text(encoding="utf-8")
