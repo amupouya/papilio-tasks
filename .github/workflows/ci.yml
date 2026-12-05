@@ -136,6 +136,8 @@ jobs:
           - python-version: '3.11'
             profile: celery-confluent
           - python-version: '3.11'
+            profile: celery-gcpubsub
+          - python-version: '3.11'
             profile: celery-redbeat
           - python-version: '3.11'
             profile: celery-solar
@@ -194,6 +196,15 @@ jobs:
         if: matrix.profile == 'celery-pydantic'
         working-directory: ${{ runner.temp }}
         run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/tasks/test_pydantic.py"
+      - name: Verify native Celery Pub/Sub delivery over gRPC
+        if: matrix.profile == 'celery-gcpubsub'
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          emulator=$(docker run --detach --rm --publish 127.0.0.1::8085 ghcr.io/fbufler/google-pubsub@sha256:e117dfed626c9d1b14fa81d86813a0cf3ce2914dbcfea0ab4bf28ddb6b794253)
+          trap 'docker stop "$emulator" >/dev/null' EXIT
+          export PAPILIO_TEST_PUBSUB_EMULATOR_HOST=$(docker port "$emulator" 8085/tcp)
+          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_gcpubsub.py"
 
   taskiq-brokers:
     name: Taskiq brokers on RabbitMQ

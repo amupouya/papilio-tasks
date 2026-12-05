@@ -60,6 +60,7 @@ FRAMEWORKS = {
     "celery-sqs": {"celery"},
     "celery-pgmq": {"celery"},
     "celery-confluent": {"celery"},
+    "celery-gcpubsub": {"celery"},
     "celery-redbeat": {"celery"},
     "celery-solar": {"celery"},
     "celery-results-sqlalchemy": {"celery"},
@@ -607,6 +608,19 @@ def test_celery_confluent_import_is_opt_in() -> None:
     else:
         with pytest.raises(
             ModuleNotFoundError, match=r"papilio-tasks\[celery-confluent\]"
+        ):
+            import_module(path)
+
+
+def test_celery_pubsub_import_is_opt_in() -> None:
+    path = "papilio_tasks.celery.brokers.gcpubsub"
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if profile == "celery-gcpubsub":
+        pubsub = import_module(path)
+        assert set(pubsub.__all__) == {"PubSubApp", "PubSubRouter"}
+    else:
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[celery-gcpubsub\]"
         ):
             import_module(path)
 
