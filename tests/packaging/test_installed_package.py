@@ -54,6 +54,7 @@ FRAMEWORKS = {
     "faststream-outbox-postgresql": {"faststream"},
     "faststream-inbox-postgresql": set[str](),
     "celery-rabbit": {"celery"},
+    "celery-cli": {"celery"},
     "all": {"celery", "faststream", "taskiq"},
 }
 
@@ -171,6 +172,46 @@ def test_faststream_cli_forwards_native_run_options() -> None:
         else:
             assert result.returncode == 2
             assert "papilio-tasks[faststream-cli]" in result.stderr
+
+
+def test_celery_cli_preserves_native_options_and_exit_status() -> None:
+    filename = "papilio-celery.exe" if os.name == "nt" else "papilio-celery"
+    cli = Path(get_path("scripts"), filename)
+    help_result = run([cli, "--help"], check=True, capture_output=True, text=True)
+    assert {"worker", "scheduler", "native"} <= set(help_result.stdout.split())
+    version_result = run([cli, "--version"], check=True, capture_output=True, text=True)
+    assert version_result.stdout.strip() == distribution("papilio-tasks").version
+
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if "celery" not in FRAMEWORKS[profile]:
+        missing = run(
+            [cli, "worker", "run", "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert missing.returncode == 2
+        assert "papilio-tasks[celery-cli]" in missing.stderr
+        return
+
+    for args, option in (
+        (["worker", "run"], "--concurrency"),
+        (["scheduler", "beat"], "--max-interval"),
+        (["native", "inspect"], "--destination"),
+    ):
+        result = run([cli, *args, "--help"], check=True, capture_output=True, text=True)
+        assert option in result.stdout
+        assert "Papilio Tasks" not in result.stderr
+
+    invalid = run(
+        [cli, "worker", "run", "missing_cli_app:app"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert invalid.returncode == 2
+    assert "missing_cli_app" in invalid.stderr
+    assert "Papilio Tasks" not in invalid.stderr
 
 
 def test_faststream_inbox_storage_is_opt_in() -> None:

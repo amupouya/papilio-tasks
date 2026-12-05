@@ -39,7 +39,7 @@ jobs:
         run: |
           wheels=(dist/*.whl)
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-cli,faststream-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka,faststream-inbox-postgresql-dishka,celery-rabbit]"
+          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-cli,faststream-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka,faststream-inbox-postgresql-dishka,celery-cli]"
       - name: Check style and types
         run: |
           ruff check .
@@ -123,6 +123,8 @@ jobs:
             profile: faststream-inbox-postgresql
           - python-version: '3.11'
             profile: celery-rabbit
+          - python-version: '3.11'
+            profile: celery-cli
           - python-version: '3.11'
             profile: all
           - python-version: '3.14'
@@ -229,7 +231,7 @@ jobs:
         shell: bash
         run: |
           wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
-          python -m pip install "${wheels[0]}[celery-rabbit]"
+          python -m pip install "${wheels[0]}[celery-rabbit,celery-cli]"
           python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery"
 
   taskiq-redis:

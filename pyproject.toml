@@ -20,6 +20,7 @@ Releases = "https://github.com/amupouya/papilio-tasks/releases"
 [project.scripts]
 papilio-tasks = "papilio_tasks.taskiq.cli._main:main"
 papilio-faststream = "papilio_tasks.faststream.cli._main:main"
+papilio-celery = "papilio_tasks.celery.cli._main:main"
 
 [project.optional-dependencies]
 taskiq = ["taskiq>=0.13,<0.14", "rich>=14.1,<16"]
@@ -61,8 +62,10 @@ faststream-mqtt-dishka = ["papilio-tasks[faststream-mqtt]", "dishka>=1.10.1,<2"]
 faststream-all = [
     "papilio-tasks[faststream-cli,faststream-rabbit,faststream-redis,faststream-nats,faststream-kafka,faststream-confluent,faststream-mqtt]",
 ]
-celery-rabbit = ["celery>=5.7,<5.8", "celery-types>=0.26,<0.27"]
-all = ["papilio-tasks[taskiq-all,faststream-all,celery-rabbit]"]
+celery = ["celery>=5.7,<5.8", "celery-types>=0.26,<0.27"]
+celery-rabbit = ["papilio-tasks[celery]"]
+celery-cli = ["papilio-tasks[celery]", "rich>=14.1,<16"]
+all = ["papilio-tasks[taskiq-all,faststream-all,celery-cli]"]
 
 [dependency-groups]
 test = ["pytest>=8.4,<10"]
