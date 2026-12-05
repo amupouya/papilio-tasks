@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 4.1.1
+
+### 🦋 The official Papilio Tasks launch
+
+Papilio Tasks brings background jobs, event processing, and workflow orchestration to modular Python applications. Define jobs and subscribers inside the features that own them, then assemble those features with `app.include_router()` at application startup.
+
+- ⚙️ **Taskiq** runs background jobs with typed results, retry policies, and schedules you can pause, resume, or move.
+- 📡 **FastStream** sends typed events to independent subscribers. Its PostgreSQL Outbox and Inbox integrate with your application's transactions.
+- 🔗 **Celery** runs feature-owned queues, native Canvas workflows, and recurring jobs with Beat.
+
+Install the integration you want with `pip install 'papilio-tasks[taskiq]'`, `pip install 'papilio-tasks[faststream-rabbit,faststream-cli]'`, or `pip install 'papilio-tasks[celery-cli,celery-redis-list]'`. Each guide shows a working example and how to run it.
+
+[Start learning Papilio Tasks](https://github.com/amupouya/papilio-tasks/blob/v4.1.1/docs/README.md)
+
+Maintained by [@amupouya](https://github.com/amupouya). Thanks to the Taskiq, FastStream, and Celery communities whose work makes these integrations possible.
+
+- Connect release announcements and private pull request alerts to [Papilio Relay](https://github.com/amupouya/papilio-relay).
+
 ## 4.1.0
 
 - Add the [Celery quickstart](docs/celery/quickstart.md) for modular task routing, Canvas, Beat, and worker inspection with Redis.

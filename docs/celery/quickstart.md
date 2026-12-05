@@ -7,7 +7,7 @@ Billing owns its calculation and its queue. Reporting owns its presentation task
 Use Python 3.11–3.14 and a running Redis instance. The example uses its Redis lists for delivery and Redis storage for task results.
 
 ```bash
-python -m pip install 'papilio-tasks[celery-cli,celery-redis-list]==4.1.0'
+python -m pip install 'papilio-tasks[celery-cli,celery-redis-list]==4.1.1'
 export CELERY_REDIS_URL=redis://127.0.0.1:6379/0
 ```
 

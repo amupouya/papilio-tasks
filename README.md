@@ -5,9 +5,9 @@
   </picture>
   <h1>Papilio Tasks</h1>
   <p>Background jobs, schedules, and events for modular Python applications.</p>
-  <p>Powered by <a href="https://taskiq-python.github.io/">Taskiq</a> and <a href="https://faststream.ag2.ai/">FastStream</a></p>
+  <p>Powered by <a href="https://taskiq-python.github.io/">Taskiq</a>, <a href="https://faststream.ag2.ai/">FastStream</a>, and <a href="https://docs.celeryq.dev/">Celery</a></p>
   <p>
-    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#410"><img alt="Repository version 4.1.0" src="https://img.shields.io/badge/version-4.1.0-087CFF"></a>
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#411"><img alt="Repository version 4.1.1" src="https://img.shields.io/badge/version-4.1.1-087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="CI status on main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
     <a href="https://pypi.org/project/papilio-tasks/"><img alt="Python 3.11–3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
@@ -77,10 +77,10 @@ $ python jobs.py
 
 ## Publish your first event with FastStream
 
-One order event reaches the billing and notifications subscribers through their own RabbitMQ queues. Install the RabbitMQ and CLI extras for version `4.1.0`. [Install and start RabbitMQ][events-install]
+One order event reaches the billing and notifications subscribers through their own RabbitMQ queues. Install the RabbitMQ and CLI extras for version `4.1.1`. [Install and start RabbitMQ][events-install]
 
 ```bash
-python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli]==4.1.0'
+python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli]==4.1.1'
 ```
 
 For a local RabbitMQ instance, run the following command and wait for RabbitMQ to start. Set `RABBITMQ_URL` in both terminals if you use a different instance.
