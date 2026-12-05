@@ -59,6 +59,7 @@ FRAMEWORKS = {
     "celery-sqs": {"celery"},
     "celery-pgmq": {"celery"},
     "celery-confluent": {"celery"},
+    "celery-redbeat": {"celery"},
     "celery-cli": {"celery"},
     "all": {"celery", "faststream", "taskiq"},
 }
@@ -512,7 +513,7 @@ def test_celery_memory_canvas_and_schedules_imports_are_opt_in() -> None:
 def test_celery_redis_list_import_is_opt_in() -> None:
     path = "papilio_tasks.celery.brokers.redis_list"
     profile = environ.get("PAPILIO_TEST_PROFILE", "base")
-    if profile in {"celery-redis-list", "all"}:
+    if profile in {"celery-redis-list", "celery-redbeat", "all"}:
         redis = import_module(path)
         assert set(redis.__all__) == {"RedisListApp", "RedisListRouter"}
     else:
@@ -541,6 +542,18 @@ def test_celery_pgmq_import_is_opt_in() -> None:
         assert set(pgmq.__all__) == {"Exchange", "PGMQApp", "PGMQRouter", "Queue"}
     else:
         with pytest.raises(ModuleNotFoundError, match=r"papilio-tasks\[celery-pgmq\]"):
+            import_module(path)
+
+
+def test_celery_redbeat_import_is_opt_in() -> None:
+    path = "papilio_tasks.celery.schedules.redbeat"
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if profile in {"celery-redbeat", "all"}:
+        redbeat = import_module(path)
+        assert set(redbeat.__all__) == {"RedBeatEntry", "RedBeatStore"}
+    else:
+        extra = "celery-redbeat" if "celery" in FRAMEWORKS[profile] else "celery"
+        with pytest.raises(ModuleNotFoundError, match=rf"papilio-tasks\[{extra}\]"):
             import_module(path)
 
 
