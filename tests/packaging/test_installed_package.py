@@ -65,6 +65,7 @@ FRAMEWORKS = {
     "celery-redbeat": {"celery"},
     "celery-solar": {"celery"},
     "celery-results-sqlalchemy": {"celery"},
+    "celery-results-s3": {"celery"},
     "celery-pydantic": {"celery"},
     "celery-cli": {"celery"},
     "all": {"celery", "faststream", "taskiq"},
@@ -467,6 +468,9 @@ def test_wheel_installs_the_selected_integrations() -> None:
         spec = find_spec(framework)
         assert (spec is not None) == (framework in FRAMEWORKS[profile])
 
+    if profile in {"celery-sqs", "celery-results-s3", "all"}:
+        distribution("boto3")
+
     if profile == "all":
         for backend_distribution in TASKIQ_BACKENDS:
             distribution(backend_distribution)
@@ -529,10 +533,10 @@ def test_celery_redis_list_import_is_opt_in() -> None:
             import_module(path)
 
 
-def test_celery_sqs_import_is_opt_in() -> None:
+def test_celery_sqs_import_requires_celery_and_boto3() -> None:
     path = "papilio_tasks.celery.brokers.sqs"
     profile = environ.get("PAPILIO_TEST_PROFILE", "base")
-    if profile in {"celery-sqs", "all"}:
+    if "celery" in FRAMEWORKS[profile] and find_spec("boto3") is not None:
         sqs = import_module(path)
         assert set(sqs.__all__) == {"SQSApp", "SQSRouter"}
     else:
