@@ -61,6 +61,7 @@ FRAMEWORKS = {
     "celery-pgmq": {"celery"},
     "celery-confluent": {"celery"},
     "celery-gcpubsub": {"celery"},
+    "celery-zookeeper": {"celery"},
     "celery-redbeat": {"celery"},
     "celery-solar": {"celery"},
     "celery-results-sqlalchemy": {"celery"},
@@ -621,6 +622,19 @@ def test_celery_pubsub_import_is_opt_in() -> None:
     else:
         with pytest.raises(
             ModuleNotFoundError, match=r"papilio-tasks\[celery-gcpubsub\]"
+        ):
+            import_module(path)
+
+
+def test_celery_zookeeper_import_is_opt_in() -> None:
+    path = "papilio_tasks.celery.brokers.zookeeper"
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if profile in {"celery-zookeeper", "all"}:
+        zookeeper = import_module(path)
+        assert set(zookeeper.__all__) == {"ZooKeeperApp", "ZooKeeperRouter"}
+    else:
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[celery-zookeeper\]"
         ):
             import_module(path)
 

@@ -138,6 +138,8 @@ jobs:
           - python-version: '3.11'
             profile: celery-gcpubsub
           - python-version: '3.11'
+            profile: celery-zookeeper
+          - python-version: '3.11'
             profile: celery-redbeat
           - python-version: '3.11'
             profile: celery-solar
@@ -205,6 +207,19 @@ jobs:
           trap 'docker stop "$emulator" >/dev/null' EXIT
           export PAPILIO_TEST_PUBSUB_EMULATOR_HOST=$(docker port "$emulator" 8085/tcp)
           python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_gcpubsub.py"
+      - name: Verify native Celery ZooKeeper delivery
+        if: matrix.profile == 'celery-zookeeper'
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          container=$(docker run --detach --rm --publish 127.0.0.1::2181 \
+            --env 'KAFKA_HEAP_OPTS=-Xms48m -Xmx144m -XX:ActiveProcessorCount=1' \
+            --entrypoint /opt/kafka/bin/zookeeper-server-start.sh \
+            apache/kafka@sha256:05b4616e0702ef2729327705d54ad6b50ea70b271c4b730fabd2320789fb7b02 \
+            /opt/kafka/config/zookeeper.properties)
+          trap 'docker stop "$container" >/dev/null' EXIT
+          export PAPILIO_TEST_ZOOKEEPER_HOST=$(docker port "$container" 2181/tcp)
+          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_zookeeper.py"
 
   taskiq-brokers:
     name: Taskiq brokers on RabbitMQ
