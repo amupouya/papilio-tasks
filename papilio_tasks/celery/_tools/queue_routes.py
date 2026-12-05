@@ -3,14 +3,15 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from celery import Celery
 from celery.app.task import Task
+from kombu.entity import Queue
 
-from ..._tools.routing import TaskRoutes, add_named_queues
-from ._native import Celery, Queue
+from .routing import TaskRoutes, add_named_queues
 
 
-class Routing:
-    """Install named RabbitMQ queues and fallback routes in native Celery config."""
+class QueueRoutes:
+    """Resolve named and explicit Kombu queues for native Celery routing."""
 
     def __init__(self, app: Celery[Task[..., Any]]) -> None:
         self._app = app
@@ -22,6 +23,8 @@ class Routing:
         native_queues = amqp.queues
         queues = dict(native_queues)
         implicit_queues = self._implicit_queues.copy()
+        if self._app.conf.task_queues is None:
+            implicit_queues.update(queues)
         for destination in destinations.values():
             if isinstance(destination, Queue):
                 name = destination.name

@@ -56,6 +56,7 @@ FRAMEWORKS = {
     "celery-rabbit": {"celery"},
     "celery-redis-list": {"celery"},
     "celery-sqs": {"celery"},
+    "celery-pgmq": {"celery"},
     "celery-cli": {"celery"},
     "all": {"celery", "faststream", "taskiq"},
 }
@@ -499,6 +500,17 @@ def test_celery_sqs_import_is_opt_in() -> None:
         assert set(sqs.__all__) == {"SQSApp", "SQSRouter"}
     else:
         with pytest.raises(ModuleNotFoundError, match=r"papilio-tasks\[celery-sqs\]"):
+            import_module(path)
+
+
+def test_celery_pgmq_import_is_opt_in() -> None:
+    path = "papilio_tasks.celery.brokers.pgmq"
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if profile in {"celery-pgmq", "all"}:
+        pgmq = import_module(path)
+        assert set(pgmq.__all__) == {"Exchange", "PGMQApp", "PGMQRouter", "Queue"}
+    else:
+        with pytest.raises(ModuleNotFoundError, match=r"papilio-tasks\[celery-pgmq\]"):
             import_module(path)
 
 

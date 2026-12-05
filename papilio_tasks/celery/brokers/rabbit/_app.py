@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..._tools.queue_routes import QueueRoutes
 from ..._tools.registration import TaskRegistration
 from ._native import Celery
 from ._router import RabbitRouter
-from ._routing import Routing
 
 
 class RabbitApp(Celery):  # pyright: ignore[reportMissingTypeArgument]
@@ -16,7 +16,7 @@ class RabbitApp(Celery):  # pyright: ignore[reportMissingTypeArgument]
     ) -> None:
         broker_url = url if url is not None else broker
         super().__init__(broker=broker_url, **options)
-        routing = Routing(self)
+        routing = QueueRoutes(self)
         self._registration = TaskRegistration(self, routing.include)
 
     def include_router(self, router: RabbitRouter) -> None:

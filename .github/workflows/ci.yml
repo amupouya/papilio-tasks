@@ -130,6 +130,8 @@ jobs:
           - python-version: '3.11'
             profile: celery-sqs
           - python-version: '3.11'
+            profile: celery-pgmq
+          - python-version: '3.11'
             profile: all
           - python-version: '3.14'
             profile: all
@@ -510,6 +512,17 @@ jobs:
           "$schedule_python" -m pip install "${wheels[0]}[taskiq-postgresql,taskiq-postgres-schedule]"
           "$schedule_python" -m pip check
           "$schedule_python" -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/schedulers/sources/postgresql"
+
+      - name: Verify native Celery PGMQ delivery on PostgreSQL
+        working-directory: ${{ runner.temp }}
+        env:
+          PAPILIO_TEST_PGMQ_DSN: postgresql://postgres:papilio-test@127.0.0.1:${{ job.services.postgresql.ports['5432'] }}/papilio
+        shell: bash
+        run: |
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          python -m pip install "${wheels[0]}[celery-pgmq]"
+          python -c 'import os; from pgmq import install_pgmq_from_sql; install_pgmq_from_sql(dsn=os.environ["PAPILIO_TEST_PGMQ_DSN"])'
+          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_pgmq.py"
 
   taskiq-ydb:
     name: Taskiq on YDB

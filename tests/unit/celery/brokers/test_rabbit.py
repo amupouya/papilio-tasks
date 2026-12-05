@@ -68,7 +68,9 @@ def test_explicit_queue_replaces_a_default_but_rejects_conflicting_topology() ->
     def duplicate() -> None:
         return
 
-    with RabbitApp("memory://", set_as_current=False) as app:
+    with RabbitApp(
+        "memory://", set_as_current=False, task_default_queue="billing"
+    ) as app:
         app.include_router(first)
         app.include_router(explicit)
         assert app.amqp.queues["billing"].routing_key == "billing.#"
