@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Compose feature-owned Celery tasks with transport-specific routers and `app.include_router()`. Select an optional broker profile for RabbitMQ, Redis Lists, Amazon SQS, PostgreSQL PGMQ, Confluent Kafka, Google Cloud Pub/Sub, or in-memory execution. Use native `delay()` and `apply_async()` to send tasks.
+- Run Celery workers and Beat with `papilio-celery worker run module:app` and `papilio-celery scheduler beat module:app`. Use `papilio-celery native` for Celery's inspect, control, and monitoring commands. Interactive runs show the Papilio startup panel.
+- Compose native Celery Canvas workflows and declare periodic tasks alongside feature tasks. Add optional support for RedBeat schedule edits, solar schedules, SQLAlchemy result storage, and Pydantic task validation.
+- Install the optional `celery-gcpubsub` extra in a separate environment from Taskiq YDB. Their upstream protobuf requirements are incompatible.
+
 ## 4.0.0
 
 - Add the [FastStream quickstart](docs/faststream/quickstart.md) and [reliability guide](docs/faststream/reliability.md) for modular subscribers, retry, Outbox and Inbox.
