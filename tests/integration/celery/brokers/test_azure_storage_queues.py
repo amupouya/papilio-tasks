@@ -17,7 +17,7 @@ from os import environ
 from time import monotonic, sleep
 from uuid import uuid4
 
-from azure.core.exceptions import ServiceRequestError
+from azure.core.exceptions import ServiceRequestError, ServiceResponseError
 from azure.storage.queue import QueueServiceClient
 from celery.contrib.testing.worker import start_worker
 
@@ -46,7 +46,7 @@ with QueueServiceClient(endpoint, credential=credential, retry_total=0) as servi
         try:
             list(service.list_queues(name_starts_with=prefix))
             break
-        except ServiceRequestError:
+        except (ServiceRequestError, ServiceResponseError):
             if monotonic() >= deadline:
                 raise
             sleep(0.2)
