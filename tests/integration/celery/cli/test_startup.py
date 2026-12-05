@@ -1,8 +1,9 @@
 import os
 from collections.abc import Generator
 from contextlib import contextmanager
+from json import loads
 from pathlib import Path
-from subprocess import STDOUT, Popen, TimeoutExpired
+from subprocess import STDOUT, Popen, TimeoutExpired, run
 from sysconfig import get_path
 from time import monotonic, sleep
 from uuid import uuid4
@@ -12,15 +13,23 @@ import pytest
 from papilio_tasks.celery.brokers.rabbit import Exchange, Queue, RabbitApp
 
 
+def _cli() -> Path:
+    filename = "papilio-celery.exe" if os.name == "nt" else "papilio-celery"
+    return Path(get_path("scripts"), filename)
+
+
 @contextmanager
 def _process(
     cwd: Path, log: Path, env: dict[str, str], arguments: list[str]
 ) -> Generator[Popen[str], None, None]:
-    filename = "papilio-celery.exe" if os.name == "nt" else "papilio-celery"
-    cli = Path(get_path("scripts"), filename)
     with log.open("w", encoding="utf-8") as output:
         process = Popen(
-            [cli, *arguments], cwd=cwd, env=env, stdout=output, stderr=STDOUT, text=True
+            [_cli(), *arguments],
+            cwd=cwd,
+            env=env,
+            stdout=output,
+            stderr=STDOUT,
+            text=True,
         )
         try:
             yield process
@@ -64,11 +73,12 @@ app.include_router(router)
     )
     worker_log = tmp_path / "worker.log"
     beat_log = tmp_path / "beat.log"
+    worker_name = f"{name}@papilio-test"
     worker_args = [
         "worker",
         "run",
         "jobs:app",
-        f"--hostname={name}@%h",
+        f"--hostname={worker_name}",
         "--pool=solo",
         "--without-gossip",
         "--without-mingle",
@@ -104,6 +114,27 @@ app.include_router(router)
                 tmp_path.joinpath("delivered.txt").read_text(encoding="utf-8")
                 == "delivered"
             )
+            inspected = run(
+                [
+                    _cli(),
+                    "native",
+                    "-A",
+                    "jobs:app",
+                    "inspect",
+                    "registered",
+                    "--json",
+                    f"--destination={worker_name}",
+                    "--timeout=5",
+                ],
+                cwd=tmp_path,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+            assert inspected.returncode == 0, inspected.stderr
+            assert "jobs.mark" in loads(inspected.stdout)[worker_name]
     finally:
         with (
             RabbitApp(url, set_as_current=False) as app,
