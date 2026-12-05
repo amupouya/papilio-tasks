@@ -1,0 +1,24 @@
+from __future__ import annotations
+
+from typing import Any
+
+from ..._tools.registration import TaskRegistration
+from ..._tools.routing import TaskRoutes
+from ._native import Celery
+from ._router import ConfluentRouter
+
+
+class ConfluentApp(Celery):  # pyright: ignore[reportMissingTypeArgument]
+    """A native Celery application for the experimental Confluent Kafka transport."""
+
+    def __init__(
+        self, url: str | None = None, *, broker: str | None = None, **options: Any
+    ) -> None:
+        broker_url = url if url is not None else broker
+        super().__init__(broker=broker_url, **options)
+        routes = TaskRoutes(self)
+        self._registration = TaskRegistration(self, routes.configure_named)
+
+    def include_router(self, router: ConfluentRouter) -> None:
+        """Register a feature's tasks and named topics during startup."""
+        self._registration.include(router)
