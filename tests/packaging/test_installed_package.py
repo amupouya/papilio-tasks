@@ -68,6 +68,7 @@ FRAMEWORKS = {
     "celery-results-s3": {"celery"},
     "celery-pydantic": {"celery"},
     "celery-cli": {"celery"},
+    "celery-gevent": {"celery"},
     "all": {"celery", "faststream", "taskiq"},
 }
 
@@ -225,6 +226,17 @@ def test_celery_cli_preserves_native_options_and_exit_status() -> None:
     assert invalid.returncode == 2
     assert "missing_cli_app" in invalid.stderr
     assert "Papilio Tasks" not in invalid.stderr
+
+    if profile == "celery-cli":
+        missing_pool = run(
+            [cli, "worker", "run", "multi", "--pool=gevent"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert missing_pool.returncode == 2
+        assert "papilio-tasks[celery-gevent]" in missing_pool.stderr
+        assert "Traceback" not in missing_pool.stderr
 
 
 def test_faststream_inbox_storage_is_opt_in() -> None:
@@ -470,6 +482,8 @@ def test_wheel_installs_the_selected_integrations() -> None:
 
     if profile in {"celery-sqs", "celery-results-s3", "all"}:
         distribution("boto3")
+    if profile in {"celery-gevent", "all"}:
+        distribution("gevent")
 
     if profile == "all":
         for backend_distribution in TASKIQ_BACKENDS:

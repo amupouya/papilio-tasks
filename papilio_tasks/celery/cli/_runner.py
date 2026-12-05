@@ -16,8 +16,18 @@ def run_native(
     # Celery reads sys.argv itself for pool selection and detached workers.
     sys.argv = [original[0], *arguments]
     try:
-        if "multi" not in arguments:
-            maybe_patch_concurrency()
+        # A Papilio service target named "multi" is still an app module.
+        if service is not None or "multi" not in arguments:
+            try:
+                maybe_patch_concurrency()
+            except ModuleNotFoundError as error:
+                if error.name != "gevent":
+                    raise
+                print(
+                    f"{prog_name}: install papilio-tasks[celery-gevent] for this pool.",
+                    file=sys.stderr,
+                )
+                return 2
 
         from celery.bin.celery import celery
 

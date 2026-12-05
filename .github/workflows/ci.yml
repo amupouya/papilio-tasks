@@ -128,6 +128,8 @@ jobs:
           - python-version: '3.11'
             profile: celery-cli
           - python-version: '3.11'
+            profile: celery-gevent
+          - python-version: '3.11'
             profile: celery-redis-list
           - python-version: '3.11'
             profile: celery-sqs
@@ -345,17 +347,18 @@ jobs:
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/zmq/test_inline_schedules.py"
 
-      - name: Verify native Celery lists and Canvas on Redis
+      - name: Verify Celery lists, Canvas, Beat, and gevent on Redis
         working-directory: ${{ runner.temp }}
         env:
           PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
         shell: bash
         run: |
           wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
-          python -m pip install "${wheels[0]}[celery-redis-list,celery-redbeat]"
+          python -m pip install "${wheels[0]}[celery-cli,celery-gevent,celery-redis-list,celery-redbeat]"
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_redis_list.py" \
-            "$GITHUB_WORKSPACE/tests/integration/celery/schedules/test_redbeat.py"
+            "$GITHUB_WORKSPACE/tests/integration/celery/schedules/test_redbeat.py" \
+            "$GITHUB_WORKSPACE/tests/integration/celery/cli/test_startup.py::test_installed_gevent_worker_patches_before_loading_the_app"
 
   taskiq-nats:
     name: Taskiq brokers on NATS

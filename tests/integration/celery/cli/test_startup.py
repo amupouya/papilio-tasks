@@ -1,9 +1,11 @@
 import os
 from collections.abc import Generator
 from contextlib import contextmanager
+from importlib.util import find_spec
 from json import loads
 from pathlib import Path
 from subprocess import STDOUT, Popen, TimeoutExpired, run
+from sys import executable
 from sysconfig import get_path
 from time import monotonic, sleep
 from uuid import uuid4
@@ -145,3 +147,67 @@ app.include_router(router)
             queue.delete()
             exchange = Exchange(name, channel=channel)
             exchange.delete()
+
+
+def test_installed_gevent_worker_patches_before_loading_the_app(tmp_path: Path) -> None:
+    if not os.environ.get("PAPILIO_TEST_REDIS_URL") or find_spec("gevent") is None:
+        pytest.skip("Requires Redis and the celery-gevent extra.")
+
+    name = f"papilio.celery.gevent.{uuid4().hex}"
+    env = {**os.environ, "CELERY_TEST_QUEUE": name, "NO_COLOR": "1"}
+    tmp_path.joinpath("multi.py").write_text(
+        """\
+from os import environ
+from pathlib import Path
+from time import monotonic, sleep
+
+from gevent.monkey import is_module_patched
+
+from papilio_tasks.celery.brokers.redis_list import RedisListApp, RedisListRouter
+
+patched_at_import = is_module_patched("time")
+router = RedisListRouter(queue=environ["CELERY_TEST_QUEUE"])
+
+@router.task()
+def rendezvous(label: str, peer: str) -> str:
+    if not patched_at_import:
+        raise RuntimeError("The gevent patch was missing when the app was loaded")
+    Path(label).touch()
+    deadline = monotonic() + 6
+    while monotonic() < deadline:
+        if Path(peer).is_file():
+            return label
+        sleep(0.02)
+    raise TimeoutError(f"Peer task {peer} did not run concurrently")
+
+url = environ["PAPILIO_TEST_REDIS_URL"]
+app = RedisListApp(url, backend=url, task_default_queue=environ["CELERY_TEST_QUEUE"])
+app.include_router(router)
+""",
+        encoding="utf-8",
+    )
+    log = tmp_path / "gevent.log"
+    arguments = ["worker", "run", "multi", "--pool=gevent", "--concurrency=2"]
+    send = """\
+from multi import rendezvous
+
+first = rendezvous.delay("first", "second")
+second = rendezvous.delay("second", "first")
+try:
+    assert first.get(timeout=12) == "first"
+    assert second.get(timeout=12) == "second"
+finally:
+    first.forget()
+    second.forget()
+"""
+    with _process(tmp_path, log, env, arguments):
+        sent = run(
+            [executable, "-c", send],
+            cwd=tmp_path,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert sent.returncode == 0, f"{sent.stderr}\n{log.read_text(encoding='utf-8')}"
