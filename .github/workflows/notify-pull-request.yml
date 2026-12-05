@@ -1,0 +1,19 @@
+name: Notify maintainer about new pull requests
+
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  notify:
+    name: Send the pull request to Telegram
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: amupouya/papilio-relay@0086754705fedf079e76a78cd09e2f816c763fb4
+        with:
+          bot-token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          owner-chat-id: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
+          projects: ${{ vars.PAPILIO_RELAY_PROJECTS }}

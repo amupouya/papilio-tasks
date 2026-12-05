@@ -816,3 +816,18 @@ jobs:
           fi
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
             --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md "${flags[@]}"
+
+  notify-release:
+    name: Announce the release on Telegram
+    needs: github-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: amupouya/papilio-relay@0086754705fedf079e76a78cd09e2f816c763fb4
+        with:
+          release-tag: ${{ github.ref_name }}
+          bot-token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          channel: ${{ vars.TELEGRAM_CHANNEL }}
+          projects: ${{ vars.PAPILIO_RELAY_PROJECTS }}
