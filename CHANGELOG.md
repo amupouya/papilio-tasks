@@ -2,11 +2,6 @@
 
 ## Unreleased
 
-- Add typed Dramatiq feature routers for RabbitMQ, Redis, and the in-process Stub broker. Run workers with `papilio-dramatiq worker run`, with a Rich startup panel and native log records.
-- Define reusable Dramatiq pipelines with typed actor links and submit actors, pipelines, or native groups through an application-scoped async producer.
-- Add optional Dishka injection for Dramatiq actors, a request scope for each attempt, and an application-scoped producer provider.
-- Expose native Dramatiq results and rate limiters for Redis, Memcached, and Stub, along with optional Prometheus metrics. Document delayed sends, failure handling, and recurring submission.
-
 ## 4.0.0
 
 - Add the [FastStream quickstart](docs/faststream/quickstart.md) and [reliability guide](docs/faststream/reliability.md) for modular subscribers, retry, Outbox and Inbox.

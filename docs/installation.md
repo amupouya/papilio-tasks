@@ -78,8 +78,4 @@ papilio-faststream --help
 
 The transport extras are `faststream-rabbit`, `faststream-redis`, `faststream-nats`, `faststream-kafka` for AIOKafka, `faststream-confluent` and `faststream-mqtt`. The two Kafka driver extras can be installed independently. Use `faststream-all` for all FastStream transports and the CLI. Add `faststream-outbox-postgresql` and `faststream-inbox-postgresql-dishka` for the [reliability tutorial](faststream/reliability.md).
 
-## Install Dramatiq
-
-Use the [Dramatiq quickstart](dramatiq/quickstart.md) to install a wheel built from this checkout with `dramatiq-rabbitmq` or `dramatiq-redis`. Add `dramatiq-cli` for Rich terminal output or use `dramatiq-all` for both drivers and the CLI.
-
 Next, [run your first task](taskiq/quickstart.md) or go straight to the guide for your broker.

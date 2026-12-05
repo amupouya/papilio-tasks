@@ -5,7 +5,7 @@
   </picture>
   <h1>Papilio Tasks</h1>
   <p>Background jobs, schedules, and events for modular Python applications.</p>
-  <p>Powered by <a href="https://taskiq-python.github.io/">Taskiq</a>, <a href="https://faststream.ag2.ai/">FastStream</a>, and <a href="https://dramatiq.io/">Dramatiq</a></p>
+  <p>Powered by <a href="https://taskiq-python.github.io/">Taskiq</a> and <a href="https://faststream.ag2.ai/">FastStream</a></p>
   <p>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#400"><img alt="Repository version 4.0.0" src="https://img.shields.io/badge/version-4.0.0-087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="CI status on main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
@@ -27,7 +27,6 @@ Keep task definitions and event subscribers in the feature modules that own them
 | --- | --- |
 | [**Taskiq**](#run-your-first-task-with-taskiq) | Route background jobs to feature queues, read results, and manage cron or interval jobs with a separate beat process. |
 | [**FastStream**](#publish-your-first-event-with-faststream) | Send typed events to independent subscribers, configure native redelivery, and use transactional Outbox and Inbox with PostgreSQL. |
-| [**Dramatiq**](docs/dramatiq/quickstart.md) | Define actors in feature modules, compose typed pipelines, and send from an async application to RabbitMQ or Redis. Add [Dishka](docs/dramatiq/dishka.md), [results, or rate limits](docs/dramatiq/operations.md) as needed. Available from a wheel built from this checkout. |
 
 ## Run your first task with Taskiq
 
