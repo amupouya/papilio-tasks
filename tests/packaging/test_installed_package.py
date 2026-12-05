@@ -63,6 +63,7 @@ FRAMEWORKS = {
     "celery-redbeat": {"celery"},
     "celery-solar": {"celery"},
     "celery-results-sqlalchemy": {"celery"},
+    "celery-pydantic": {"celery"},
     "celery-cli": {"celery"},
     "all": {"celery", "faststream", "taskiq"},
 }

@@ -142,6 +142,8 @@ jobs:
           - python-version: '3.11'
             profile: celery-results-sqlalchemy
           - python-version: '3.11'
+            profile: celery-pydantic
+          - python-version: '3.11'
             profile: all
           - python-version: '3.14'
             profile: all
@@ -188,6 +190,10 @@ jobs:
         if: matrix.profile == 'celery-results-sqlalchemy'
         working-directory: ${{ runner.temp }}
         run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/results"
+      - name: Verify native Celery Pydantic task validation
+        if: matrix.profile == 'celery-pydantic'
+        working-directory: ${{ runner.temp }}
+        run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/tasks/test_pydantic.py"
 
   taskiq-brokers:
     name: Taskiq brokers on RabbitMQ
