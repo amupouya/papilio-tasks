@@ -128,6 +128,8 @@ jobs:
           - python-version: '3.11'
             profile: celery-redis-list
           - python-version: '3.11'
+            profile: celery-sqs
+          - python-version: '3.11'
             profile: all
           - python-version: '3.14'
             profile: all
@@ -373,14 +375,14 @@ jobs:
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/kafka"
 
   taskiq-sqs:
-    name: Taskiq SQS via ${{ matrix.profile }}
+    name: SQS via ${{ matrix.profile }}
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        profile: [taskiq-sqs, taskiq-aio-sqs]
+        profile: [taskiq-sqs, taskiq-aio-sqs, celery-sqs]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -415,10 +417,14 @@ jobs:
             docker logs "$container"
             exit 1
           fi
+          integration="$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/sqs"
+          if [[ "$PAPILIO_TEST_PROFILE" == celery-sqs ]]; then
+            integration="$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_sqs.py"
+          fi
           python -I -m pytest -q --import-mode=importlib \
-            "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" \
-            "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/sqs"
+            "$GITHUB_WORKSPACE/tests/packaging/test_installed_package.py" "$integration"
       - name: Verify native S3 result records on VersityGW
+        if: matrix.profile != 'celery-sqs'
         working-directory: ${{ runner.temp }}
         env:
           PAPILIO_TEST_S3_ACCESS_KEY: papilio_test

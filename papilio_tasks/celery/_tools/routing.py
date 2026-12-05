@@ -33,6 +33,12 @@ class TaskRoutes:
         self._app = app
         self._fallbacks: dict[str, str] = {}
 
+    def configure_named(self, destinations: Mapping[str, str]) -> None:
+        native_queues = self._app.amqp.queues
+        queues = dict(native_queues)
+        add_named_queues(native_queues, queues, destinations.values())
+        self.configure(destinations, queues)
+
     def configure(
         self, destinations: Mapping[str, str], queues: dict[str, Queue]
     ) -> None:
