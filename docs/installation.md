@@ -78,4 +78,13 @@ papilio-faststream --help
 
 The transport extras are `faststream-rabbit`, `faststream-redis`, `faststream-nats`, `faststream-kafka` for AIOKafka, `faststream-confluent` and `faststream-mqtt`. The two Kafka driver extras can be installed independently. Use `faststream-all` for all FastStream transports and the CLI. Add `faststream-outbox-postgresql` and `faststream-inbox-postgresql-dishka` for the [reliability tutorial](faststream/reliability.md).
 
-Next, [run your first task](taskiq/quickstart.md) or go straight to the guide for your broker.
+## Install Celery
+
+For the [modular Celery quickstart](celery/quickstart.md), install the Redis Lists and CLI extras.
+
+```bash
+python -m pip install 'papilio-tasks[celery-cli,celery-redis-list]'
+papilio-celery --help
+```
+
+Choose a different [Celery transport extra](celery/quickstart.md#choose-a-broker-and-result-backend) to match your broker. The `celery-results-sqlalchemy` and `celery-results-s3` extras add result backends. Install `celery-gcpubsub` separately from `taskiq-ydb` because their upstream protobuf requirements conflict.

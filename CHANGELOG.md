@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 4.1.0
+
+- Add the [Celery quickstart](docs/celery/quickstart.md) for modular task routing, Canvas, Beat, and worker inspection with Redis.
 - Compose feature-owned Celery tasks with transport-specific routers and `app.include_router()`. Select an optional broker profile for RabbitMQ, Redis Lists, Amazon SQS, PostgreSQL PGMQ, Confluent Kafka, Google Cloud Pub/Sub, or in-memory execution. Use native `delay()` and `apply_async()` to send tasks.
 - Run Celery workers and Beat with `papilio-celery worker run module:app` and `papilio-celery scheduler beat module:app`. Use `papilio-celery native` for Celery's inspect, control, and monitoring commands. Interactive runs show the Papilio startup panel.
 - Compose native Celery Canvas workflows and declare periodic tasks alongside feature tasks. Add optional support for RedBeat schedule edits, solar schedules, SQLAlchemy result storage, and Pydantic task validation.

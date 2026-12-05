@@ -7,7 +7,7 @@
   <p>تسک‌های پس‌زمینه، زمان‌بندی و رویدادها برای برنامه‌های ماژولار پایتون</p>
   <p>ساخته‌شده با <a href="https://taskiq-python.github.io/">Taskiq</a> و <a href="https://faststream.ag2.ai/">FastStream</a></p>
   <p>
-    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#400"><img alt="نسخهٔ ۴.۰.۰ مخزن" src="https://img.shields.io/badge/version-4.0.0-087CFF"></a>
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#410"><img alt="نسخهٔ ۴.۱.۰ مخزن" src="https://img.shields.io/badge/version-4.1.0-087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
     <a href="https://pypi.org/project/papilio-tasks/"><img alt="پایتون ۳.۱۱ تا ۳.۱۴" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
@@ -27,6 +27,7 @@
 | --- | --- |
 | [**Taskiq**](#اجرای-اولین-تسک-با-taskiq) | تسک‌ها را به صف ماژول مربوط بفرستید، نتیجه را بخوانید و زمان‌بندی‌های cron یا interval را با فرایند جداگانهٔ beat اجرا کنید. |
 | [**FastStream**](#ارسال-اولین-رویداد-با-faststream) | رویدادهای تایپ‌دار را به مصرف‌کننده‌های مستقل بفرستید، تحویل مجدد بومی را تنظیم کنید و از Outbox و Inbox تراکنشی با PostgreSQL استفاده کنید. |
+| [**Celery**][celery] | صف‌های هر ماژول را ترکیب کنید، گردش کار Canvas و تسک‌های دوره‌ای را اجرا کنید و ورکرها را با CLI پاپیلیو بررسی کنید. |
 
 ## اجرای اولین تسک با Taskiq
 
@@ -76,10 +77,10 @@ $ python jobs.py
 
 ## ارسال اولین رویداد با FastStream
 
-یک رویداد سفارش به هر دو مصرف‌کنندهٔ صدور فاکتور و اعلان، از طریق صف‌های جداگانهٔ RabbitMQ، می‌رسد. گزینه‌های RabbitMQ و CLI را برای نسخهٔ `4.0.0` نصب کنید. [نصب از wheel محلی][events-install]
+یک رویداد سفارش به هر دو مصرف‌کنندهٔ صدور فاکتور و اعلان، از طریق صف‌های جداگانهٔ RabbitMQ، می‌رسد. گزینه‌های RabbitMQ و CLI را برای نسخهٔ `4.1.0` نصب کنید. [نصب و اجرای RabbitMQ][events-install]
 
 ```bash
-python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli]==4.0.0'
+python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli]==4.1.0'
 ```
 
 برای اجرای محلی RabbitMQ دستور زیر را اجرا کنید و منتظر آماده‌شدن بروکر بمانید. اگر نمونهٔ دیگری دارید، `RABBITMQ_URL` را در هر دو ترمینال تنظیم کنید.
@@ -150,7 +151,7 @@ Notification sent for ORD-42
 
 ## انتخاب بروکر
 
-Taskiq از اجرای درون‌حافظه‌ای و بسترهایی مثل RabbitMQ، Redis، NATS، Kafka، PostgreSQL و Amazon SQS پشتیبانی می‌کند. FastStream از RabbitMQ، Redis، NATS، MQTT و Kafka با درایورهای AIOKafka یا Confluent پشتیبانی می‌کند. [راهنمای نصب و گزینه‌ها][install]
+Taskiq از اجرای درون‌حافظه‌ای و بسترهایی مثل RabbitMQ، Redis، NATS، Kafka، PostgreSQL و Amazon SQS پشتیبانی می‌کند. FastStream از RabbitMQ، Redis، NATS، MQTT و Kafka با درایورهای AIOKafka یا Confluent پشتیبانی می‌کند. Celery از RabbitMQ، Redis Lists، Amazon SQS، PostgreSQL PGMQ و دیگر بسترهای Kombu استفاده می‌کند. [راهنمای نصب و گزینه‌ها][install] · [بروکرهای Celery][celery-brokers]
 
 ## مجوز
 
@@ -160,6 +161,8 @@ Papilio Tasks با [مجوز MIT][license] منتشر می‌شود.
 
 [quickstart]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/quickstart.md
 [events]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/quickstart.md
+[celery]: https://github.com/amupouya/papilio-tasks/blob/main/docs/celery/quickstart.md
+[celery-brokers]: https://github.com/amupouya/papilio-tasks/blob/main/docs/celery/quickstart.md#choose-a-broker-and-result-backend
 [events-install]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/quickstart.md#install-and-start-rabbitmq
 [event-retry]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/retry.md
 [event-reliability]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/reliability.md

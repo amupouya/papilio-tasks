@@ -7,7 +7,7 @@
   <p>Background jobs, schedules, and events for modular Python applications.</p>
   <p>Powered by <a href="https://taskiq-python.github.io/">Taskiq</a> and <a href="https://faststream.ag2.ai/">FastStream</a></p>
   <p>
-    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#400"><img alt="Repository version 4.0.0" src="https://img.shields.io/badge/version-4.0.0-087CFF"></a>
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#410"><img alt="Repository version 4.1.0" src="https://img.shields.io/badge/version-4.1.0-087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="CI status on main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
     <a href="https://pypi.org/project/papilio-tasks/"><img alt="Python 3.11–3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
@@ -27,6 +27,7 @@ Keep task definitions and event subscribers in the feature modules that own them
 | --- | --- |
 | [**Taskiq**](#run-your-first-task-with-taskiq) | Route background jobs to feature queues, read results, and manage cron or interval jobs with a separate beat process. |
 | [**FastStream**](#publish-your-first-event-with-faststream) | Send typed events to independent subscribers, configure native redelivery, and use transactional Outbox and Inbox with PostgreSQL. |
+| [**Celery**][celery] | Compose feature queues, run Canvas workflows and recurring tasks, and inspect workers from the Papilio CLI. |
 
 ## Run your first task with Taskiq
 
@@ -76,10 +77,10 @@ $ python jobs.py
 
 ## Publish your first event with FastStream
 
-One order event reaches the billing and notifications subscribers through their own RabbitMQ queues. Install the RabbitMQ and CLI extras for version `4.0.0`. [Install from a local wheel][events-install]
+One order event reaches the billing and notifications subscribers through their own RabbitMQ queues. Install the RabbitMQ and CLI extras for version `4.1.0`. [Install and start RabbitMQ][events-install]
 
 ```bash
-python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli]==4.0.0'
+python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli]==4.1.0'
 ```
 
 For a local RabbitMQ instance, run the following command and wait for RabbitMQ to start. Set `RABBITMQ_URL` in both terminals if you use a different instance.
@@ -150,7 +151,7 @@ Notification sent for ORD-42
 
 ## Choose a broker
 
-Taskiq supports local in-memory execution and transports such as RabbitMQ, Redis, NATS, Kafka, PostgreSQL, and Amazon SQS. FastStream supports RabbitMQ, Redis, NATS, MQTT, and Kafka through AIOKafka or Confluent. [Installation and supported extras][install]
+Taskiq supports local in-memory execution and transports such as RabbitMQ, Redis, NATS, Kafka, PostgreSQL, and Amazon SQS. FastStream supports RabbitMQ, Redis, NATS, MQTT, and Kafka through AIOKafka or Confluent. Celery supports RabbitMQ, Redis Lists, Amazon SQS, PostgreSQL PGMQ, and other Kombu transports. [Installation and supported extras][install] · [Celery brokers][celery-brokers]
 
 ## License
 
@@ -160,6 +161,8 @@ Papilio Tasks is distributed under the [MIT License][license].
 
 [quickstart]: https://github.com/amupouya/papilio-tasks/blob/main/docs/taskiq/quickstart.md
 [events]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/quickstart.md
+[celery]: https://github.com/amupouya/papilio-tasks/blob/main/docs/celery/quickstart.md
+[celery-brokers]: https://github.com/amupouya/papilio-tasks/blob/main/docs/celery/quickstart.md#choose-a-broker-and-result-backend
 [events-install]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/quickstart.md#install-and-start-rabbitmq
 [event-retry]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/retry.md
 [event-reliability]: https://github.com/amupouya/papilio-tasks/blob/main/docs/faststream/reliability.md

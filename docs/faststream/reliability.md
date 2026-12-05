@@ -11,7 +11,7 @@ This example uses `RabbitRetryQueue` to limit redeliveries of transient errors a
 Add the Outbox and Inbox extras. The Outbox extra installs `asyncpg`, which this example uses for both adapters.
 
 ```bash
-python -m pip install 'papilio-tasks[faststream-outbox-postgresql,faststream-inbox-postgresql-dishka]==4.0.0'
+python -m pip install 'papilio-tasks[faststream-outbox-postgresql,faststream-inbox-postgresql-dishka]==4.1.0'
 ```
 
 For a local wheel, use `python -m pip install "${WHEEL}[faststream-outbox-postgresql,faststream-inbox-postgresql-dishka]"`.

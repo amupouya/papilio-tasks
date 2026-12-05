@@ -28,6 +28,14 @@ Keep task definitions, destinations, and retry or schedule declarations with the
 - [Choose how failed events are retried](faststream/retry.md) with native acknowledgement, delivery limits, and broker delays.
 - [Configure redelivery, Outbox and Inbox](faststream/reliability.md) and run the worker and relay as separate processes.
 
+## Build with Celery
+
+- [Run a modular Celery application](celery/quickstart.md) with feature queues, a Canvas workflow, Beat, and the Papilio CLI.
+- [Configure a Celery broker](celery/brokers.md) and route tasks to its queues.
+- [Send tasks, run workflows, and read results](celery/tasks.md) with native Celery options.
+- [Schedule tasks with Beat and RedBeat](celery/scheduling.md) and change schedules at runtime.
+- [Run and inspect Celery processes](celery/cli.md) from the Papilio CLI.
+
 ## Choose a broker
 
 Each transport guide shows its installation extra, application configuration and first send. See the [complete extras table](installation.md#choose-a-transport) for the corresponding package names.
