@@ -54,6 +54,7 @@ FRAMEWORKS = {
     "faststream-outbox-postgresql": {"faststream"},
     "faststream-inbox-postgresql": set[str](),
     "celery-rabbit": {"celery"},
+    "celery-memory": {"celery"},
     "celery-redis-list": {"celery"},
     "celery-sqs": {"celery"},
     "celery-pgmq": {"celery"},
@@ -478,6 +479,29 @@ def test_celery_rabbit_import_is_opt_in() -> None:
             ModuleNotFoundError, match=r"papilio-tasks\[celery-rabbit\]"
         ):
             import_module(path)
+
+
+def test_celery_memory_and_canvas_imports_are_opt_in() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    paths = (
+        (
+            "papilio_tasks.celery.brokers.memory",
+            "celery-memory",
+            {"InMemoryApp", "InMemoryRouter"},
+        ),
+        (
+            "papilio_tasks.celery.canvas",
+            "celery",
+            {"Signature", "chain", "chord", "group"},
+        ),
+    )
+    for path, extra, exports in paths:
+        if "celery" in FRAMEWORKS[profile]:
+            capability = import_module(path)
+            assert exports <= set(capability.__all__)
+        else:
+            with pytest.raises(ModuleNotFoundError, match=rf"papilio-tasks\[{extra}\]"):
+                import_module(path)
 
 
 def test_celery_redis_list_import_is_opt_in() -> None:

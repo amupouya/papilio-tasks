@@ -124,6 +124,8 @@ jobs:
           - python-version: '3.11'
             profile: celery-rabbit
           - python-version: '3.11'
+            profile: celery-memory
+          - python-version: '3.11'
             profile: celery-cli
           - python-version: '3.11'
             profile: celery-redis-list
@@ -172,6 +174,10 @@ jobs:
         if: matrix.profile == 'taskiq-dishka'
         working-directory: ${{ runner.temp }}
         run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/taskiq/dependencies/dishka"
+      - name: Verify the native Celery in-process worker and workflow
+        if: matrix.profile == 'celery-memory'
+        working-directory: ${{ runner.temp }}
+        run: python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_memory.py"
 
   taskiq-brokers:
     name: Taskiq brokers on RabbitMQ

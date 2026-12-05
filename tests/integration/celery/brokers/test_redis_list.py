@@ -105,10 +105,10 @@ app.include_router(reporting)
                         executable,
                         "-c",
                         """\
-from celery import chain, chord, group
 from billing import destination, invoice
 from jobs import app
 from reporting import total
+from papilio_tasks.celery.canvas import chain, chord, group
 
 assert app.AsyncResult("probe").get(timeout=15) == "priority"
 assert destination.apply_async(queue="billing").get(timeout=8) == "billing"

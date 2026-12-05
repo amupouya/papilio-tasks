@@ -64,6 +64,7 @@ faststream-all = [
 ]
 celery = ["celery>=5.7,<5.8", "celery-types>=0.26,<0.27"]
 celery-rabbit = ["papilio-tasks[celery]"]
+celery-memory = ["papilio-tasks[celery]"]
 celery-redis-list = ["papilio-tasks[celery]", "celery[redis]>=5.7,<5.8"]
 celery-sqs = ["papilio-tasks[celery]", "celery[sqs]>=5.7,<5.8"]
 celery-pgmq = ["papilio-tasks[celery]", "kombu[pgmq]>=5.7,<5.8"]
