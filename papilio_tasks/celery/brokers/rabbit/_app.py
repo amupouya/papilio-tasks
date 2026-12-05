@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._native import Celery
 from ..._tools.registration import TaskRegistration
+from ._native import Celery
 from ._router import RabbitRouter
 from ._routing import Routing
 
