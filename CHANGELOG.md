@@ -2,8 +2,6 @@
 
 ## Unreleased
 
-- Add modular Dramatiq actor declarations with explicit registration on a native broker. Bind individual actors for native sending. Install RabbitMQ and Redis independently with the `dramatiq-rabbitmq` and `dramatiq-redis` extras.
-
 ## 4.0.0
 
 - Add the [FastStream quickstart](docs/faststream/quickstart.md) and [reliability guide](docs/faststream/reliability.md) for modular subscribers, retry, Outbox and Inbox.

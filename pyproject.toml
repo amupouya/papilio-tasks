@@ -61,10 +61,7 @@ faststream-mqtt-dishka = ["papilio-tasks[faststream-mqtt]", "dishka>=1.10.1,<2"]
 faststream-all = [
     "papilio-tasks[faststream-cli,faststream-rabbit,faststream-redis,faststream-nats,faststream-kafka,faststream-confluent,faststream-mqtt]",
 ]
-dramatiq = ["dramatiq>=2.2.1,<2.3"]
-dramatiq-rabbitmq = ["dramatiq[rabbitmq]>=2.2.1,<2.3"]
-dramatiq-redis = ["dramatiq[redis]>=2.2.1,<2.3"]
-all = ["papilio-tasks[taskiq-all,faststream-all,dramatiq-rabbitmq,dramatiq-redis]"]
+all = ["papilio-tasks[taskiq-all,faststream-all]"]
 
 [dependency-groups]
 test = ["pytest>=8.4,<10"]
