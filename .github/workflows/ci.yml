@@ -39,7 +39,7 @@ jobs:
         run: |
           wheels=(dist/*.whl)
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-cli,faststream-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka,faststream-inbox-postgresql-dishka]"
+          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-cli,faststream-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka,faststream-inbox-postgresql-dishka,dramatiq]"
       - name: Check style and types
         run: |
           ruff check .
@@ -121,6 +121,12 @@ jobs:
             profile: faststream-outbox-postgresql
           - python-version: '3.11'
             profile: faststream-inbox-postgresql
+          - python-version: '3.11'
+            profile: dramatiq
+          - python-version: '3.11'
+            profile: dramatiq-rabbitmq
+          - python-version: '3.11'
+            profile: dramatiq-redis
           - python-version: '3.11'
             profile: all
           - python-version: '3.14'
@@ -220,6 +226,16 @@ jobs:
             "$GITHUB_WORKSPACE/tests/integration/taskiq/results/redis/test_delivery.py" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/rabbit/dishka/test_scheduled.py" \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/middlewares/retry/test_scheduled.py"
+      - name: Verify installed Dramatiq delivery on RabbitMQ and Redis
+        working-directory: ${{ runner.temp }}
+        env:
+          PAPILIO_TEST_PROFILE: dramatiq-rabbitmq,dramatiq-redis
+          PAPILIO_TEST_RABBITMQ_URL: amqp://papilio_test:papilio_test@127.0.0.1:${{ job.services.rabbitmq.ports['5672'] }}/
+          PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
+        shell: bash
+        run: |
+          bash "$GITHUB_WORKSPACE/scripts/install-test-wheel.sh"
+          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/dramatiq"
 
   taskiq-redis:
     name: Taskiq brokers on Redis

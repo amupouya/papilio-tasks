@@ -53,7 +53,10 @@ FRAMEWORKS = {
     "faststream-mqtt": {"faststream"},
     "faststream-outbox-postgresql": {"faststream"},
     "faststream-inbox-postgresql": set[str](),
-    "all": {"faststream", "taskiq"},
+    "dramatiq": {"dramatiq"},
+    "dramatiq-rabbitmq": {"dramatiq"},
+    "dramatiq-redis": {"dramatiq"},
+    "all": {"dramatiq", "faststream", "taskiq"},
 }
 
 TASKIQ_NAMESPACES = (
@@ -397,7 +400,11 @@ def test_wheel_installs_the_selected_integrations() -> None:
     profile = environ.get("PAPILIO_TEST_PROFILE", "base")
     package = distribution("papilio-tasks")
 
-    for name in ("papilio_tasks.taskiq", "papilio_tasks.faststream"):
+    for name in (
+        "papilio_tasks.taskiq",
+        "papilio_tasks.faststream",
+        "papilio_tasks.dramatiq",
+    ):
         import_module(name)
 
     package_files = files("papilio_tasks")
@@ -405,7 +412,7 @@ def test_wheel_installs_the_selected_integrations() -> None:
     assert typing_marker.is_file()
     assert package.metadata["License-Expression"] == "MIT"
 
-    for framework in ("taskiq", "faststream", "dishka"):
+    for framework in ("taskiq", "faststream", "dishka", "dramatiq"):
         spec = find_spec(framework)
         assert (spec is not None) == (framework in FRAMEWORKS[profile])
 
@@ -414,6 +421,23 @@ def test_wheel_installs_the_selected_integrations() -> None:
             distribution(backend_distribution)
         for backend in FASTSTREAM_BACKENDS:
             import_module(f"faststream.{backend}")
+
+
+def test_dramatiq_actor_groups_and_drivers_are_opt_in() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    path = "papilio_tasks.dramatiq.actors"
+    if "dramatiq" not in FRAMEWORKS[profile]:
+        with pytest.raises(ModuleNotFoundError, match=r"papilio-tasks\[dramatiq\]"):
+            import_module(path)
+        return
+
+    actors = import_module(path)
+    assert actors.__all__ == ["Actors", "register_actors"]
+    for backend, dependency in (("rabbitmq", "pika"), ("redis", "redis")):
+        if profile in {f"dramatiq-{backend}", "all"}:
+            import_module(f"dramatiq.brokers.{backend}")
+        else:
+            assert find_spec(dependency) is None
 
 
 def test_faststream_transport_and_outbox_storage_are_independent() -> None:
