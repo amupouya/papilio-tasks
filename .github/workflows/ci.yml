@@ -294,6 +294,7 @@ jobs:
           python -m pip install "${wheels[0]}[celery-rabbit,celery-cli]"
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_rabbit.py" \
+            "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_worker_loss.py" \
             "$GITHUB_WORKSPACE/tests/integration/celery/cli"
 
   taskiq-redis:
