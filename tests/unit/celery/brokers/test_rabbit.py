@@ -25,12 +25,12 @@ def test_include_uses_the_native_registry_and_preserves_route_precedence() -> No
         assert "billing" in app.amqp.queues.consume_from
         assert "billing.issue" not in other.tasks
 
-        with patch("papilio_tasks.celery.brokers.rabbit._router.current_app", app):
+        with patch("papilio_tasks.celery._tools.declarations.current_app", app):
             app.conf.task_always_eager = True
             assert issue.delay(42).get() == 42
 
         with (
-            patch("papilio_tasks.celery.brokers.rabbit._router.current_app", other),
+            patch("papilio_tasks.celery._tools.declarations.current_app", other),
             pytest.raises(NotRegistered, match="billing.issue"),
         ):
             issue.delay(42)

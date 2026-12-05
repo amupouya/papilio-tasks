@@ -54,6 +54,7 @@ FRAMEWORKS = {
     "faststream-outbox-postgresql": {"faststream"},
     "faststream-inbox-postgresql": set[str](),
     "celery-rabbit": {"celery"},
+    "celery-redis-list": {"celery"},
     "celery-cli": {"celery"},
     "all": {"celery", "faststream", "taskiq"},
 }
@@ -472,6 +473,19 @@ def test_celery_rabbit_import_is_opt_in() -> None:
     else:
         with pytest.raises(
             ModuleNotFoundError, match=r"papilio-tasks\[celery-rabbit\]"
+        ):
+            import_module(path)
+
+
+def test_celery_redis_list_import_is_opt_in() -> None:
+    path = "papilio_tasks.celery.brokers.redis_list"
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    if profile in {"celery-redis-list", "all"}:
+        redis = import_module(path)
+        assert set(redis.__all__) == {"RedisListApp", "RedisListRouter"}
+    else:
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[celery-redis-list\]"
         ):
             import_module(path)
 

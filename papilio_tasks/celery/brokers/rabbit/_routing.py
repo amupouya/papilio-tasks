@@ -1,15 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeGuard
+from typing import Any
 
 from celery.app.task import Task
 
+from ..._tools.routing import TaskRoutes, add_named_queues
 from ._native import Celery, Queue
-
-
-def _is_route_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
-    return isinstance(value, (list, tuple))
 
 
 class Routing:
@@ -17,13 +14,10 @@ class Routing:
 
     def __init__(self, app: Celery[Task[..., Any]]) -> None:
         self._app = app
-        self._routes: dict[str, str] = {}
+        self._routes = TaskRoutes(app)
         self._implicit_queues: dict[str, Queue] = {}
 
     def include(self, destinations: Mapping[str, str | Queue]) -> None:
-        if not destinations:
-            return
-
         amqp = self._app.amqp
         native_queues = amqp.queues
         queues = dict(native_queues)
@@ -41,32 +35,11 @@ class Routing:
                         f"Conflicting declarations for Celery queue {name!r}."
                     )
 
-        aliases = {queue.as_dict().get("alias") for queue in queues.values()}
-        routes = self._routes.copy()
-        for task_name, destination in destinations.items():
-            name = destination if isinstance(destination, str) else destination.name
-            routes[task_name] = name
-            if name not in queues and name not in aliases:
-                queue = native_queues.new_missing(name)
-                queues[name] = queue
-                implicit_queues[name] = queue
-
-        conf = self._app.conf
-        configured: object = conf.task_routes
-        configured_routes = (
-            configured if _is_route_sequence(configured) else (configured,)
-        )
-        app_routes = [
-            route
-            for route in configured_routes
-            if route is not None and route is not self._routes
-        ]
-        if any(native_queues.get(name) is not queue for name, queue in queues.items()):
-            # The native setter refreshes the worker's default consumption set.
-            amqp.queues = queues  # pyright: ignore[reportAttributeAccessIssue]
-            queue_config = tuple(queues.values())
-            conf.update(task_queues=queue_config, task_routes=[*app_routes, routes])
-        else:
-            conf.update(task_routes=[*app_routes, routes])
-        self._routes = routes
+        routes = {
+            task_name: destination if isinstance(destination, str) else destination.name
+            for task_name, destination in destinations.items()
+        }
+        added = add_named_queues(native_queues, queues, routes.values())
+        implicit_queues.update(added)
+        self._routes.configure(routes, queues)
         self._implicit_queues = implicit_queues

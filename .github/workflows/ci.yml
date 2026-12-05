@@ -39,7 +39,7 @@ jobs:
         run: |
           wheels=(dist/*.whl)
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-cli,faststream-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka,faststream-inbox-postgresql-dishka,celery-cli]"
+          python -m pip install --group dev "${wheels[0]}[taskiq-all,taskiq-dishka,faststream-cli,faststream-dishka,faststream-rabbit-dishka,faststream-kafka-dishka,faststream-confluent-dishka,faststream-nats-dishka,faststream-redis-dishka,faststream-mqtt-dishka,faststream-outbox-postgresql-dishka,faststream-inbox-postgresql-dishka,celery-cli,celery-redis-list]"
       - name: Check style and types
         run: |
           ruff check .
@@ -125,6 +125,8 @@ jobs:
             profile: celery-rabbit
           - python-version: '3.11'
             profile: celery-cli
+          - python-version: '3.11'
+            profile: celery-redis-list
           - python-version: '3.11'
             profile: all
           - python-version: '3.14'
@@ -232,7 +234,9 @@ jobs:
         run: |
           wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
           python -m pip install "${wheels[0]}[celery-rabbit,celery-cli]"
-          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery"
+          python -I -m pytest -q --import-mode=importlib \
+            "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_rabbit.py" \
+            "$GITHUB_WORKSPACE/tests/integration/celery/cli"
 
   taskiq-redis:
     name: Taskiq brokers on Redis
@@ -284,6 +288,16 @@ jobs:
           python -m pip check
           python -I -m pytest -q --import-mode=importlib \
             "$GITHUB_WORKSPACE/tests/integration/taskiq/brokers/zmq/test_inline_schedules.py"
+
+      - name: Verify native Celery lists and Canvas on Redis
+        working-directory: ${{ runner.temp }}
+        env:
+          PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
+        shell: bash
+        run: |
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          python -m pip install "${wheels[0]}[celery-redis-list]"
+          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/celery/brokers/test_redis_list.py"
 
   taskiq-nats:
     name: Taskiq brokers on NATS

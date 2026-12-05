@@ -64,8 +64,9 @@ faststream-all = [
 ]
 celery = ["celery>=5.7,<5.8", "celery-types>=0.26,<0.27"]
 celery-rabbit = ["papilio-tasks[celery]"]
+celery-redis-list = ["papilio-tasks[celery]", "celery[redis]>=5.7,<5.8"]
 celery-cli = ["papilio-tasks[celery]", "rich>=14.1,<16"]
-all = ["papilio-tasks[taskiq-all,faststream-all,celery-cli]"]
+all = ["papilio-tasks[taskiq-all,faststream-all,celery-cli,celery-redis-list]"]
 
 [dependency-groups]
 test = ["pytest>=8.4,<10"]
