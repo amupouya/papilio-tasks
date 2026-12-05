@@ -53,7 +53,8 @@ FRAMEWORKS = {
     "faststream-mqtt": {"faststream"},
     "faststream-outbox-postgresql": {"faststream"},
     "faststream-inbox-postgresql": set[str](),
-    "all": {"faststream", "taskiq"},
+    "celery-rabbit": {"celery"},
+    "all": {"celery", "faststream", "taskiq"},
 }
 
 TASKIQ_NAMESPACES = (
@@ -397,7 +398,11 @@ def test_wheel_installs_the_selected_integrations() -> None:
     profile = environ.get("PAPILIO_TEST_PROFILE", "base")
     package = distribution("papilio-tasks")
 
-    for name in ("papilio_tasks.taskiq", "papilio_tasks.faststream"):
+    for name in (
+        "papilio_tasks.taskiq",
+        "papilio_tasks.faststream",
+        "papilio_tasks.celery",
+    ):
         import_module(name)
 
     package_files = files("papilio_tasks")
@@ -405,7 +410,7 @@ def test_wheel_installs_the_selected_integrations() -> None:
     assert typing_marker.is_file()
     assert package.metadata["License-Expression"] == "MIT"
 
-    for framework in ("taskiq", "faststream", "dishka"):
+    for framework in ("taskiq", "faststream", "celery", "dishka"):
         spec = find_spec(framework)
         assert (spec is not None) == (framework in FRAMEWORKS[profile])
 
@@ -414,6 +419,20 @@ def test_wheel_installs_the_selected_integrations() -> None:
             distribution(backend_distribution)
         for backend in FASTSTREAM_BACKENDS:
             import_module(f"faststream.{backend}")
+
+
+def test_celery_rabbit_import_is_opt_in() -> None:
+    import_module("papilio_tasks.celery.brokers")
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    path = "papilio_tasks.celery.brokers.rabbit"
+    if "celery" in FRAMEWORKS[profile]:
+        rabbit = import_module(path)
+        assert set(rabbit.__all__) == {"Exchange", "Queue", "RabbitApp", "RabbitRouter"}
+    else:
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[celery-rabbit\]"
+        ):
+            import_module(path)
 
 
 def test_faststream_transport_and_outbox_storage_are_independent() -> None:
