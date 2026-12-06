@@ -825,7 +825,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: amupouya/papilio-relay@0086754705fedf079e76a78cd09e2f816c763fb4
+      - uses: amupouya/papilio-relay@fbd9c6fabd7ddfabe0fcd93158a1e2480f57a961
         with:
           release-tag: ${{ github.ref_name }}
           bot-token: ${{ secrets.TELEGRAM_BOT_TOKEN }}

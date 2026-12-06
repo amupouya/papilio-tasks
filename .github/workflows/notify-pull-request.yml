@@ -12,8 +12,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: amupouya/papilio-relay@0086754705fedf079e76a78cd09e2f816c763fb4
+      - uses: amupouya/papilio-relay@fbd9c6fabd7ddfabe0fcd93158a1e2480f57a961
         with:
           bot-token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           owner-chat-id: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
+          owner-emoji-id: ${{ vars.TELEGRAM_OWNER_EMOJI_ID }}
           projects: ${{ vars.PAPILIO_RELAY_PROJECTS }}
