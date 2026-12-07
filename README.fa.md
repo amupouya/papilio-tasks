@@ -7,7 +7,7 @@
   <p>تسک‌های پس‌زمینه، زمان‌بندی و رویدادها برای برنامه‌های ماژولار پایتون</p>
   <p>ساخته‌شده با <a href="https://taskiq-python.github.io/">Taskiq</a>، <a href="https://faststream.ag2.ai/">FastStream</a> و <a href="https://docs.celeryq.dev/">Celery</a></p>
   <p>
-    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#411"><img alt="نسخهٔ ۴.۱.۱ مخزن" src="https://img.shields.io/badge/version-4.1.1-087CFF"></a>
+    <a href="https://pypi.org/project/papilio-tasks/"><img alt="نسخهٔ منتشرشده در PyPI" src="https://img.shields.io/pypi/v/papilio-tasks?color=087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
     <a href="https://pypi.org/project/papilio-tasks/"><img alt="پایتون ۳.۱۱ تا ۳.۱۴" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
@@ -15,6 +15,7 @@
   <p>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/docs/README.md">مستندات</a> ·
     <a href="https://github.com/amupouya/papilio-tasks/releases">نسخه‌ها</a> ·
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md">تغییرات</a> ·
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/README.md">English</a>
   </p>
 </div>
@@ -152,6 +153,16 @@ Notification sent for ORD-42
 ## انتخاب بروکر
 
 Taskiq از اجرای درون‌حافظه‌ای و بسترهایی مثل RabbitMQ، Redis، NATS، Kafka، PostgreSQL و Amazon SQS پشتیبانی می‌کند. FastStream از RabbitMQ، Redis، NATS، MQTT و Kafka با درایورهای AIOKafka یا Confluent پشتیبانی می‌کند. Celery از RabbitMQ، Redis Lists، Amazon SQS، PostgreSQL PGMQ و دیگر بسترهای Kombu استفاده می‌کند. [راهنمای نصب و گزینه‌ها][install] · [بروکرهای Celery][celery-brokers]
+
+## مجموعهٔ Papilio
+
+| پروژه | کاربرد |
+| --- | --- |
+| [Papilio API](https://github.com/amupouya/papilio-api/blob/main/README.fa.md) | ساخت API با FastAPI و Litestar، کنترلرها، اعتبارسنجی و پاسخ‌های استاندارد |
+| [Papilio DB](https://github.com/amupouya/papilio-db/blob/main/README.fa.md) | دسترسی به دیتابیس رابطه‌ای، repository، مهاجرت و مدیریت سشن |
+| [Papilio Tools](https://github.com/amupouya/papilio-tools/blob/main/README.fa.md) | خواندن و نوشتن فایل، تنظیمات، بومی‌سازی و کش |
+
+[اطلاعیهٔ نسخه‌ها در تلگرام](https://t.me/papilio_framework)
 
 ## مجوز
 

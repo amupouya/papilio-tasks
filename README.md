@@ -7,7 +7,7 @@
   <p>Background jobs, schedules, and events for modular Python applications.</p>
   <p>Powered by <a href="https://taskiq-python.github.io/">Taskiq</a>, <a href="https://faststream.ag2.ai/">FastStream</a>, and <a href="https://docs.celeryq.dev/">Celery</a></p>
   <p>
-    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#411"><img alt="Repository version 4.1.1" src="https://img.shields.io/badge/version-4.1.1-087CFF"></a>
+    <a href="https://pypi.org/project/papilio-tasks/"><img alt="Published version on PyPI" src="https://img.shields.io/pypi/v/papilio-tasks?color=087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="CI status on main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
     <a href="https://pypi.org/project/papilio-tasks/"><img alt="Python 3.11–3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
@@ -15,6 +15,7 @@
   <p>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/docs/README.md">Documentation</a> ·
     <a href="https://github.com/amupouya/papilio-tasks/releases">Releases</a> ·
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md">Changelog</a> ·
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/README.fa.md">فارسی</a>
   </p>
 </div>
@@ -152,6 +153,16 @@ Notification sent for ORD-42
 ## Choose a broker
 
 Taskiq supports local in-memory execution and transports such as RabbitMQ, Redis, NATS, Kafka, PostgreSQL, and Amazon SQS. FastStream supports RabbitMQ, Redis, NATS, MQTT, and Kafka through AIOKafka or Confluent. Celery supports RabbitMQ, Redis Lists, Amazon SQS, PostgreSQL PGMQ, and other Kombu transports. [Installation and supported extras][install] · [Celery brokers][celery-brokers]
+
+## Papilio ecosystem
+
+| Project | Use it for |
+| --- | --- |
+| [Papilio API](https://github.com/amupouya/papilio-api) | HTTP APIs, controllers, validation, and responses for FastAPI and Litestar. |
+| [Papilio DB](https://github.com/amupouya/papilio-db) | Relational database access, repositories, migrations, and scoped sessions. |
+| [Papilio Tools](https://github.com/amupouya/papilio-tools) | File I/O, settings, localization, and caching. |
+
+[Release announcements on Telegram](https://t.me/papilio_framework)
 
 ## License
 
