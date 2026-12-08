@@ -2,13 +2,23 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Concatenate, Generic, Literal, ParamSpec, TypeVar, overload
+from typing import (
+    Any,
+    Concatenate,
+    Generic,
+    Literal,
+    ParamSpec,
+    TypeVar,
+    Unpack,
+    overload,
+)
 
 from celery import current_app
 from celery.app.task import Task
 from celery.local import Proxy
 
 from ..schedules._definition import Periodic, Schedule
+from .task_options import TaskOptions
 
 Destination = TypeVar("Destination")
 P = ParamSpec("P")
@@ -45,7 +55,7 @@ class TaskDeclarations(Generic[Destination]):
         name: str | None = None,
         queue: Destination | None = None,
         schedule: Schedule | Periodic | None = None,
-        **options: object,
+        **options: Unpack[TaskOptions],
     ) -> Callable[[Callable[Concatenate[Task[..., Any], P], R]], Task[P, R]]: ...
 
     @overload
@@ -57,7 +67,7 @@ class TaskDeclarations(Generic[Destination]):
         queue: Destination | None = None,
         schedule: Schedule | Periodic | None = None,
         bind: Literal[False] = False,
-        **options: object,
+        **options: Unpack[TaskOptions],
     ) -> Callable[[Callable[P, R]], Task[P, R]]: ...
 
     def task(
@@ -69,7 +79,7 @@ class TaskDeclarations(Generic[Destination]):
         queue: Destination | None = None,
         schedule: Schedule | Periodic | None = None,
         bind: bool = False,
-        **options: object,
+        **options: Unpack[TaskOptions],
     ) -> Task[..., object] | Callable[[Any], Task[..., object]]:
         """Declare a Celery task with optional queue and Beat configuration."""
 

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Unpack
 
+from ..._tools.app_options import AppOptions
 from ..._tools.queue_routes import QueueRoutes
 from ..._tools.registration import TaskRegistration
 from ._native import Celery
@@ -12,10 +13,14 @@ class PGMQApp(Celery):  # pyright: ignore[reportMissingTypeArgument]
     """A native Celery application for PostgreSQL PGMQ feature routers."""
 
     def __init__(
-        self, url: str | None = None, *, broker: str | None = None, **options: Any
+        self,
+        url: str | None = None,
+        *,
+        broker: str | None = None,
+        **options: Unpack[AppOptions],
     ) -> None:
         broker_url = url if url is not None else broker
-        super().__init__(broker=broker_url, **options)
+        super().__init__(broker=broker_url, **options)  # pyright: ignore[reportArgumentType]
         routing = QueueRoutes(self)
         self._registration = TaskRegistration(self, routing.include)
 

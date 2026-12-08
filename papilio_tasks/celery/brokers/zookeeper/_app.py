@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Unpack
 
+from ..._tools.app_options import AppOptions
 from ..._tools.registration import TaskRegistration
 from ..._tools.routing import TaskRoutes
 from ._native import Celery
@@ -16,10 +17,14 @@ class ZooKeeperApp(Celery):  # pyright: ignore[reportMissingTypeArgument]
     """
 
     def __init__(
-        self, url: str | None = None, *, broker: str | None = None, **options: Any
+        self,
+        url: str | None = None,
+        *,
+        broker: str | None = None,
+        **options: Unpack[AppOptions],
     ) -> None:
         broker_url = url if url is not None else broker
-        super().__init__(broker=broker_url, **options)
+        super().__init__(broker=broker_url, **options)  # pyright: ignore[reportArgumentType]
         routes = TaskRoutes(self)
         self._registration = TaskRegistration(self, routes.configure_named)
 
