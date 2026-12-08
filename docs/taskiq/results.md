@@ -119,7 +119,9 @@ nats_url = environ["PAPILIO_NATS_URL"]
 
 def result_backend() -> NATSObjectStoreResultBackend[object]:
     bucket = ObjectStoreConfig(bucket="billing_results", ttl=300)
-    return NATSObjectStoreResultBackend(nats_url, bucket_config=bucket)
+    return NATSObjectStoreResultBackend(
+        nats_url, bucket_config=bucket, connect_timeout=3
+    )
 
 
 def broker_factory(*, subject: str) -> PullBasedJetStreamBroker:

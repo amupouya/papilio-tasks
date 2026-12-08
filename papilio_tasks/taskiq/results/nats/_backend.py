@@ -1,5 +1,5 @@
 from dataclasses import replace
-from typing import TypeVar
+from typing import TypeVar, Unpack
 
 try:
     from nats.aio.client import Client
@@ -18,6 +18,8 @@ except ModuleNotFoundError as error:
         "NATS result storage requires papilio-tasks[taskiq-nats].", name=error.name
     ) from error
 
+from ._options import ConnectOptions
+
 _Result = TypeVar("_Result")
 
 
@@ -32,7 +34,7 @@ class NATSObjectStoreResultBackend(_NativeBackend[_Result]):
         serializer: TaskiqSerializer | None = None,
         *,
         bucket_config: ObjectStoreConfig | None = None,
-        **connect_options: object,
+        **connect_options: Unpack[ConnectOptions],
     ) -> None:
         name = "taskiq_results" if bucket_name is None else bucket_name
         if bucket_config is not None and bucket_config.bucket is not None:

@@ -1,6 +1,6 @@
 import json
 from collections.abc import Callable
-from typing import cast
+from typing import Unpack, cast
 
 try:
     import asyncpg
@@ -18,6 +18,7 @@ except ModuleNotFoundError as error:
 
 from ..._managed import ManagedScheduleSource, ScheduleConflictError, StoredSchedule
 from .._payload import PAUSED_FIELD, park_trigger, restore_trigger
+from ._options import PoolOptions
 
 _RECORD_COLUMNS = "id, task_name, schedule, xmin::text AS revision"
 
@@ -49,7 +50,7 @@ class AsyncpgScheduleSource(_NativeSource, ManagedScheduleSource):
         table_name: str = "taskiq_schedules",
         *,
         pool: "asyncpg.Pool[asyncpg.Record] | None" = None,
-        **connect_kwargs: object,
+        **connect_kwargs: Unpack[PoolOptions],
     ) -> None:
         parts = table_name.split(".")
         if len(parts) > 2:
