@@ -7,7 +7,7 @@ Publish one order event from a separate process. The billing and notifications f
 Use Python 3.11–3.14 and install the RabbitMQ, CLI and subscriber injection extras in a virtual environment.
 
 ```bash
-python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli,faststream-dishka]==4.1.1'
+python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli,faststream-dishka]==4.1.2'
 ```
 
 To try a downloaded wheel before publication, set `WHEEL` to its absolute path and install the same extras.

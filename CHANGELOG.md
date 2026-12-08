@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 4.1.2
+
+- Expose native Celery application, task, and Beat publishing options in editor completions.
+- Type the native NATS connection and asyncpg pool options used by Taskiq result storage and scheduling.
+
 ## 4.1.1
 
 ### 🦋 The official Papilio Tasks launch

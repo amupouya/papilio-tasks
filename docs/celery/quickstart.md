@@ -7,7 +7,7 @@ Billing owns its calculation and its queue. Reporting owns its presentation task
 Use Python 3.11–3.14 and a running Redis instance. The example uses its Redis lists for delivery and Redis storage for task results.
 
 ```bash
-python -m pip install 'papilio-tasks[celery-cli,celery-redis-list]==4.1.1'
+python -m pip install 'papilio-tasks[celery-cli,celery-redis-list]==4.1.2'
 export CELERY_REDIS_URL=redis://127.0.0.1:6379/0
 ```
 
@@ -64,6 +64,11 @@ app = RedisListApp(redis_url, backend=redis_url)
 app.include_router(billing.router)
 app.include_router(reporting.router)
 ```
+
+Native Celery settings can be passed at app creation. For example,
+`RedisListApp(redis_url, task_acks_late=True, worker_prefetch_multiplier=1)`
+configures acknowledgements and prefetch without a separate config file.
+Transport-specific values still go in `broker_transport_options`.
 
 ## Run a worker and send a workflow
 
