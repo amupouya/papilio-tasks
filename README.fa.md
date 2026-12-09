@@ -4,17 +4,19 @@
     <img src="https://raw.githubusercontent.com/amupouya/papilio-tasks/main/assets/logo-light.webp" width="540" alt="Papilio Tasks">
   </picture>
   <h1>Papilio Tasks</h1>
-  <p>تسک‌های پس‌زمینه، زمان‌بندی و رویدادها برای برنامه‌های ماژولار پایتون</p>
+  <p>تسک‌های پس‌زمینه، زمان‌بندی و رویداد برای برنامه‌های ماژولار پایتون، بر پایهٔ Taskiq، FastStream و Celery</p>
   <p>ساخته‌شده با <a href="https://taskiq-python.github.io/">Taskiq</a>، <a href="https://faststream.ag2.ai/">FastStream</a> و <a href="https://docs.celeryq.dev/">Celery</a></p>
   <p>
-    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md#412"><img alt="نسخهٔ مخزن 4.1.2" src="https://img.shields.io/badge/version-4.1.2-087CFF"></a>
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md"><img alt="نسخهٔ مخزن 4.1.2" src="https://img.shields.io/badge/version-4.1.2-087CFF"></a>
+    <a href="https://pypi.org/project/papilio-tasks/"><img alt="نسخهٔ منتشرشده در PyPI" src="https://img.shields.io/pypi/v/papilio-tasks?color=087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
-    <a href="https://pypi.org/project/papilio-tasks/"><img alt="پایتون ۳.۱۱ تا ۳.۱۴" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
+    <a href="https://t.me/papilio_framework"><img alt="کانال تلگرام Papilio" src="https://img.shields.io/badge/Telegram-Papilio-26A5E4?logo=telegram&amp;logoColor=white"></a>
+    <a href="https://pypi.org/project/papilio-tasks/"><img alt="پایتون 3.11–3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
   </p>
   <p>
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/docs/README.md">مستندات</a> ·
-    <a href="https://github.com/amupouya/papilio-tasks/releases">نسخه‌ها</a> ·
+    <a href="https://github.com/amupouya/papilio-tasks/releases">انتشارها</a> ·
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md">تغییرات</a> ·
     <a href="https://github.com/amupouya/papilio-tasks/blob/main/README.md">English</a>
   </p>
