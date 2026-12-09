@@ -156,16 +156,6 @@ Notification sent for ORD-42
 
 Taskiq از اجرای درون‌حافظه‌ای و بسترهایی مثل RabbitMQ، Redis، NATS، Kafka، PostgreSQL و Amazon SQS پشتیبانی می‌کند. FastStream از RabbitMQ، Redis، NATS، MQTT و Kafka با درایورهای AIOKafka یا Confluent پشتیبانی می‌کند. Celery از RabbitMQ، Redis Lists، Amazon SQS، PostgreSQL PGMQ و دیگر بسترهای Kombu استفاده می‌کند. [راهنمای نصب و گزینه‌ها][install] · [بروکرهای Celery][celery-brokers]
 
-## مجموعهٔ Papilio
-
-| پروژه | کاربرد |
-| --- | --- |
-| [Papilio API](https://github.com/amupouya/papilio-api/blob/main/README.fa.md) | ساخت API با FastAPI و Litestar، کنترلرها، اعتبارسنجی و پاسخ‌های استاندارد |
-| [Papilio DB](https://github.com/amupouya/papilio-db/blob/main/README.fa.md) | دسترسی به دیتابیس رابطه‌ای، repository، مهاجرت و مدیریت سشن |
-| [Papilio Tools](https://github.com/amupouya/papilio-tools/blob/main/README.fa.md) | خواندن و نوشتن فایل، تنظیمات، بومی‌سازی و کش |
-
-[اطلاعیهٔ نسخه‌ها در تلگرام](https://t.me/papilio_framework)
-
 ## مجوز
 
 Papilio Tasks با [مجوز MIT][license] منتشر می‌شود.

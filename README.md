@@ -156,16 +156,6 @@ Notification sent for ORD-42
 
 Taskiq supports local in-memory execution and transports such as RabbitMQ, Redis, NATS, Kafka, PostgreSQL, and Amazon SQS. FastStream supports RabbitMQ, Redis, NATS, MQTT, and Kafka through AIOKafka or Confluent. Celery supports RabbitMQ, Redis Lists, Amazon SQS, PostgreSQL PGMQ, and other Kombu transports. [Installation and supported extras][install] · [Celery brokers][celery-brokers]
 
-## Papilio ecosystem
-
-| Project | Use it for |
-| --- | --- |
-| [Papilio API](https://github.com/amupouya/papilio-api) | HTTP APIs, controllers, validation, and responses for FastAPI and Litestar. |
-| [Papilio DB](https://github.com/amupouya/papilio-db) | Relational database access, repositories, migrations, and scoped sessions. |
-| [Papilio Tools](https://github.com/amupouya/papilio-tools) | File I/O, settings, localization, and caching. |
-
-[Release announcements on Telegram](https://t.me/papilio_framework)
-
 ## License
 
 Papilio Tasks is distributed under the [MIT License][license].
