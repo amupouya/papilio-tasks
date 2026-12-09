@@ -11,7 +11,7 @@ papilio-celery worker run jobs:app -Q billing,reporting --loglevel=INFO
 papilio-celery scheduler beat jobs:app --loglevel=INFO
 ```
 
-Run the commands in separate terminals or under separate process supervisors. `-Q` selects the worker's queues. Use `--concurrency` to adjust the worker pool size and `--pool=solo` for single-process local execution. Install `celery-gevent` and pass `--pool=gevent` to use Celery's native gevent pool. The worker shows the Papilio startup panel in an interactive terminal and emits Celery's own lifecycle and task logs. Set `NO_COLOR=1` for plain output.
+Run the commands in separate terminals or under separate process supervisors. `-Q` selects the worker's queues. Use `--concurrency` to adjust the worker pool size and `--pool=solo` for single-process local execution. Install `celery-gevent` and pass `--pool=gevent` to use Celery's native gevent pool. The worker shows the shared Papilio CLI startup panel in an interactive terminal and emits Celery's own lifecycle and task logs. Set `NO_COLOR=1` for plain output.
 
 ## Use native Celery commands
 

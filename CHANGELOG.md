@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Share terminal banners and Rich log presentation through Papilio CLI while
+  keeping native Taskiq, FastStream, and Celery command and logging behavior.
+
 ## 4.1.2
 
 - Expose native Celery application, task, and Beat publishing options in editor completions.

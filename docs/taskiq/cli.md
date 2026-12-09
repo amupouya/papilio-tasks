@@ -2,7 +2,7 @@
 
 The `papilio-tasks` command ships with the base package. Run `papilio-tasks --help` or `papilio-tasks --version` to see the commands and installed version. To run a worker or scheduler, install the extra for your broker.
 
-Worker and beat startup show a compact panel with the installed version, process role and import target once on the parent terminal. Redirected output contains the runtime logs. Set `NO_COLOR=1` for an unstyled ASCII panel.
+Worker and beat startup show the shared Papilio CLI panel with the installed version, process role and import target once on the parent terminal. Redirected output contains the runtime logs. Set `NO_COLOR=1` for an unstyled ASCII panel.
 
 Interactive runs show colored level names on native Taskiq logs and render failed-task tracebacks with Rich. `--log-level` controls verbosity. Redirecting stderr, setting `NO_COLOR=1` or passing a custom worker `--log-format` keeps plain logs. Use `--no-configure-logging` when your application configures its own logging.
 

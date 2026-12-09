@@ -46,7 +46,7 @@ def service_presentation(
 def _terminal_logging(*, enabled: bool) -> Generator[None, None, None]:
     """Style Celery's default terminal handlers, retaining their task fields."""
     stream = sys.stderr
-    if not enabled or not stream.isatty() or find_spec("rich") is None:
+    if not enabled or not stream.isatty() or find_spec("papilio_cli") is None:
         yield
         return
 

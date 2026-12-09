@@ -45,9 +45,10 @@ def test_banner_on_cli_startup(
     assert output.out == ""
     if terminal:
         rendered = re.sub(r"\x1b\[[0-9;]*m", "", output.err)
-        assert rendered.count(f"Papilio Tasks {version('papilio-tasks')}") == 1
-        assert f"Starting  Taskiq {mode}" in rendered
-        assert "Target    jobs:target" in rendered
+        assert rendered.count("papilio-tasks") == 1
+        assert re.search(rf"Version +{re.escape(version('papilio-tasks'))}", rendered)
+        assert f"Starting Taskiq {mode}" in rendered
+        assert re.search(r"Target +jobs:target", rendered)
         assert ("\x1b[" in output.err) is (not plain)
     else:
         assert output.err == ""

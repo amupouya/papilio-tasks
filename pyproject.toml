@@ -23,7 +23,7 @@ papilio-faststream = "papilio_tasks.faststream.cli._main:main"
 papilio-celery = "papilio_tasks.celery.cli._main:main"
 
 [project.optional-dependencies]
-taskiq = ["taskiq>=0.13,<0.14", "rich>=14.1,<16"]
+taskiq = ["taskiq>=0.13,<0.14", "papilio-cli>=0.1.0,<0.2"]
 taskiq-zmq = ["papilio-tasks[taskiq]", "taskiq[zmq]>=0.13,<0.14"]
 taskiq-rabbit = ["papilio-tasks[taskiq]", "taskiq-aio-pika>=0.6.1,<0.7"]
 taskiq-dishka = ["papilio-tasks[taskiq]", "dishka>=1.10.1,<2"]
@@ -41,7 +41,7 @@ taskiq-all = [
     "papilio-tasks[taskiq-zmq,taskiq-rabbit,taskiq-redis,taskiq-nats,taskiq-kafka,taskiq-sqs,taskiq-aio-sqs,taskiq-postgresql,taskiq-postgres-schedule,taskiq-ydb,taskiq-service-bus]",
 ]
 faststream = ["faststream>=0.7.9,<0.8"]
-faststream-cli = ["faststream[cli]>=0.7.9,<0.8", "rich>=14.1,<16"]
+faststream-cli = ["faststream[cli]>=0.7.9,<0.8", "papilio-cli>=0.1.0,<0.2"]
 faststream-dishka = ["papilio-tasks[faststream]", "dishka>=1.10.1,<2", "dishka-faststream>=0.7.1,<0.8"]
 faststream-rabbit = ["faststream[rabbit]>=0.7.9,<0.8"]
 faststream-rabbit-dishka = ["papilio-tasks[faststream-rabbit]", "dishka>=1.10.1,<2"]
@@ -72,7 +72,7 @@ celery-confluent = ["papilio-tasks[celery]", "kombu[confluentkafka]>=5.7,<5.8"]
 celery-gcpubsub = ["papilio-tasks[celery]", "celery[gcpubsub]>=5.7,<5.8"]
 celery-zookeeper = ["papilio-tasks[celery]", "kombu[zookeeper]>=5.7,<5.8"]
 celery-azure-storage-queues = ["papilio-tasks[celery]", "kombu[azurestoragequeues]>=5.7,<5.8"]
-celery-cli = ["papilio-tasks[celery]", "rich>=14.1,<16"]
+celery-cli = ["papilio-tasks[celery]", "papilio-cli>=0.1.0,<0.2"]
 celery-gevent = ["papilio-tasks[celery]", "celery[gevent]>=5.7,<5.8"]
 celery-redbeat = ["papilio-tasks[celery]", "celery-redbeat>=2.4.2,<2.5"]
 celery-solar = ["papilio-tasks[celery]", "celery[solar]>=5.7,<5.8"]

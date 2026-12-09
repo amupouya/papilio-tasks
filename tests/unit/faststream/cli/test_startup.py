@@ -58,9 +58,9 @@ def test_banner_uses_the_native_target_with_options_before_it(
     output = capsys.readouterr().err
     if terminal:
         text = re.sub(r"\x1b\[[0-9;]*m", "", output)
-        assert text.count("Papilio Tasks") == 1
-        assert f"Starting  {mode}" in text
-        assert "Target    banner_example:app" in text
+        assert text.count("papilio-tasks") == 1
+        assert f"Starting {mode}" in text
+        assert re.search(r"Target +banner_example:app", text)
         assert ("\x1b[" in output) is (not plain)
     else:
         assert output == ""

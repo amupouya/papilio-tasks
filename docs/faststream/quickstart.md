@@ -145,7 +145,7 @@ Start the worker in one terminal and wait for the startup log.
 papilio-faststream worker run worker:app
 ```
 
-In an interactive terminal, the worker shows the Papilio startup panel and uses Rich for its native runtime and delivery logs. The logs show the broker's destination and message ID, and the original exception appears in the traceback. `--log-level` controls verbosity. Use `NO_COLOR=1` for plain output or pass `--log-config` to supply a FastStream logging configuration. The outbox relay uses the same terminal display.
+In an interactive terminal, the worker shows the shared Papilio CLI startup panel and uses Rich for its native runtime and delivery logs. The logs show the broker's destination and message ID, and the original exception appears in the traceback. `--log-level` controls verbosity. Use `NO_COLOR=1` for plain output or pass `--log-config` to supply a FastStream logging configuration. The outbox relay uses the same terminal display.
 
 Publish from the other terminal.
 

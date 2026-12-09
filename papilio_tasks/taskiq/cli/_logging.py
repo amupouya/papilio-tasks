@@ -16,7 +16,7 @@ def install_terminal_logging(level: int | None) -> Handler | None:
         or not sys.stderr.isatty()
         or environ.get("NO_COLOR")
         or environ.get("TERM") == "dumb"
-        or find_spec("rich") is None
+        or find_spec("papilio_cli") is None
     ):
         return None
 

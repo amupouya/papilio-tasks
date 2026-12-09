@@ -63,7 +63,7 @@ def format_native_logs(
         not environ.get("NO_COLOR")
         and environ.get("TERM") != "dumb"
         and environ.get("FASTSTREAM_CLI_RICH_MODE", "rich") == "rich"
-        and find_spec("rich") is not None
+        and find_spec("papilio_cli") is not None
     )
     with ExitStack() as restore:
         for logger, stream in loggers.items():
