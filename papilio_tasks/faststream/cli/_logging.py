@@ -2,12 +2,9 @@ import sys
 from collections.abc import Generator, Mapping
 from contextlib import ExitStack, contextmanager
 from importlib.util import find_spec
-from logging import Formatter, Logger, getLogger
+from logging import Formatter, Logger, LogRecord, getLogger
 from os import environ
 from typing import IO, TYPE_CHECKING
-
-from faststream._internal.logger import DefaultLoggerStorage
-from faststream._internal.logger.formatter import ColourizedFormatter
 
 from ..._cli.logging import terminal_handler
 
@@ -45,13 +42,36 @@ def application_logging(app: "FastStream") -> Generator[None, None, None]:
     loggers: dict[Logger, IO[str]] = {getLogger("faststream"): sys.stderr}
     for broker in app.brokers:
         storage = broker.config.logger.params_storage
-        if isinstance(storage, DefaultLoggerStorage):
-            logger = storage.get_logger(context=broker.context)
-            if isinstance(logger, Logger):
-                loggers[logger] = sys.stdout
+        logger = storage.get_logger(context=broker.context)
+        if isinstance(logger, Logger) and logger.name.startswith("faststream.access."):
+            loggers[logger] = sys.stdout
 
     with format_native_logs(loggers):
         yield
+
+
+class _DeliveryFormatter(Formatter):
+    """Let the native formatter render broker fields, leaving the level to Rich."""
+
+    def __init__(self, native: Formatter, *, rich: bool) -> None:
+        super().__init__()
+        self.native = native
+        self.rich = rich
+
+    def formatMessage(self, record: LogRecord) -> str:
+        record.asctime = self.native.formatTime(record, self.native.datefmt)
+        # Apply the configured logging style without mutating the native
+        # formatter or adding a second set of level colors.
+        rendered = Formatter.formatMessage(self.native, record)
+        if not self.rich:
+            return rendered
+        prefix, separator, body = rendered.partition(" - ")
+        if (
+            separator
+            and prefix.removeprefix(record.asctime).strip() == record.levelname
+        ):
+            return body
+        return rendered
 
 
 @contextmanager
@@ -69,25 +89,19 @@ def format_native_logs(
         for logger, stream in loggers.items():
             for handler in tuple(logger.handlers):
                 formatter = handler.formatter
-                if not isinstance(formatter, ColourizedFormatter):
+                if formatter is None or not type(formatter).__module__.startswith(
+                    "faststream."
+                ):
                     continue
-                if not use_color or not stream.isatty():
-                    restore.callback(
-                        setattr, formatter, "use_colors", formatter.use_colors
-                    )
-                    formatter.use_colors = False
+                rich = use_color and stream.isatty()
+                delivery = _DeliveryFormatter(formatter, rich=rich)
+                if not rich:
+                    restore.callback(handler.setFormatter, formatter)
+                    handler.setFormatter(delivery)
                     continue
 
-                # The native format starts with the timestamp and level. Keep its
-                # transport context and message under the Rich level column.
-                native_format = formatter._fmt  # pyright: ignore[reportPrivateUsage]
-                if native_format is None:
-                    continue
-                _, separator, message_format = native_format.partition(" - ")
-                if not separator:
-                    continue
                 rich_handler = terminal_handler(stream)
-                rich_handler.setFormatter(Formatter(message_format))
+                rich_handler.setFormatter(delivery)
                 rich_handler.setLevel(handler.level)
                 for log_filter in handler.filters:
                     rich_handler.addFilter(log_filter)

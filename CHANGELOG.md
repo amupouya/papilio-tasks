@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Validate new Taskiq routes in one pass and preserve producer snapshots.
+- Use native logging interfaces for FastStream and Celery CLI output.
+
 - Share terminal banners and Rich log presentation through Papilio CLI while
   keeping native Taskiq, FastStream, and Celery command and logging behavior.
 

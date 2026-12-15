@@ -7,8 +7,7 @@ from .cli._logging import application_logging
 
 if TYPE_CHECKING:
     from dishka.provider import BaseProvider
-    from faststream._internal.basic_types import SettingField
-    from faststream.types import BrokerMiddleware
+    from faststream.types import BrokerMiddleware, SettingField
 
 
 class App(FastStream):

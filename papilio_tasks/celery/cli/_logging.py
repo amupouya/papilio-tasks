@@ -53,9 +53,19 @@ def _terminal_logging(*, enabled: bool) -> Generator[None, None, None]:
     with ExitStack() as restore:
 
         def style(
-            *, logger: Logger, logfile: object, colorize: bool, **_: object
+            *,
+            logger: Logger,
+            logfile: object,
+            colorize: bool,
+            format: str | None = None,
+            **_: object,
         ) -> None:
-            if logfile is not None or not colorize:
+            if (
+                logfile is not None
+                or not colorize
+                or format not in _NATIVE_FORMATS
+                or format is None
+            ):
                 return
             for handler in tuple(logger.handlers):
                 formatter = handler.formatter
@@ -64,10 +74,7 @@ def _terminal_logging(*, enabled: bool) -> Generator[None, None, None]:
                     formatter, ColorFormatter
                 ):
                     continue
-                native_format = formatter._fmt  # pyright: ignore[reportPrivateUsage]
-                if native_format is None or native_format not in _NATIVE_FORMATS:
-                    continue
-                message_format = native_format.replace("%(levelname)s/", "")
+                message_format = format.replace("%(levelname)s/", "")
                 formatter_class = (
                     TaskFormatter
                     if isinstance(formatter, TaskFormatter)
