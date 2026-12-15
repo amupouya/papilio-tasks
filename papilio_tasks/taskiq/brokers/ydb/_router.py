@@ -76,7 +76,8 @@ class YdbRouter:
             original = function
             if not isinstance(original, FunctionType):
                 raise TypeError("YdbRouter requires Python task functions.")
-            self._tasks.append(Declaration(original, topic_path, options))
+            declaration = Declaration(original, topic_path, options)
+            self._tasks.append(declaration)
             return function
 
         if handler is None:

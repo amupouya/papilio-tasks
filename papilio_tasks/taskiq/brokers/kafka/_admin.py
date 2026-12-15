@@ -48,15 +48,19 @@ class TopicAdmin:
         if not topics:
             return
         with self._lock, self._connection() as admin:
-            known = set(admin.list_topics())
+            metadata = admin.list_topics()
+            known = set(metadata)
             pending: dict[str, NewTopic] = {
                 topic.name: topic for topic in topics if topic.name not in known
             }
             while pending:
                 try:
-                    admin.create_topics(list(pending.values()), validate_only=False)
+                    values = pending.values()
+                    values_list = list(values)
+                    admin.create_topics(values_list, validate_only=False)
                 except TopicAlreadyExistsError:
-                    known = set(admin.list_topics())
+                    topic_metadata = admin.list_topics()
+                    known = set(topic_metadata)
                     remaining: dict[str, NewTopic] = {
                         name: topic
                         for name, topic in pending.items()
@@ -81,7 +85,8 @@ class TopicAdmin:
             try:
                 if delete:
                     with self._connection() as admin:
-                        known = set(admin.list_topics())
+                        metadata = admin.list_topics()
+                        known = set(metadata)
                         topics = [name for name in delete if name in known]
                         if topics:
                             admin.delete_topics(topics)

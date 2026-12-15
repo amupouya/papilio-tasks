@@ -20,7 +20,8 @@ class KafkaProducer(TaskProducer):
         self, handler: Callable[_Parameters, _Result], /
     ) -> AioKafkaKicker[_Parameters, _Result]:
         """Build a native kicker with support for Kafka's per-send topic override."""
-        return cast("AioKafkaKicker[_Parameters, _Result]", super().kicker(handler))
+        kicker = super().kicker(handler)
+        return cast("AioKafkaKicker[_Parameters, _Result]", kicker)
 
 
 @asynccontextmanager

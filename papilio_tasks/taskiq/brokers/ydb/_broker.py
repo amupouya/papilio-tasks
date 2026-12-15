@@ -15,6 +15,7 @@ from ._native import (
     RetrySettings,
     SchemeError,
     TopicReaderAsyncIO,
+    TopicReaderSelector,
     TopicWriterAsyncIO,
     TopicWriterMessage,
     retry_operation_async,
@@ -153,7 +154,8 @@ class YdbBroker(AsyncBroker):
 
     async def listen(self) -> AsyncGenerator[bytes, None]:
         driver = self._active_driver()
-        reader = driver.topic_client.reader(list(self.topics), consumer=self._consumer)
+        topics: list[str | TopicReaderSelector] = list(self.topics)
+        reader = driver.topic_client.reader(topics, consumer=self._consumer)
         self._readers.add(reader)
         try:
             while self._driver is driver:
@@ -191,7 +193,8 @@ class YdbBroker(AsyncBroker):
             return
 
         self._driver = None
-        writers = tuple(self._writers.values())
+        values = self._writers.values()
+        writers = tuple(values)
         self._writers.clear()
         readers = tuple(self._readers)
         async with AsyncExitStack() as stack:

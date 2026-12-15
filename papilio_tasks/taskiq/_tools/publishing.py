@@ -64,7 +64,8 @@ class TaskPublisher(ABC):
     ) -> object:
         """Publish a registered task using the producer's existing broker."""
         kicker = self.kicker(handler)
-        wire = self._wire.get(id(handler))
+        handler_id = id(handler)
+        wire = self._wire.get(handler_id)
         if wire is not None:
             wire.validate(args, kwargs)
         return await kicker.kiq(*args, **kwargs)

@@ -72,7 +72,8 @@ class RedisListRouter:
             handler = function
             if not isinstance(handler, FunctionType):
                 raise TypeError("RedisListRouter requires Python task functions.")
-            self._tasks.append(Declaration(handler, queue, options))
+            declaration = Declaration(handler, queue, options)
+            self._tasks.append(declaration)
             return function
 
         if handler is None:

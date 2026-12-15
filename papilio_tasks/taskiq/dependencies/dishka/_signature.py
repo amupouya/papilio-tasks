@@ -17,14 +17,13 @@ class Invocation:
 def resolved_signature(handler: Callable[..., object]) -> Signature:
     original = signature(handler)
     hints = get_type_hints(handler, include_extras=True)
-    parameters = [
-        parameter.replace(annotation=hints.get(parameter.name, parameter.annotation))
-        for parameter in original.parameters.values()
-    ]
-    return original.replace(
-        parameters=parameters,
-        return_annotation=hints.get("return", original.return_annotation),
-    )
+    parameters: list[Parameter] = []
+    for parameter in original.parameters.values():
+        annotation = hints.get(parameter.name, parameter.annotation)
+        resolved = parameter.replace(annotation=annotation)
+        parameters.append(resolved)
+    return_type = hints.get("return", original.return_annotation)
+    return original.replace(parameters=parameters, return_annotation=return_type)
 
 
 def describe(handler: Callable[..., object]) -> Invocation | None:
@@ -50,7 +49,8 @@ def describe(handler: Callable[..., object]) -> Invocation | None:
         return None
 
     arguments = original.replace(parameters=wire)
-    return Invocation(handler, original, arguments, tuple(dependencies))
+    dependencies_tuple = tuple(dependencies)
+    return Invocation(handler, original, arguments, dependencies_tuple)
 
 
 def annotations(signature: Signature) -> dict[str, object]:

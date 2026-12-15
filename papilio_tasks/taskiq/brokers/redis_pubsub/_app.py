@@ -85,11 +85,9 @@ class RedisPubSubApp:
             handler = route.handler
             if not isinstance(handler, FunctionType):
                 raise TypeError("RedisPubSubRouter requires Python task functions.")
+            task = copy_task_function(handler)
             broker.register_task(
-                copy_task_function(handler),
-                task_name=route.name,
-                queue_name=route.queue,
-                **route.labels,
+                task, task_name=route.name, queue_name=route.queue, **route.labels
             )
         inline = {
             route.name: route.schedule for route in routes if route.schedule is not None

@@ -85,7 +85,8 @@ class KafkaRouter:
             original = function
             if not isinstance(original, FunctionType):
                 raise TypeError("KafkaRouter requires Python task functions.")
-            self._tasks.append(Declaration(original, topic, options))
+            declaration = Declaration(original, topic, options)
+            self._tasks.append(declaration)
             return function
 
         if handler is None:

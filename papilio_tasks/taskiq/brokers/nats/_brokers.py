@@ -70,11 +70,9 @@ class _JetStreamPublisher(BaseJetStreamBroker[_Subscription]):
     async def kick(self, message: BrokerMessage) -> None:
         subject = _destination(message, self.subject)
         stream = self.stream_config.name or self.stream_name
+        labels = message.labels.copy()
         await self.js.publish(
-            subject,
-            payload=message.message,
-            stream=stream,
-            headers=message.labels.copy(),
+            subject, payload=message.message, stream=stream, headers=labels
         )
 
     async def _validate_consumer(self, config: ConsumerConfig, name: str) -> None:

@@ -60,9 +60,11 @@ class S3ResultBackend(_NativeBackend[_Result]):
             await super().set_result(task_id, result)
             return
 
-        payload = self._serializer.dumpb(result.model_dump(mode="json"))
+        encoded = result.model_dump(mode="json")
+        payload = self._serializer.dumpb(encoded)
+        cache_key = self._build_key(task_id)
         await self._s3_client.put_object(
-            bucket=self._bucket["name"], key=self._build_key(task_id), body=payload
+            bucket=self._bucket["name"], key=cache_key, body=payload
         )
 
 

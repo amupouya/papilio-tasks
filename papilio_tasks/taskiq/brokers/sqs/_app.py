@@ -61,15 +61,15 @@ class SQSApp(Generic[_Broker]):
 
     def create_broker(self, *, queues: Sequence[str] | str | None = None) -> _Broker:
         """Create a worker for all registered queues or a selection."""
-        available = tuple(
-            dict.fromkeys(route.queue for route in self._routes.by_name.values())
-        )
+        unique = dict.fromkeys(route.queue for route in self._routes.by_name.values())
+        available = tuple(unique)
         if queues is None:
             selected = available
         elif isinstance(queues, str):
             selected = (queues,)
         else:
-            selected = tuple(dict.fromkeys(queues))
+            unique_queues = dict.fromkeys(queues)
+            selected = tuple(unique_queues)
         destinations = set(selected)
         if not destinations or destinations.difference(available):
             raise ValueError("SQS worker requires queues with registered tasks.")
@@ -105,6 +105,7 @@ class SQSApp(Generic[_Broker]):
     def producer(self) -> AbstractAsyncContextManager[SQSProducer]:
         """Open one broker for all queues in the sending process lifespan."""
         routes = self._routes.by_name.copy()
-        queues = tuple(dict.fromkeys(route.queue for route in routes.values()))
+        unique = dict.fromkeys(route.queue for route in routes.values())
+        queues = tuple(unique)
         factory = partial(self._broker, queues or (self._queue,))
         return open_producer(factory, routes)

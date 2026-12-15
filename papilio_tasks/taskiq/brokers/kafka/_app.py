@@ -62,15 +62,15 @@ class KafkaApp:
         self, *, topics: Sequence[str] | str | None = None
     ) -> AioKafkaBroker:
         """Create a native worker for all registered topics or a selection."""
-        available = tuple(
-            dict.fromkeys(route.topic for route in self._routes.by_name.values())
-        )
+        unique = dict.fromkeys(route.topic for route in self._routes.by_name.values())
+        available = tuple(unique)
         if topics is None:
             selected = available
         elif isinstance(topics, str):
             selected = (topics,)
         else:
-            selected = tuple(dict.fromkeys(topics))
+            unique_topics = dict.fromkeys(topics)
+            selected = tuple(unique_topics)
         if not selected or set(selected).difference(available):
             raise ValueError("Kafka worker requires topics with registered tasks.")
         broker = self._broker(selected)
@@ -103,6 +103,7 @@ class KafkaApp:
     def producer(self) -> AbstractAsyncContextManager[KafkaProducer]:
         """Create one Kafka producer for the sending application's lifespan."""
         routes = self._routes.by_name.copy()
-        topics = tuple(dict.fromkeys(route.topic for route in routes.values()))
+        unique = dict.fromkeys(route.topic for route in routes.values())
+        topics = tuple(unique)
         factory = partial(self._broker, topics or (self._topic,))
         return open_producer(factory, routes)

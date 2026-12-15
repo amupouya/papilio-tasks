@@ -39,7 +39,8 @@ class SQSBroker(_NativeBroker, SQSBinding):
         kwargs: dict[str, object] = await super()._build_kick_kwargs(
             message, queue, queue_url
         )
-        if queue.get("is_fifo", queue["name"].endswith(".fifo")):
+        fifo_name = queue["name"].endswith(".fifo")
+        if queue.get("is_fifo", fifo_name):
             deduplication_id = retry_deduplication_id(message)
             if deduplication_id is not None:
                 kwargs["message_deduplication_id"] = deduplication_id

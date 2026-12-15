@@ -106,7 +106,8 @@ class SQSRouter:
             original = function
             if not isinstance(original, FunctionType):
                 raise TypeError("SQSRouter requires Python task functions.")
-            self._tasks.append(Declaration(original, queue, group_id, options))
+            declaration = Declaration(original, queue, group_id, options)
+            self._tasks.append(declaration)
             return function
 
         if handler is None:

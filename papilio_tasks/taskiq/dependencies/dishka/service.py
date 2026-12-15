@@ -28,7 +28,8 @@ def service_task(
         raise TypeError("Pass an unbound instance method of the service class.")
 
     original = resolved_signature(method)
-    parameters = tuple(original.parameters.values())
+    values = original.parameters.values()
+    parameters = tuple(values)
     if not parameters or parameters[0].kind not in (
         Parameter.POSITIONAL_ONLY,
         Parameter.POSITIONAL_OR_KEYWORD,

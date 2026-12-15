@@ -39,7 +39,8 @@ def _configure_consumer(
         raise ValueError(
             "JetStream consumer configuration must use the worker subject as its only filter."
         )
-    suffix = blake2s(subject.encode(), digest_size=8).hexdigest()
+    encoded = subject.encode()
+    suffix = blake2s(encoded, digest_size=8).hexdigest()
     if isinstance(broker, PullBasedJetStreamBroker):
         default_name = (
             f"taskiq_{suffix}" if broker.durable == "taskiq_durable" else broker.durable
@@ -107,10 +108,8 @@ class NatsApp(Generic[_Broker]):
                 raise ValueError(
                     "JetStream stream subjects must cover the app's task destinations."
                 )
-            broker.stream_config = replace(
-                broker.stream_config,
-                subjects=list(patterns or sorted(destinations) or [subject]),
-            )
+            items = list(patterns or sorted(destinations) or [subject])
+            broker.stream_config = replace(broker.stream_config, subjects=items)
         return broker
 
     def create_broker(self, *, subject: str | None = None) -> _Broker:

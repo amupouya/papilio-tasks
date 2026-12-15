@@ -20,7 +20,8 @@ class PostgresqlResultBackend(_NativeBackend[_Result]):
     """Native PostgreSQL result storage with bounded asyncpg pools."""
 
     async def startup(self) -> None:
-        if isinstance(self.driver, get_db_driver("asyncpg")):
+        driver = get_db_driver("asyncpg")
+        if isinstance(self.driver, driver):
             options = self.driver.connection_kwargs
             options.setdefault("min_size", 0)
             options.setdefault("max_size", 5)

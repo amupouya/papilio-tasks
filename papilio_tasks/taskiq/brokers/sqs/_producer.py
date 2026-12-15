@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator, Callable, Mapping
 from contextlib import asynccontextmanager
 
-from ..._tools.publishing import TaskProducer, publication
+from ..._tools.publishing import Publication, TaskProducer, publication
 from ._binding import SQSBinding
 from ._router import Route
 
@@ -16,12 +16,12 @@ async def open_producer(
 ) -> AsyncGenerator[SQSProducer, None]:
     broker = factory()
     try:
-        publications = {
-            route.handler: publication(
-                route.handler, route.name, **route.labels(broker.queue_label)
+        publications: dict[Callable[..., object], Publication] = {}
+        for route in routes.values():
+            labels = route.labels(broker.queue_label)
+            publications[route.handler] = publication(
+                route.handler, route.name, **labels
             )
-            for route in routes.values()
-        }
         producer = SQSProducer(broker, publications)
         await broker.startup()
         try:

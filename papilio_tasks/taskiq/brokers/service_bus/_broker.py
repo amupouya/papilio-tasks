@@ -71,7 +71,8 @@ class ServiceBusBroker(AsyncBroker):
                 )
         if not entities:
             raise ValueError("A Service Bus broker requires a publish destination.")
-        self.destinations = tuple(entities.values())
+        values = entities.values()
+        self.destinations = tuple(values)
         self.source = source
         self._entities = entities
         self._max_lock_renewal_duration = max_lock_renewal_duration
@@ -145,9 +146,10 @@ class ServiceBusBroker(AsyncBroker):
         if client is None:
             raise RuntimeError("The Service Bus broker requires an active startup.")
         name = self.destinations[0].name if label is None else label
-        destination = (
-            self._entities.get(name.casefold()) if isinstance(name, str) else None
-        )
+        destination = None
+        if isinstance(name, str):
+            normalized = name.casefold()
+            destination = self._entities.get(normalized)
         if destination is None:
             raise ValueError(f"Unconfigured Service Bus entity {label!r}.")
 
@@ -162,7 +164,8 @@ class ServiceBusBroker(AsyncBroker):
         return active
 
     async def kick(self, message: BrokerMessage) -> None:
-        seconds = _delay(message.labels.get("delay"))
+        delay = message.labels.get("delay")
+        seconds = _delay(delay)
         payload = ServiceBusMessage(
             message.message,
             application_properties={
@@ -171,7 +174,8 @@ class ServiceBusBroker(AsyncBroker):
                 **message.labels,
             },
         )
-        active = self._sender(message.labels.get(ENTITY_LABEL))
+        value = message.labels.get(ENTITY_LABEL)
+        active = self._sender(value)
         async with active.lock:
             if seconds is None:
                 await active.sender.send_messages(

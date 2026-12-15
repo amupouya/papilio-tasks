@@ -33,7 +33,8 @@ def _bind_handler(
     context_param = Parameter(
         _CONTEXT, Parameter.KEYWORD_ONLY, annotation=Annotated[Context, TaskiqDepends()]
     )
-    parameters = list(invocation.wire.parameters.values())
+    values = invocation.wire.parameters.values()
+    parameters = list(values)
     has_kwargs = parameters and parameters[-1].kind is Parameter.VAR_KEYWORD
     index = len(parameters) - 1 if has_kwargs else len(parameters)
     parameters.insert(index, context_param)

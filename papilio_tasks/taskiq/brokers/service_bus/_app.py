@@ -107,8 +107,10 @@ class ServiceBusApp(Generic[_Broker]):
         self, *, sources: Sequence[ScheduleSource] = (), labels: bool = False
     ) -> schedulers.Scheduler:
         """Create a beat publisher for all included queues and topics."""
-        broker = self._broker(self._destinations(), None)
-        routes = tuple(self._routes.by_name.values())
+        destinations = self._destinations()
+        broker = self._broker(destinations, None)
+        values = self._routes.by_name.values()
+        routes = tuple(values)
         self._register(broker, routes)
         return schedulers.Scheduler(broker, sources=sources, labels=labels)
 

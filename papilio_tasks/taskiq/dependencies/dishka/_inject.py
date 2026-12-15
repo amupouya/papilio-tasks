@@ -19,7 +19,8 @@ def inject(
     if invocation is None:
         raise TypeError("Declare the first task parameter with FromDishka.")
 
-    parameters = tuple(invocation.signature.parameters.values())
+    values = invocation.signature.parameters.values()
+    parameters = tuple(values)
     first = parameters[0]
     names = tuple(name for name, _ in invocation.dependencies)
     if names != (first.name,) or first.kind not in (

@@ -4,7 +4,12 @@ try:
     from ydb.aio.driver import Driver, DriverConfig
     from ydb.issues import AlreadyExists, ConnectionLost, SchemeError
     from ydb.retries import RetrySettings, retry_operation_async
-    from ydb.topic import TopicReaderAsyncIO, TopicWriterAsyncIO, TopicWriterMessage
+    from ydb.topic import (
+        TopicReaderAsyncIO,
+        TopicReaderSelector,
+        TopicWriterAsyncIO,
+        TopicWriterMessage,
+    )
 except ModuleNotFoundError as error:
     if error.name not in {"taskiq", "taskiq_ydb", "ydb"}:
         raise
@@ -24,6 +29,7 @@ __all__ = [
     "RetrySettings",
     "SchemeError",
     "TopicReaderAsyncIO",
+    "TopicReaderSelector",
     "TopicWriterAsyncIO",
     "TopicWriterMessage",
     "retry_operation_async",

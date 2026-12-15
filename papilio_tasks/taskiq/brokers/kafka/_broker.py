@@ -51,10 +51,14 @@ class AioKafkaBroker(_NativeBroker):
         delete_topic_on_shutdown: bool = False,
     ) -> None:
         self._admin = TopicAdmin(bootstrap_servers, kafka_admin_client)
-        extra_topics = (
-            Topic(topic, TopicConfig(declare=True)) if isinstance(topic, str) else topic
-            for topic in kafka_topics or ()
-        )
+
+        def declared(topic: TopicType) -> Topic | NewTopic:
+            if not isinstance(topic, str):
+                return topic
+            config = TopicConfig(declare=True)
+            return Topic(topic, config)
+
+        extra_topics = (declared(topic) for topic in kafka_topics or ())
         # Taskiq uses the admin facade's snapshot during its native startup.
         snapshot = cast(KafkaAdminClient, self._admin)
         super().__init__(
@@ -117,8 +121,10 @@ class AioKafkaBroker(_NativeBroker):
         deletes = (
             self.topics if self._remove_topics and self._is_producer_started else ()
         )
-        producer = cast("_Stoppable | None", getattr(self, "_aiokafka_producer", None))
-        consumer = cast("_Stoppable | None", getattr(self, "_aiokafka_consumer", None))
+        raw_aiokafka_producer = getattr(self, "_aiokafka_producer", None)
+        producer = cast("_Stoppable | None", raw_aiokafka_producer)
+        raw_aiokafka_consumer = getattr(self, "_aiokafka_consumer", None)
+        consumer = cast("_Stoppable | None", raw_aiokafka_consumer)
         try:
             async with AsyncExitStack() as cleanup:
                 cleanup.push_async_callback(to_thread, self._admin.finish, deletes)

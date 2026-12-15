@@ -81,7 +81,8 @@ class ServiceBusRouter:
             original = function
             if not isinstance(original, FunctionType):
                 raise TypeError("ServiceBusRouter requires Python task functions.")
-            self._tasks.append(Declaration(original, destination, options))
+            declaration = Declaration(original, destination, options)
+            self._tasks.append(declaration)
             return function
 
         if handler is None:

@@ -99,7 +99,8 @@ class NatsRouter:
             original = function
             if not isinstance(original, FunctionType):
                 raise TypeError("NatsRouter requires Python task functions.")
-            self._tasks.append(Declaration(original, subject, options))
+            declaration = Declaration(original, subject, options)
+            self._tasks.append(declaration)
             return function
 
         if handler is None:
