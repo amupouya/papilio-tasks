@@ -42,7 +42,8 @@ class QueueRoutes:
             task_name: destination if isinstance(destination, str) else destination.name
             for task_name, destination in destinations.items()
         }
-        added = add_named_queues(native_queues, queues, routes.values())
+        values = routes.values()
+        added = add_named_queues(native_queues, queues, values)
         implicit_queues.update(added)
         self._routes.configure(routes, queues)
         self._implicit_queues = implicit_queues

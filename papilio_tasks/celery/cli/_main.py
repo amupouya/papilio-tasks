@@ -11,9 +11,8 @@ def _parser() -> ArgumentParser:
     parser = ArgumentParser(
         prog=_NAME, description="Run Celery workers, beat and native commands."
     )
-    parser.add_argument(
-        "-V", "--version", action="version", version=version("papilio-tasks")
-    )
+    installed_version = version("papilio-tasks")
+    parser.add_argument("-V", "--version", action="version", version=installed_version)
     groups = parser.add_subparsers(dest="group")
     worker = groups.add_parser("worker", help="Run a worker with worker run APP.")
     worker.add_subparsers(required=True).add_parser("run", add_help=False)
@@ -55,7 +54,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
 
     target, *flags = options
-    plain = bool(os.environ.get("NO_COLOR")) or os.environ.get("TERM") == "dumb"
+    no_color = os.environ.get("NO_COLOR")
+    plain = bool(no_color) or os.environ.get("TERM") == "dumb"
     global_options = ["--no-color"] if plain else []
     native_args = [*global_options, "--app", target, command, *flags]
     return run_native(

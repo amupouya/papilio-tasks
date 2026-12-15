@@ -30,7 +30,8 @@ def beat(command: str, arguments: Sequence[str]) -> int:
         show_banner("Taskiq beat", target)
     level = config.log_level.value if config.configure_logging else None
     with terminal_logging(level):
-        asyncio.run(_serve(config))
+        server = _serve(config)
+        asyncio.run(server)
     return 0
 
 

@@ -36,7 +36,8 @@ class TaskRoutes:
     def configure_named(self, destinations: Mapping[str, str]) -> None:
         native_queues = self._app.amqp.queues
         queues = dict(native_queues)
-        add_named_queues(native_queues, queues, destinations.values())
+        values = destinations.values()
+        add_named_queues(native_queues, queues, values)
         self.configure(destinations, queues)
 
     def configure(
@@ -59,7 +60,8 @@ class TaskRoutes:
         if any(native_queues.get(name) is not queue for name, queue in queues.items()):
             # The native setter refreshes the worker's default consumption set.
             amqp.queues = queues  # pyright: ignore[reportAttributeAccessIssue]
-            queue_config = tuple(queues.values())
+            values = queues.values()
+            queue_config = tuple(values)
             conf.update(task_queues=queue_config, task_routes=[*app_routes, fallbacks])
         else:
             conf.update(task_routes=[*app_routes, fallbacks])

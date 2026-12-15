@@ -36,9 +36,8 @@ def run_native(
                 from ._logging import service_presentation
 
                 command, target = service
-                presentation.enter_context(
-                    service_presentation(command, target, plain=plain)
-                )
+                context = service_presentation(command, target, plain=plain)
+                presentation.enter_context(context)
             celery.main(
                 args=arguments, prog_name=prog_name, auto_envvar_prefix="CELERY"
             )

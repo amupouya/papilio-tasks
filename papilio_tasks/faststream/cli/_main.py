@@ -12,9 +12,8 @@ def _parser() -> ArgumentParser:
     parser = ArgumentParser(
         prog=_NAME, description="Run FastStream workers and outbox relays."
     )
-    parser.add_argument(
-        "-V", "--version", action="version", version=version("papilio-tasks")
-    )
+    installed_version = version("papilio-tasks")
+    parser.add_argument("-V", "--version", action="version", version=installed_version)
     groups = parser.add_subparsers(dest="group", metavar="{worker,outbox}")
     worker = groups.add_parser("worker", help="Run an event consumer.")
     commands = worker.add_subparsers(required=True)

@@ -34,7 +34,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     route = parser.parse_args(arguments[:2])
     if route.version:
-        print(version(_NAME))
+        installed_version = version(_NAME)
+        print(installed_version)
         return 0
     if route.group is None:
         parser.print_help()

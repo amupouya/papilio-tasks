@@ -28,11 +28,9 @@ class OutboxWriter:
 
     async def publish(self, event: Event[Payload], payload: Payload, /) -> int:
         """Insert a row in the caller's transaction and return its row ID."""
+        headers = event.outbox_headers()
         row_id = await self._broker.publish(
-            payload,
-            queue=self._queue,
-            session=self._session,
-            headers=event.outbox_headers(),
+            payload, queue=self._queue, session=self._session, headers=headers
         )
         if row_id is None:
             raise RuntimeError("The outbox did not insert the event.")
@@ -44,7 +42,11 @@ class OutboxWriter:
         """Write bounded batches for one destination in the caller's transaction."""
         remaining = iter(payloads)
         headers = event.outbox_headers()
-        while batch := tuple(islice(remaining, self._batch_size)):
+        while True:
+            chunk_items = islice(remaining, self._batch_size)
+            batch = tuple(chunk_items)
+            if not batch:
+                break
             await self._broker.publish_batch(
                 *batch,
                 queue=self._queue,

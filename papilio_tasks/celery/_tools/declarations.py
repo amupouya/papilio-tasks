@@ -41,7 +41,8 @@ class TaskDeclarations(Generic[Destination]):
         self._tasks: dict[str, TaskDeclaration[Destination]] = {}
 
     def _declarations(self) -> tuple[tuple[str, TaskDeclaration[Destination]], ...]:
-        return tuple(self._tasks.items())
+        entries = self._tasks.items()
+        return tuple(entries)
 
     @overload
     def task(self, function: Callable[P, R], /) -> Task[P, R]: ...

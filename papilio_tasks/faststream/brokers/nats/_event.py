@@ -24,9 +24,10 @@ class NatsEvent(Event[Payload]):
         subject: str,
         stream: JStream | str | None = None,
     ) -> None:
+        parts = subject.split(".")
         if (
             not name
-            or not all(subject.split("."))
+            or not all(parts)
             or any(character.isspace() or character in "*>{}" for character in subject)
         ):
             raise ValueError("An event requires a name and a concrete NATS subject.")

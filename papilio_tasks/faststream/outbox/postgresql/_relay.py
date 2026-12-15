@@ -68,9 +68,8 @@ class Relay(OutboxBroker):
             return
 
         async with AsyncExitStack() as startup:
-            self._target_producer = await startup.enter_async_context(
-                self._target.producer()
-            )
+            producer = self._target.producer()
+            self._target_producer = await startup.enter_async_context(producer)
             startup.callback(setattr, self, "_target_producer", None)
             startup.push_async_callback(super().stop)
             await super().start()
