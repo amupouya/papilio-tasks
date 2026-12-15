@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Protocol, cast
 
 from ... import schedulers
 from ..._tools.registration import (
+    RouteTable,
     copy_task_function,
     registration_name,
     registration_options,
@@ -32,29 +33,24 @@ class KafkaApp:
     def __init__(self, *, topic: str, broker_factory: _BrokerFactory) -> None:
         self._topic = validate_topic(topic)
         self._broker_factory = broker_factory
-        self._routes: dict[str, Route] = {}
+        self._routes = RouteTable[Route]()
 
     def include_router(self, router: KafkaRouter) -> None:
         """Resolve task, router and application defaults in that order."""
         topic = self._topic if router.topic is None else validate_topic(router.topic)
-        routes = self._routes.copy()
-        handlers = {route.handler for route in routes.values()}
+        routes: list[Route] = []
         for declaration in router.declarations:
             handler = declaration.handler
             options = declaration.options
             name = registration_name(handler, options)
-            if name in routes:
-                raise ValueError(f"Task {name!r} is already registered.")
-            if handler in handlers:
-                raise ValueError(f"Task handler for {name!r} is already registered.")
             override = declaration.topic
             destination = topic if override is None else validate_topic(override)
             schedule, labels = registration_options(
                 name, options, route_labels={TASK_TOPIC_LABEL}
             )
-            routes[name] = Route(handler, name, destination, schedule, labels)
-            handlers.add(handler)
-        self._routes = routes
+            route = Route(handler, name, destination, schedule, labels)
+            routes.append(route)
+        self._routes.include(routes)
 
     def _broker(self, topics: tuple[str, ...]) -> AioKafkaBroker:
         broker = self._broker_factory(kafka_topic=topics[0], kafka_topics=topics[1:])
@@ -66,7 +62,9 @@ class KafkaApp:
         self, *, topics: Sequence[str] | str | None = None
     ) -> AioKafkaBroker:
         """Create a native worker for all registered topics or a selection."""
-        available = tuple(dict.fromkeys(route.topic for route in self._routes.values()))
+        available = tuple(
+            dict.fromkeys(route.topic for route in self._routes.by_name.values())
+        )
         if topics is None:
             selected = available
         elif isinstance(topics, str):
@@ -76,7 +74,9 @@ class KafkaApp:
         if not selected or set(selected).difference(available):
             raise ValueError("Kafka worker requires topics with registered tasks.")
         broker = self._broker(selected)
-        routes = [route for route in self._routes.values() if route.topic in selected]
+        routes = [
+            route for route in self._routes.by_name.values() if route.topic in selected
+        ]
         for route in routes:
             original = cast(FunctionType, route.handler)
             handler = copy_task_function(original)
@@ -102,6 +102,7 @@ class KafkaApp:
 
     def producer(self) -> AbstractAsyncContextManager[KafkaProducer]:
         """Create one Kafka producer for the sending application's lifespan."""
-        topics = tuple(dict.fromkeys(route.topic for route in self._routes.values()))
+        routes = self._routes.by_name.copy()
+        topics = tuple(dict.fromkeys(route.topic for route in routes.values()))
         factory = partial(self._broker, topics or (self._topic,))
-        return open_producer(factory, self._routes)
+        return open_producer(factory, routes)

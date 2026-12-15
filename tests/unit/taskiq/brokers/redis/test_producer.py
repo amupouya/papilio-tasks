@@ -57,3 +57,29 @@ def test_redis_rejects_conflicting_labels_before_committing_routes(label: str) -
     valid.task(first, name="billing.first")
     app.include_router(valid)
     broker.register_task.assert_not_called()
+
+
+def test_rejected_router_leaves_both_registration_indexes_unchanged() -> None:
+    app = RedisListApp("redis://localhost", queue="billing")
+    initial = RedisListRouter()
+
+    @initial.task(name="existing")
+    def existing() -> None:
+        pass
+
+    def new() -> None:
+        pass
+
+    app.include_router(initial)
+    for conflict, name in [(existing, "other"), (new, "existing")]:
+        invalid = RedisListRouter()
+        invalid.task(new, name="new")
+        invalid.task(conflict, name=name)
+        with pytest.raises(ValueError, match="already registered"):
+            app.include_router(invalid)
+
+    accepted = RedisListRouter()
+    accepted.task(new, name="new")
+    app.include_router(accepted)
+    with pytest.raises(ValueError, match="already registered"):
+        app.include_router(accepted)

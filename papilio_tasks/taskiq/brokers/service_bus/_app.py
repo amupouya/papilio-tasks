@@ -6,6 +6,7 @@ from typing import Generic, TypeVar, cast
 
 from ... import schedulers
 from ..._tools.registration import (
+    RouteTable,
     copy_task_function,
     registration_name,
     registration_options,
@@ -31,23 +32,18 @@ class ServiceBusApp(Generic[_Broker]):
     ) -> None:
         self._destination = destination
         self._broker_factory = broker_factory
-        self._routes: dict[str, Route] = {}
+        self._routes = RouteTable[Route]()
 
     def include_router(self, router: ServiceBusRouter) -> None:
         """Resolve task, router and app destinations in that order."""
         fallback = (
             self._destination if router.destination is None else router.destination
         )
-        routes = self._routes.copy()
-        handlers = {route.handler for route in routes.values()}
+        routes: list[Route] = []
         for declaration in router.declarations:
             handler = declaration.handler
             options = declaration.options
             name = registration_name(handler, options)
-            if name in routes:
-                raise ValueError(f"Task {name!r} is already registered.")
-            if handler in handlers:
-                raise ValueError(f"Task handler for {name!r} is already registered.")
             override = declaration.destination
             destination = fallback if override is None else override
             schedule, labels = registration_options(
@@ -56,9 +52,9 @@ class ServiceBusApp(Generic[_Broker]):
                 route_labels={ENTITY_LABEL, "__task_id", "__task_name"},
             )
             labels[ENTITY_LABEL] = destination.name
-            routes[name] = Route(handler, name, destination, schedule, labels)
-            handlers.add(handler)
-        self._routes = routes
+            route = Route(handler, name, destination, schedule, labels)
+            routes.append(route)
+        self._routes.include(routes)
 
     def _broker(
         self, destinations: tuple[Destination, ...], source: Source | None
@@ -71,7 +67,9 @@ class ServiceBusApp(Generic[_Broker]):
         return broker
 
     def _destinations(self) -> tuple[Destination, ...]:
-        unique = dict.fromkeys(route.destination for route in self._routes.values())
+        unique = dict.fromkeys(
+            route.destination for route in self._routes.by_name.values()
+        )
         return tuple(unique) or (self._destination,)
 
     def _register(self, broker: _Broker, routes: Sequence[Route]) -> None:
@@ -94,7 +92,9 @@ class ServiceBusApp(Generic[_Broker]):
 
         destination = source if isinstance(source, Queue) else Topic(source.topic)
         routes = [
-            route for route in self._routes.values() if route.destination == destination
+            route
+            for route in self._routes.by_name.values()
+            if route.destination == destination
         ]
         if not routes:
             raise ValueError(f"Service Bus source {source!r} has no registered tasks.")
@@ -108,12 +108,13 @@ class ServiceBusApp(Generic[_Broker]):
     ) -> schedulers.Scheduler:
         """Create a beat publisher for all included queues and topics."""
         broker = self._broker(self._destinations(), None)
-        routes = tuple(self._routes.values())
+        routes = tuple(self._routes.by_name.values())
         self._register(broker, routes)
         return schedulers.Scheduler(broker, sources=sources, labels=labels)
 
     def producer(self) -> AbstractAsyncContextManager[ServiceBusProducer]:
         """Open a shared broker for the sender's lifespan."""
+        routes = self._routes.by_name.copy()
         destinations = self._destinations()
         factory = partial(self._broker, destinations, None)
-        return open_producer(factory, self._routes)
+        return open_producer(factory, routes)

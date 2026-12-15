@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Generic, TypeVar, cast
 
 from ... import schedulers
 from ..._tools.registration import (
+    RouteTable,
     copy_task_function,
     registration_name,
     registration_options,
@@ -30,21 +31,16 @@ class YdbApp(Generic[_Broker]):
     ) -> None:
         self._topic_path = validate_topic(topic_path)
         self._broker_factory = broker_factory
-        self._routes: dict[str, Route] = {}
+        self._routes = RouteTable[Route]()
 
     def include_router(self, router: YdbRouter) -> None:
         """Resolve task, router and app topic defaults in that order."""
         fallback = self._topic_path if router.topic_path is None else router.topic_path
-        routes = self._routes.copy()
-        handlers = {route.handler for route in routes.values()}
+        routes: list[Route] = []
         for declaration in router.declarations:
             handler = declaration.handler
             options = declaration.options
             name = registration_name(handler, options)
-            if name in routes:
-                raise ValueError(f"Task {name!r} is already registered.")
-            if handler in handlers:
-                raise ValueError(f"Task handler for {name!r} is already registered.")
             override = declaration.topic_path
             topic = fallback if override is None else override
             destination = validate_topic(topic)
@@ -52,12 +48,14 @@ class YdbApp(Generic[_Broker]):
                 name, options, route_labels={TOPIC_LABEL}
             )
             labels[TOPIC_LABEL] = destination
-            routes[name] = Route(handler, name, destination, schedule, labels)
-            handlers.add(handler)
-        self._routes = routes
+            route = Route(handler, name, destination, schedule, labels)
+            routes.append(route)
+        self._routes.include(routes)
 
     def _topics(self) -> tuple[str, ...]:
-        topics = dict.fromkeys(route.topic_path for route in self._routes.values())
+        topics = dict.fromkeys(
+            route.topic_path for route in self._routes.by_name.values()
+        )
         return tuple(topics)
 
     def _broker(self, topics: tuple[str, ...]) -> _Broker:
@@ -82,7 +80,9 @@ class YdbApp(Generic[_Broker]):
 
         broker = self._broker(selected)
         routes = [
-            route for route in self._routes.values() if route.topic_path in destinations
+            route
+            for route in self._routes.by_name.values()
+            if route.topic_path in destinations
         ]
         for route in routes:
             original = cast(FunctionType, route.handler)
@@ -108,6 +108,7 @@ class YdbApp(Generic[_Broker]):
 
     def producer(self) -> AbstractAsyncContextManager[YdbProducer]:
         """Open a shared broker for the sender's lifespan."""
+        routes = self._routes.by_name.copy()
         topics = self._topics() or (self._topic_path,)
         factory = partial(self._broker, topics)
-        return open_producer(factory, self._routes)
+        return open_producer(factory, routes)

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Generic, Protocol, TypeVar, cast
 
 from ... import schedulers
 from ..._tools.registration import (
+    RouteTable,
     copy_task_function,
     registration_name,
     registration_options,
@@ -67,7 +68,7 @@ class NatsApp(Generic[_Broker]):
     ) -> None:
         self._subject = validate_subject(subject)
         self._broker_factory = broker_factory
-        self._routes: dict[str, Route] = {}
+        self._routes = RouteTable[Route]()
 
     def include_router(self, router: NatsRouter) -> None:
         """Resolve task, router and application defaults in that order."""
@@ -76,24 +77,19 @@ class NatsApp(Generic[_Broker]):
             if router.subject is None
             else validate_subject(router.subject)
         )
-        routes = self._routes.copy()
-        handlers = {route.handler for route in routes.values()}
+        routes: list[Route] = []
         for declaration in router.declarations:
             handler = declaration.handler
             options = declaration.options
             name = registration_name(handler, options)
-            if name in routes:
-                raise ValueError(f"Task {name!r} is already registered.")
-            if handler in handlers:
-                raise ValueError(f"Task handler for {name!r} is already registered.")
             override = declaration.subject
             destination = subject if override is None else validate_subject(override)
             schedule, labels = registration_options(
                 name, options, route_labels={"nats_subject"}
             )
-            routes[name] = Route(handler, name, destination, schedule, labels)
-            handlers.add(handler)
-        self._routes = routes
+            route = Route(handler, name, destination, schedule, labels)
+            routes.append(route)
+        self._routes.include(routes)
 
     def _broker(self, subject: str, routes: Mapping[str, Route]) -> _Broker:
         broker = self._broker_factory(subject=subject)
@@ -126,12 +122,12 @@ class NatsApp(Generic[_Broker]):
         )
         routes = [
             route
-            for route in self._routes.values()
+            for route in self._routes.by_name.values()
             if matches_subject(selected, route.subject)
         ]
         if not routes:
             raise ValueError(f"No tasks are registered for NATS worker {selected!r}.")
-        broker = self._broker(selected, self._routes)
+        broker = self._broker(selected, self._routes.by_name)
         if not isinstance(broker, NatsBroker):
             _configure_consumer(broker, selected)
         for route in routes:
@@ -163,5 +159,6 @@ class NatsApp(Generic[_Broker]):
 
     def producer(self) -> AbstractAsyncContextManager[NatsProducer]:
         """Create one publisher connection for the sending application's lifespan."""
-        factory = partial(self._broker, self._subject, self._routes)
-        return open_producer(factory, self._routes)
+        routes = self._routes.by_name.copy()
+        factory = partial(self._broker, self._subject, routes)
+        return open_producer(factory, routes)

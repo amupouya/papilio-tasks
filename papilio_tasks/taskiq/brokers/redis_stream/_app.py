@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from ... import schedulers
 from ..._tools.registration import (
+    RouteTable,
     copy_task_function,
     registration_name,
     registration_options,
@@ -49,29 +50,24 @@ class RedisStreamApp:
             factory = _stream_factory(url, consumer_id)
         self._queue = _named_queue(queue)
         self._broker_factory = factory
-        self._routes: dict[str, Route] = {}
+        self._routes = RouteTable[Route]()
 
     def include_router(self, router: RedisStreamRouter) -> None:
         """Resolve task, router and application defaults in that order."""
         queue = self._queue if router.queue is None else _named_queue(router.queue)
-        routes = self._routes.copy()
-        handlers = {route.handler for route in routes.values()}
+        routes: list[Route] = []
         for declaration in router.declarations:
             handler = declaration.handler
             options = declaration.options
             name = registration_name(handler, options)
-            if name in routes:
-                raise ValueError(f"Task {name!r} is already registered.")
-            if handler in handlers:
-                raise ValueError(f"Task handler for {name!r} is already registered.")
             override = declaration.queue
             destination = queue if override is None else _named_queue(override)
             schedule, labels = registration_options(
                 name, options, route_labels={"queue_name"}
             )
-            routes[name] = Route(handler, name, destination, schedule, labels)
-            handlers.add(handler)
-        self._routes = routes
+            route = Route(handler, name, destination, schedule, labels)
+            routes.append(route)
+        self._routes.include(routes)
 
     def create_broker(self, *, queue: str | None = None) -> NativeBroker:
         """Create a native worker broker for its configured destination or streams."""
@@ -82,7 +78,9 @@ class RedisStreamApp:
                 f"Redis worker factory must configure {selected!r} as its queue."
             )
         queues = _worker_streams(broker, selected)
-        routes = [route for route in self._routes.values() if route.queue in queues]
+        routes = [
+            route for route in self._routes.by_name.values() if route.queue in queues
+        ]
         if not routes:
             raise ValueError(f"No tasks are registered for Redis worker {selected!r}.")
         for route in routes:
@@ -116,10 +114,12 @@ class RedisStreamApp:
     def producer(self) -> AbstractAsyncContextManager[RedisStreamProducer]:
         """Start one native broker for use throughout the sending process lifespan."""
 
+        routes = self._routes.by_name.copy()
+
         def factory() -> NativeBroker:
             return self._broker_factory(queue_name=self._queue)
 
-        return open_producer(factory, self._routes)
+        return open_producer(factory, routes)
 
 
 def _worker_streams(broker: NativeBroker, queue: str) -> set[str]:

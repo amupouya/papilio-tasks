@@ -7,6 +7,7 @@ from typing import cast
 
 from ... import schedulers
 from ..._tools.registration import (
+    RouteTable,
     copy_task_function,
     registration_name,
     registration_options,
@@ -25,29 +26,24 @@ class ZeroMQApp:
         self, *, broker_factory: Callable[[], ZeroMQBroker] = ZeroMQBroker
     ) -> None:
         self._broker_factory = broker_factory
-        self._routes: dict[str, Route] = {}
+        self._routes = RouteTable[Route]()
 
     def include_router(self, router: ZeroMQRouter) -> None:
         """Register a feature's task declarations before starting a broker."""
-        routes = self._routes.copy()
-        handlers = {route.handler for route in routes.values()}
+        routes: list[Route] = []
         for declaration in router.declarations:
             handler = declaration.handler
             options = declaration.options
             name = registration_name(handler, options)
-            if name in routes:
-                raise ValueError(f"Task {name!r} is already registered.")
-            if handler in handlers:
-                raise ValueError(f"Task handler for {name!r} is already registered.")
             schedule, labels = registration_options(name, options, route_labels=set())
-            routes[name] = Route(handler, name, schedule, labels)
-            handlers.add(handler)
-        self._routes = routes
+            route = Route(handler, name, schedule, labels)
+            routes.append(route)
+        self._routes.include(routes)
 
     def _registered_broker(self, *, worker: bool) -> ZeroMQBroker:
         broker = self._broker_factory()
         broker.is_worker_process = worker
-        routes = self._routes.values()
+        routes = self._routes.by_name.values()
         for route in routes:
             original = cast(FunctionType, route.handler)
             handler = copy_task_function(original)
@@ -81,4 +77,5 @@ class ZeroMQApp:
 
     def producer(self) -> AbstractAsyncContextManager[ZeroMQProducer]:
         """Open one publisher for the sending application's lifespan."""
-        return open_producer(self._broker_factory, self._routes)
+        routes = self._routes.by_name.copy()
+        return open_producer(self._broker_factory, routes)
