@@ -17,7 +17,10 @@ class RouterScheduleSource(ScheduleSource):
         }
 
     async def get_schedules(self) -> list[ScheduledTask]:
-        return list(self._active.values()) if self._active is not None else []
+        if self._active is None:
+            return []
+        schedules = self._active.values()
+        return list(schedules)
 
     def post_send(self, task: ScheduledTask) -> None:
         if self._active is not None and task.time is not None:

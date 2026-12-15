@@ -1,5 +1,5 @@
 from abc import abstractmethod
-from collections.abc import AsyncGenerator, AsyncIterator, Awaitable
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import cast
 
@@ -21,7 +21,7 @@ except ModuleNotFoundError as error:
     ) from error
 
 from ..._managed import ManagedScheduleSource, ScheduleConflictError, StoredSchedule
-from ._records import new_record, parked_payload, read_record
+from ._records import KeyScanner, new_record, parked_payload, read_record
 
 __all__ = [
     "RedisClusterScheduleSource",
@@ -60,7 +60,8 @@ class _KeyScheduleSource(ManagedScheduleSource):
                 if isinstance(redis, RedisCluster)
                 else redis.connection_pool.get_encoder()
             )
-            raw = cast("bytes", encoder.encode(raw))  # pyright: ignore[reportUnknownMemberType]
+            encode = cast("Callable[[str], bytes]", encoder.encode)  # pyright: ignore[reportUnknownMemberType]
+            raw = encode(raw)
         return read_record(self.serializer, raw)
 
     async def _read_primary(
@@ -73,7 +74,8 @@ class _KeyScheduleSource(ManagedScheduleSource):
 
     async def read_schedule(self, schedule_id: str) -> StoredSchedule | None:
         async with self._connection() as redis:
-            raw = await self._read_primary(redis, self._key(schedule_id))
+            cache_key = self._key(schedule_id)
+            raw = await self._read_primary(redis, cache_key)
             return self._decode(redis, raw) if raw is not None else None
 
     async def write_schedule(
@@ -84,7 +86,8 @@ class _KeyScheduleSource(ManagedScheduleSource):
         encoded = self.serializer.dumpb(payload)
         if revision is None:
             async with self._connection() as redis:
-                await redis.set(self._key(task.schedule_id), encoded)
+                cache_key = self._key(task.schedule_id)
+                await redis.set(cache_key, encoded)
         else:
             await self._change(task.schedule_id, revision, encoded)
         return record
@@ -117,18 +120,18 @@ class _KeyScheduleSource(ManagedScheduleSource):
     async def get_schedules(self) -> list[ScheduledTask]:
         schedules: list[ScheduledTask] = []
         async with self._connection() as redis:
-            keys = cast(
-                "AsyncIterator[bytes | str]",
-                redis.scan_iter(match=f"{self.prefix}:*", count=self.buffer_size),  # pyright: ignore[reportUnknownMemberType]
-            )
+            scanner = cast(KeyScanner, redis)
+            keys = scanner.scan_iter(match=f"{self.prefix}:*", count=self.buffer_size)
             batch: list[bytes | str] = []
             async for key in keys:
                 batch.append(key)
                 if len(batch) >= self.buffer_size:
-                    schedules.extend(await self._read_batch(redis, batch))
+                    records = await self._read_batch(redis, batch)
+                    schedules.extend(records)
                     batch.clear()
             if batch:
-                schedules.extend(await self._read_batch(redis, batch))
+                records = await self._read_batch(redis, batch)
+                schedules.extend(records)
         return schedules
 
     async def _read_batch(

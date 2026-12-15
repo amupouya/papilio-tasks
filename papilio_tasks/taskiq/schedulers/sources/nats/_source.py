@@ -69,14 +69,16 @@ class NATSKeyValueScheduleSource(_NativeSource, ManagedScheduleSource):
                     schedules.pop(entry.key, None)
         finally:
             await watcher.stop()  # pyright: ignore[reportUnknownMemberType]
-        return list(schedules.values())
+        values = schedules.values()
+        return list(values)
 
     def _decode(self, entry: KeyValue.Entry) -> StoredSchedule:
         if entry.value is None or entry.revision is None:
             raise ValueError(f"Incomplete NATS KV schedule {entry.key!r}.")
+        revision = str(entry.revision)
         decoded: object = self.serializer.loadb(entry.value)
         if not isinstance(decoded, dict):
-            return StoredSchedule.from_record(decoded, str(entry.revision))
+            return StoredSchedule.from_record(decoded, revision)
         fields = cast("dict[str, object]", decoded)
         if _PAUSED_TRIGGER in fields:
             trigger = fields[_PAUSED_TRIGGER]
@@ -84,8 +86,8 @@ class NATSKeyValueScheduleSource(_NativeSource, ManagedScheduleSource):
                 raise ValueError(f"Invalid paused trigger for schedule {entry.key!r}.")
             timing = cast("dict[str, object]", trigger)
             payload = {**fields, **{key: timing[key] for key in _TRIGGER_FIELDS}}
-            return StoredSchedule.from_record(payload, str(entry.revision), paused=True)
-        return StoredSchedule.from_record(fields, str(entry.revision))
+            return StoredSchedule.from_record(payload, revision, paused=True)
+        return StoredSchedule.from_record(fields, revision)
 
     async def read_schedule(self, schedule_id: str) -> StoredSchedule | None:
         try:
@@ -110,18 +112,20 @@ class NATSKeyValueScheduleSource(_NativeSource, ManagedScheduleSource):
             new_revision = await self.kv.put(key, encoded)
         else:
             try:
-                new_revision = await self.kv.update(key, encoded, last=int(revision))
+                revision_number = int(revision)
+                new_revision = await self.kv.update(key, encoded, last=revision_number)
             except KeyWrongLastSequenceError as error:
                 raise ScheduleConflictError(
                     f"Schedule {task.schedule_id!r} changed."
                 ) from error
-        return StoredSchedule.from_record(
-            task.model_dump(), str(new_revision), paused=paused
-        )
+        new_revision_text = str(new_revision)
+        task_data = task.model_dump()
+        return StoredSchedule.from_record(task_data, new_revision_text, paused=paused)
 
     async def remove_schedule(self, schedule_id: str, revision: str) -> None:
         try:
-            await self.kv.delete(f"{self.prefix}.{schedule_id}", last=int(revision))
+            revision_number = int(revision)
+            await self.kv.delete(f"{self.prefix}.{schedule_id}", last=revision_number)
         except BadRequestError as error:
             if error.err_code not in (10071, 10164):
                 raise

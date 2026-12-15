@@ -49,7 +49,8 @@ class Scheduler(TaskiqScheduler):
             declarations[schedule_id] = inline_record(task, trigger, schedule_id)
         configured_sources: list[ScheduleSource] = [self._router_source]
         if labels:
-            configured_sources.append(LabelScheduleSource(broker))
+            document_source = LabelScheduleSource(broker)
+            configured_sources.append(document_source)
         configured_sources.extend(
             DispatchSource(source)
             if isinstance(source, ManagedScheduleSource)
@@ -116,11 +117,10 @@ class Scheduler(TaskiqScheduler):
         target = self._task_resolver.resolve(task)
         schedule_id = trigger.schedule_id or self.broker.id_generator()
         record = schedule_record(target, trigger, schedule_id, args, kwargs)
+        labels = task_labels(target)
+        typed_value = cast("type[_Result] | None", target.return_type)
         kicker: AsyncKicker[_Parameters, _Result] = AsyncKicker(
-            target.task_name,
-            self.broker,
-            task_labels(target),
-            cast("type[_Result] | None", target.return_type),
+            target.task_name, self.broker, labels, typed_value
         )
         if isinstance(source, ManagedScheduleSource):
             record = await source.write_schedule(record)
@@ -139,7 +139,8 @@ class Scheduler(TaskiqScheduler):
         record = await source.read_schedule(schedule_id)
         if record is None:
             return None
+        mapping = dict(record.labels)
         kicker: AsyncKicker[..., object] = AsyncKicker(
-            record.task_name, self.broker, dict(record.labels)
+            record.task_name, self.broker, mapping
         )
         return ScheduleHandle(kicker, source, record)

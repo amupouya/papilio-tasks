@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator, Awaitable
+from collections.abc import Awaitable
 from datetime import UTC, datetime
 from typing import cast
 
@@ -16,7 +16,7 @@ except ModuleNotFoundError as error:
     ) from error
 
 from ..._managed import ManagedScheduleSource, ScheduleConflictError, StoredSchedule
-from ._records import new_record, read_record, record_payload
+from ._records import KeyScanner, new_record, read_record, record_payload
 
 _CHANGE_SCHEDULE = """
 local expected = ARGV[2]
@@ -61,9 +61,8 @@ class ListRedisScheduleSource(_ListSource, ManagedScheduleSource):
         if not key.startswith(prefix):
             return None
         try:
-            return datetime.strptime(
-                key.removeprefix(prefix), "%Y-%m-%dT%H:%M"
-            ).replace(tzinfo=UTC)
+            text = key.removeprefix(prefix)
+            return datetime.strptime(text, "%Y-%m-%dT%H:%M").replace(tzinfo=UTC)
         except ValueError:
             return None
 
@@ -83,7 +82,8 @@ class ListRedisScheduleSource(_ListSource, ManagedScheduleSource):
 
     async def read_schedule(self, schedule_id: str) -> StoredSchedule | None:
         async with Redis(connection_pool=self._connection_pool) as redis:
-            encoded = await redis.get(self._get_data_key(schedule_id))
+            data_key = self._get_data_key(schedule_id)
+            encoded = await redis.get(data_key)
         return self._decode(encoded) if encoded is not None else None
 
     async def write_schedule(
@@ -92,7 +92,8 @@ class ListRedisScheduleSource(_ListSource, ManagedScheduleSource):
         record = new_record(task, paused=paused)
         payload = record_payload(record)
         encoded = self._serializer.dumpb(payload)
-        await self._change(task.schedule_id, revision, encoded, self._index_key(record))
+        index_key = self._index_key(record)
+        await self._change(task.schedule_id, revision, encoded, index_key)
         return record
 
     async def add_schedule(self, schedule: ScheduledTask) -> None:
@@ -147,16 +148,15 @@ class ListRedisScheduleSource(_ListSource, ManagedScheduleSource):
         if self._skip_past_schedules:
             return [*indexes, self._get_time_key(now)]
 
-        keys = cast(
-            "AsyncIterator[bytes | str]",
-            redis.scan_iter(match=f"{self._prefix}:time:*"),  # pyright: ignore[reportUnknownMemberType]
-        )
+        scanner = cast(KeyScanner, redis)
+        keys = scanner.scan_iter(match=f"{self._prefix}:time:*")
         async for value in keys:
             key = str_if_bytes(value)
             minute = self._parse_time_key(key)
             if minute is not None and minute < now:
                 indexes.append(key)
-        indexes.append(self._get_time_key(now))
+        time_key = self._get_time_key(now)
+        indexes.append(time_key)
         return indexes
 
     async def get_schedules(self) -> list[ScheduledTask]:
@@ -165,19 +165,23 @@ class ListRedisScheduleSource(_ListSource, ManagedScheduleSource):
         async with Redis(connection_pool=self._connection_pool) as redis:
             indexes = await self._dispatch_indexes(redis)
             size = self._buffer_size
-            for offset in range(0, len(indexes), size):
+            indexes_count = len(indexes)
+            for offset in range(0, indexes_count, size):
                 batch = indexes[offset : offset + size]
                 async with redis.pipeline(transaction=False) as pipeline:
                     for index in batch:
                         pipeline.lrange(index, 0, -1)  # pyright: ignore[reportUnknownMemberType]
-                    entries = cast("list[list[bytes | str]]", await pipeline.execute())
+                    result: object = await pipeline.execute()
+                    entries = cast("list[list[bytes | str]]", result)
                 for index, ids in zip(batch, entries, strict=True):
                     for schedule_id in ids:
                         name = str_if_bytes(schedule_id)
-                        candidates.setdefault(name, set()).add(index)
+                        indexes_for_id: set[str] = set()
+                        candidates.setdefault(name, indexes_for_id).add(index)
 
             ids = list(candidates)
-            for offset in range(0, len(ids), size):
+            ids_count = len(ids)
+            for offset in range(0, ids_count, size):
                 batch_ids = ids[offset : offset + size]
                 keys = [self._get_data_key(value) for value in batch_ids]
                 records = await redis.mget(keys)

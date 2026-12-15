@@ -1,5 +1,6 @@
+from collections.abc import AsyncIterator
 from hashlib import sha256
-from typing import cast
+from typing import Protocol, cast
 from uuid import uuid4
 
 from taskiq import ScheduledTask
@@ -11,8 +12,15 @@ from .._payload import PAUSED_FIELD, park_trigger, restore_trigger
 _REVISION = "_papilio_schedule_revision"
 
 
+class KeyScanner(Protocol):
+    def scan_iter(
+        self, *, match: str, count: int | None = None
+    ) -> AsyncIterator[bytes | str]: ...
+
+
 def new_record(task: ScheduledTask, *, paused: bool) -> StoredSchedule:
-    return StoredSchedule.from_record(dict(task), uuid4().hex, paused=paused)
+    mapping = dict(task)
+    return StoredSchedule.from_record(mapping, uuid4().hex, paused=paused)
 
 
 def read_record(serializer: TaskiqSerializer, encoded: bytes) -> StoredSchedule:

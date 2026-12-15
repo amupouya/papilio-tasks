@@ -16,4 +16,5 @@ def store_inline_schedules(
 
 
 def inline_schedules(broker: "AsyncBroker") -> Mapping[str, Cron | Interval]:
-    return cast("Mapping[str, Cron | Interval]", broker.state.get(_STATE_KEY, {}))
+    value = broker.state.get(_STATE_KEY, {})
+    return cast("Mapping[str, Cron | Interval]", value)

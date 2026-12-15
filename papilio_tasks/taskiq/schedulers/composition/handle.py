@@ -41,7 +41,8 @@ class ScheduleHandle(CreatedSchedule[_Result]):
         """Replace the trigger and preserve the ID, arguments and pause status."""
         if trigger.schedule_id not in {None, self.schedule_id}:
             raise ValueError("Rescheduling must keep the original schedule ID.")
-        replacement = apply_trigger(self.task.model_dump(), trigger)
+        payload = self.task.model_dump()
+        replacement = apply_trigger(payload, trigger)
         await self._write(replacement, paused=self.status == "paused")
 
     async def pause(self) -> None:

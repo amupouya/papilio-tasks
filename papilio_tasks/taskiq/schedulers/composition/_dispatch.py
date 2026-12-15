@@ -71,11 +71,13 @@ class DispatchRecord(ScheduledTask):
         try:
             if not attempt.confirmed:
                 try:
-                    await maybe_awaitable(source.pre_send(task))
+                    before_send = source.pre_send(task)
+                    await maybe_awaitable(before_send)
                 except ScheduledTaskCancelledError:
                     return
                 await self._publish(broker, attempt)
-            await maybe_awaitable(source.post_send(task))
+            notification = source.post_send(task)
+            await maybe_awaitable(notification)
             attempt.finished = True
         except CancelledError:
             attempt.number += 1
@@ -90,8 +92,9 @@ class DispatchRecord(ScheduledTask):
     async def _publish(self, broker: AsyncBroker, attempt: _Attempt) -> None:
         task = self._stored
         publication = TrackedPublication(broker)
+        mapping = dict(task.labels)
         kicker: AsyncKicker[..., object] = AsyncKicker(
-            task.task_name, publication, dict(task.labels)
+            task.task_name, publication, mapping
         )
         kicker.with_labels(schedule_id=task.schedule_id).with_task_id(task.task_id)
         send_error: Exception | None = None
@@ -106,10 +109,11 @@ class DispatchRecord(ScheduledTask):
             )
         finally:
             attempt.confirmed = publication.confirmed
+            retries = task.labels.get("_retries")
             log_retry_handoff(
                 task_id=task.task_id,
                 task_name=task.task_name,
-                attempt=task.labels.get("_retries"),
+                attempt=retries,
                 phase="dispatch",
                 confirmed=publication.confirmed,
                 error=send_error,
@@ -154,7 +158,8 @@ class DispatchSource(ScheduleSource):
             attempt = self._attempts[key]
             if attempt.confirmed and not attempt.finished:
                 # Cleanup still needs to run if a refresh no longer exposes the row.
-                records.append(DispatchRecord.from_revision(attempt.task, attempt))
+                record = DispatchRecord.from_revision(attempt.task, attempt)
+                records.append(record)
                 attempts[key] = attempt
             elif attempt.running:
                 attempts[key] = attempt

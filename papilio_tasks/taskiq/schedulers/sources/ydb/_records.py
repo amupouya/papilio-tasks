@@ -58,6 +58,7 @@ class ScheduleRecord(StoredSchedule):
         native = ScheduledTask.model_validate(fields)
         # Native Taskiq readers load the first object and ignore trailing bytes.
         payload = _SERIALIZER.dumpb(native) + _TRAILER + _SERIALIZER.dumpb(metadata)
-        record = cls.from_record(dict(task), revision, paused=paused)
+        mapping = dict(task)
+        record = cls.from_record(mapping, revision, paused=paused)
         record._payload = payload
         return record

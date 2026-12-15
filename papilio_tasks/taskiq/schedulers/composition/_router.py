@@ -30,7 +30,8 @@ class ScheduleRouter:
         **kwargs: _Parameters.kwargs,
     ) -> None:
         """Declare a schedule with the arguments the task receives."""
-        self._declarations.append(Declaration(task, trigger, args, kwargs))
+        declaration = Declaration(task, trigger, args, kwargs)
+        self._declarations.append(declaration)
 
     @property
     def declarations(self) -> tuple[Declaration, ...]:

@@ -24,7 +24,8 @@ _RECORD_COLUMNS = "id, task_name, schedule, xmin::text AS revision"
 
 
 def _quote_identifier(name: str) -> str:
-    if not name or "\0" in name or len(name.encode()) > 63:
+    encoded = name.encode()
+    if not name or "\0" in name or len(encoded) > 63:
         raise ValueError(f"Invalid PostgreSQL identifier {name!r}.")
     escaped = name.replace('"', '""')
     return f'"{escaped}"'
@@ -32,12 +33,15 @@ def _quote_identifier(name: str) -> str:
 
 def _record_from_row(row: asyncpg.Record) -> StoredSchedule:
     raw = cast("str | dict[str, object]", row["schedule"])
-    payload = (
-        cast("dict[str, object]", json.loads(raw)) if isinstance(raw, str) else raw
-    )
+    if isinstance(raw, str):
+        decoded = json.loads(raw)
+        payload = cast("dict[str, object]", decoded)
+    else:
+        payload = raw
     fields = {**payload, "schedule_id": str(row["id"]), "task_name": row["task_name"]}
     paused = restore_trigger(fields)
-    return StoredSchedule.from_record(fields, cast(str, row["revision"]), paused=paused)
+    revision = cast(str, row["revision"])
+    return StoredSchedule.from_record(fields, revision, paused=paused)
 
 
 class AsyncpgScheduleSource(_NativeSource, ManagedScheduleSource):
@@ -116,7 +120,8 @@ class AsyncpgScheduleSource(_NativeSource, ManagedScheduleSource):
     ) -> StoredSchedule:
         encoded = task.model_dump_json(exclude={"schedule_id", "task_name"})
         if paused:
-            payload = cast("dict[str, object]", json.loads(encoded))
+            decoded = json.loads(encoded)
+            payload = cast("dict[str, object]", decoded)
             payload[PAUSED_FIELD] = True
             park_trigger(payload)
             encoded = json.dumps(payload)
@@ -141,7 +146,9 @@ class AsyncpgScheduleSource(_NativeSource, ManagedScheduleSource):
             )
         if version is None:
             raise ScheduleConflictError(f"Schedule {task.schedule_id!r} changed.")
-        return StoredSchedule.from_record(dict(task), cast(str, version), paused=paused)
+        mapping = dict(task)
+        typed_version = cast(str, version)
+        return StoredSchedule.from_record(mapping, typed_version, paused=paused)
 
     async def remove_schedule(self, schedule_id: str, revision: str) -> None:
         if not await self._delete_version(schedule_id, revision):

@@ -56,14 +56,17 @@ class TaskResolver:
         if registrations != self._registrations:
             origins: dict[int, list[AsyncTaskiqDecoratedTask[..., object]]] = {}
             for entry in registrations.values():
-                origins.setdefault(id(entry.original), []).append(entry.task)
+                identity = id(entry.original)
+                origins.setdefault(identity, []).append(entry.task)
             self._registrations = registrations
             self._origins = origins
 
-        matches = self._origins.get(id(handler))
+        handler_id = id(handler)
+        matches = self._origins.get(handler_id)
         if matches is None:
             original = unwrap(handler)
-            matches = self._origins.get(id(original))
+            original_id = id(original)
+            matches = self._origins.get(original_id)
         if matches is None or len(matches) != 1:
             raise ValueError(
                 f"Task {handler!r} must have exactly one registration with this scheduler."

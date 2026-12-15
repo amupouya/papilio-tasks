@@ -35,7 +35,8 @@ class _ResultSet(Protocol):
 
 
 def _schedule_key(schedule_id: str) -> TypedValue:
-    return TypedValue(UUID(schedule_id), PrimitiveType.UUID)
+    identifier = UUID(schedule_id)
+    return TypedValue(identifier, PrimitiveType.UUID)
 
 
 def _schedule_payload(row: Mapping[str, object]) -> bytes:

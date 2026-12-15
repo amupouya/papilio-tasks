@@ -26,4 +26,5 @@ __all__ = [
 def __getattr__(name: str) -> object:
     if name not in __all__:
         raise AttributeError(f"module {__package__!r} has no attribute {name!r}")
-    return getattr(import_module(".composition", __package__), name)
+    module = import_module(".composition", __package__)
+    return getattr(module, name)
