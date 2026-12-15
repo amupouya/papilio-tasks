@@ -22,7 +22,8 @@ def build_broker(
 ) -> tuple[AioPikaBroker, dict[int, AsyncTaskiqDecoratedTask[..., object]]]:
     exchange = routes[0].exchange
     queue_map = {route.queue.name: route.queue for route in routes}
-    queues = list(queue_map.values())
+    values = queue_map.values()
+    queues = list(values)
     broker = factory(url, exchange, queues)
     tasks: dict[int, AsyncTaskiqDecoratedTask[..., object]] = {}
     for route in routes:

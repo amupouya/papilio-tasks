@@ -51,14 +51,16 @@ def registration_name(handler: Callable[..., object], options: TaskOptions) -> s
 
 
 def registration_options(
-    name: str, options: TaskOptions, *, route_labels: set[str]
+    name: str, options: TaskOptions, *, route_labels: set[str] | None = None
 ) -> tuple[Cron | Interval | None, dict[str, object]]:
     schedule = cast("Mapping[str, object]", options).get("schedule")
     if schedule is not None and not isinstance(schedule, (Cron, Interval)):
         raise TypeError(f"Task {name!r} requires a Cron or Interval schedule.")
     declared = options.get("labels", {})
     labels = dict(declared)
-    reserved = route_labels | {"task_name", "func"}
+    reserved = {"task_name", "func"}
+    if route_labels:
+        reserved.update(route_labels)
     if schedule is not None:
         reserved.add("schedule")
     if "retry" in options:

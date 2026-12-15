@@ -35,7 +35,7 @@ class ZeroMQApp:
             handler = declaration.handler
             options = declaration.options
             name = registration_name(handler, options)
-            schedule, labels = registration_options(name, options, route_labels=set())
+            schedule, labels = registration_options(name, options)
             route = Route(handler, name, schedule, labels)
             routes.append(route)
         self._routes.include(routes)

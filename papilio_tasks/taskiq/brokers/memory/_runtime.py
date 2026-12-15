@@ -7,6 +7,7 @@ from taskiq.decor import AsyncTaskiqDecoratedTask
 
 from ... import schedulers
 from ..._tools.registration import (
+    RouteTable,
     copy_task_function,
     registration_name,
     registration_options,
@@ -47,7 +48,7 @@ class InMemoryApp:
         self, *, broker_factory: Callable[[], InMemoryBroker] = InMemoryBroker
     ) -> None:
         self._broker_factory = broker_factory
-        self._tasks: dict[str, Route] = {}
+        self._routes = RouteTable[Route]()
 
     def include_tasks(self, *handlers: Callable[..., object]) -> None:
         """Register Python functions from a feature as a group.
@@ -62,33 +63,28 @@ class InMemoryApp:
         self._include(router.declarations)
 
     def _include(self, declarations: Iterable[Declaration]) -> None:
-        tasks = self._tasks.copy()
-        handlers = {route.handler for route in tasks.values()}
+        routes: list[Route] = []
         for declaration in declarations:
             handler = declaration.handler
             if not isinstance(handler, FunctionType):
                 raise TypeError("InMemoryApp requires Python task functions.")
             options = declaration.options
             name = registration_name(handler, options)
-            if name in tasks:
-                raise ValueError(f"Task {name!r} is already registered.")
-            if handler in handlers:
-                raise ValueError(f"Task handler for {name!r} is already registered.")
-            schedule, labels = registration_options(name, options, route_labels=set())
-            tasks[name] = Route(handler, schedule, labels)
-            handlers.add(handler)
-        self._tasks = tasks
+            schedule, labels = registration_options(name, options)
+            route = Route(handler, name, schedule, labels)
+            routes.append(route)
+        self._routes.include(routes)
 
     def _register(
         self, broker: InMemoryBroker
     ) -> dict[FunctionType, AsyncTaskiqDecoratedTask[..., object]]:
         tasks: dict[FunctionType, AsyncTaskiqDecoratedTask[..., object]] = {}
-        for name, route in self._tasks.items():
+        for name, route in self._routes.by_name.items():
             handler = cast(FunctionType, route.handler)
             tasks[handler] = _register_task(broker, handler, name, route.labels)
         inline = {
             name: route.schedule
-            for name, route in self._tasks.items()
+            for name, route in self._routes.by_name.items()
             if route.schedule is not None
         }
         if inline:

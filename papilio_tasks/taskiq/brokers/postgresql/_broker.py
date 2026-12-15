@@ -21,7 +21,8 @@ class PostgresqlBroker(NativeBroker):
     _active = False
 
     async def startup(self) -> None:
-        if isinstance(self.driver, get_db_driver("asyncpg")):
+        driver = get_db_driver("asyncpg")
+        if isinstance(self.driver, driver):
             # 0.5.0 stores pool_kwargs on the broker. Forward them only to the
             # query pool, since the separate LISTEN socket uses asyncpg.connect.
             options: dict[str, object] = {"min_size": 0, "max_size": 5}
@@ -48,9 +49,7 @@ class PostgresqlBroker(NativeBroker):
             await super().shutdown()
         except BaseException:
             # Native shutdown runs Taskiq hooks before it releases the database.
-            await gather(
-                self.driver.on_shutdown(),
-                self.listen_driver.on_shutdown(),
-                return_exceptions=True,
-            )
+            shutdown = self.driver.on_shutdown()
+            listener_shutdown = self.listen_driver.on_shutdown()
+            await gather(shutdown, listener_shutdown, return_exceptions=True)
             raise

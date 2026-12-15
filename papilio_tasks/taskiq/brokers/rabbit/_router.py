@@ -60,7 +60,8 @@ class RabbitRouter:
         """Declare a task with an optional queue, name, schedule and native labels."""
 
         def declare(function: _Task, /) -> _Task:
-            self._tasks.append(Declaration(function, queue, options))
+            declaration = Declaration(function, queue, options)
+            self._tasks.append(declaration)
             return function
 
         if handler is None:

@@ -1,3 +1,4 @@
+from collections import ChainMap
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
@@ -41,70 +42,85 @@ def queue_config(queue: Queue | str) -> Queue:
     return queue
 
 
-def _validate_topology(routes: Iterable[Route]) -> None:
-    exchanges: dict[str, Exchange] = {}
-    queue_bindings: dict[str, tuple[str, Queue]] = {}
-    routing_keys: dict[tuple[str, str], str] = {}
-    for route in routes:
-        exchange = route.exchange
-        queue = route.queue
-        existing_exchange = exchanges.setdefault(exchange.name, exchange)
-        if existing_exchange != exchange:
-            raise ValueError(
-                f"Conflicting configuration for exchange {exchange.name!r}."
-            )
-        binding = (exchange.name, queue)
-        existing_binding = queue_bindings.setdefault(queue.name, binding)
-        if existing_binding != binding:
-            raise ValueError(f"Conflicting configuration for queue {queue.name!r}.")
-        routing_key = route.routing_key
-        if exchange.type == ExchangeType.TOPIC and any(
-            word in {"*", "#"} for word in routing_key.split(".")
-        ):
-            raise ValueError(
-                f"RabbitApp requires a concrete routing key for {queue.name!r}."
-            )
-        key = (exchange.name, routing_key)
-        existing_queue = routing_keys.setdefault(key, queue.name)
-        if existing_queue != queue.name:
-            raise ValueError(
-                f"Routing key {routing_key!r} addresses multiple queues on {exchange.name!r}."
-            )
+class Topology:
+    """Stage one router's task and binding checks before committing its routes."""
 
+    def __init__(self) -> None:
+        self.routes: dict[str, Route] = {}
+        self._handlers: set[int] = set()
+        self._exchanges: dict[str, Exchange] = {}
+        self._bindings: dict[str, tuple[str, Queue]] = {}
+        self._routing_keys: dict[tuple[str, str], str] = {}
 
-def include_routes(
-    existing: dict[str, Route],
-    router: RabbitRouter,
-    default_exchange: Exchange,
-    default_queue: Queue,
-) -> dict[str, Route]:
-    exchange = (
-        default_exchange
-        if router.exchange is None
-        else exchange_config(router.exchange)
-    )
-    router_queue = default_queue if router.queue is None else queue_config(router.queue)
-    routes = existing.copy()
-    handlers = {id(route.handler) for route in existing.values()}
-    for declaration in router.declarations:
-        task, options = declaration.handler, declaration.options
-        name = registration_name(task, options)
-        if name in routes:
-            raise ValueError(f"Task {name!r} is already registered.")
-        if id(task) in handlers:
-            raise ValueError(f"Task handler for {name!r} is already registered.")
-        queue = (
-            router_queue
-            if declaration.queue is None
-            else queue_config(declaration.queue)
+    def include(
+        self, router: RabbitRouter, default_exchange: Exchange, default_queue: Queue
+    ) -> None:
+        exchange = (
+            default_exchange
+            if router.exchange is None
+            else exchange_config(router.exchange)
         )
-        schedule, labels = registration_options(
-            name, options, route_labels={"queue_name"}
+        router_queue = (
+            default_queue if router.queue is None else queue_config(router.queue)
         )
-        routes[name] = Route(task, name, exchange, queue, schedule, labels)
-        handlers.add(id(task))
-    _validate_topology(routes.values())
-    return routes
+        routes: dict[str, Route] = {}
+        handlers: set[int] = set()
+        for declaration in router.declarations:
+            task, options = declaration.handler, declaration.options
+            name = registration_name(task, options)
+            if name in self.routes or name in routes:
+                raise ValueError(f"Task {name!r} is already registered.")
+            task_id = id(task)
+            if task_id in self._handlers or task_id in handlers:
+                raise ValueError(f"Task handler for {name!r} is already registered.")
+            queue = (
+                router_queue
+                if declaration.queue is None
+                else queue_config(declaration.queue)
+            )
+            schedule, labels = registration_options(
+                name, options, route_labels={"queue_name"}
+            )
+            routes[name] = Route(task, name, exchange, queue, schedule, labels)
+            handlers.add(task_id)
+
+        pending = routes.values()
+        self._bind(pending)
+        self.routes.update(routes)
+        self._handlers.update(handlers)
+
+    def _bind(self, routes: Iterable[Route]) -> None:
+        exchanges = ChainMap({}, self._exchanges)
+        queue_bindings = ChainMap({}, self._bindings)
+        routing_keys = ChainMap({}, self._routing_keys)
+        for route in routes:
+            exchange = route.exchange
+            queue = route.queue
+            existing_exchange = exchanges.setdefault(exchange.name, exchange)
+            if existing_exchange != exchange:
+                raise ValueError(
+                    f"Conflicting configuration for exchange {exchange.name!r}."
+                )
+            binding = (exchange.name, queue)
+            existing_binding = queue_bindings.setdefault(queue.name, binding)
+            if existing_binding != binding:
+                raise ValueError(f"Conflicting configuration for queue {queue.name!r}.")
+            routing_key = route.routing_key
+            if exchange.type == ExchangeType.TOPIC and any(
+                word in {"*", "#"} for word in routing_key.split(".")
+            ):
+                raise ValueError(
+                    f"RabbitApp requires a concrete routing key for {queue.name!r}."
+                )
+            key = (exchange.name, routing_key)
+            existing_queue = routing_keys.setdefault(key, queue.name)
+            if existing_queue != queue.name:
+                raise ValueError(
+                    f"Routing key {routing_key!r} addresses multiple queues on {exchange.name!r}."
+                )
+        self._exchanges.update(exchanges.maps[0])
+        self._bindings.update(queue_bindings.maps[0])
+        self._routing_keys.update(routing_keys.maps[0])
 
 
 def worker_routes(

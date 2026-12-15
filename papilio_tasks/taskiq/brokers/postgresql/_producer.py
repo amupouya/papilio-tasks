@@ -52,7 +52,8 @@ async def open_producer(
             publisher = TaskProducer(broker, publications)
             stack.push_async_callback(broker.shutdown)
             await broker.startup()
-            publishers.update(dict.fromkeys(publications, publisher))
+            unique = dict.fromkeys(publications, publisher)
+            publishers.update(unique)
 
         try:
             yield PostgreSQLProducer(publishers)

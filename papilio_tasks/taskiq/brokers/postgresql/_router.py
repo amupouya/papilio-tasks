@@ -13,6 +13,7 @@ _Task = TypeVar("_Task", bound=Callable[..., object])
 class Route:
     handler: Callable[..., object]
     name: str
+    channel: str
     schedule: Cron | Interval | None
     labels: Mapping[str, object]
 
@@ -75,7 +76,8 @@ class PostgreSQLRouter:
             original = function
             if not isinstance(original, FunctionType):
                 raise TypeError("PostgreSQLRouter requires Python task functions.")
-            self._tasks.append(Declaration(original, channel, options))
+            declaration = Declaration(original, channel, options)
+            self._tasks.append(declaration)
             return function
 
         if handler is None:

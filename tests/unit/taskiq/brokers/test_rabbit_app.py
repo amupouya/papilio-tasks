@@ -34,6 +34,10 @@ def test_router_conflict_does_not_partly_register_tasks() -> None:
             app.create_broker(exchange="analytics")
         with pytest.raises(ValueError, match="already registered"):
             app.include_router(billing)
+        # Neither the rejected task nor its queue binding may leak.
+        retry = RabbitRouter(exchange="reports", queue="metrics")
+        retry.task(aggregate)
+        app.include_router(retry)
         startup.assert_not_called()
 
     worker = app.create_broker(queues="billing")

@@ -12,6 +12,7 @@ _Task = TypeVar("_Task", bound=Callable[..., object])
 @dataclass(frozen=True, slots=True)
 class Route:
     handler: Callable[..., object]
+    name: str
     schedule: Cron | Interval | None
     labels: Mapping[str, object]
 
@@ -47,7 +48,8 @@ class InMemoryRouter:
             original = function
             if not isinstance(original, FunctionType):
                 raise TypeError("InMemoryRouter requires Python task functions.")
-            self._tasks.append(Declaration(original, options))
+            declaration = Declaration(original, options)
+            self._tasks.append(declaration)
             return function
 
         if handler is None:

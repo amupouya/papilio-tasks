@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Generic, TypeVar, cast
 
 from ... import schedulers
 from ..._tools.registration import (
+    RouteTable,
     copy_task_function,
     registration_name,
     registration_options,
@@ -29,32 +30,21 @@ class PostgreSQLApp(Generic[_Broker]):
     ) -> None:
         self._channel = channel
         self._broker_factory = broker_factory
-        self._channels: dict[str, dict[str, Route]] = {}
+        self._routes = RouteTable[Route]()
 
     def include_router(self, router: PostgreSQLRouter) -> None:
         """Resolve task, router and app channel defaults in that order."""
         fallback = self._channel if router.channel is None else router.channel
-        channels = {channel: tasks.copy() for channel, tasks in self._channels.items()}
-        names = {name for tasks in channels.values() for name in tasks}
-        handlers = {
-            route.handler for tasks in channels.values() for route in tasks.values()
-        }
+        routes: list[Route] = []
         for declaration in router.declarations:
             handler = declaration.handler
             options = declaration.options
             name = registration_name(handler, options)
-            if name in names:
-                raise ValueError(f"Task {name!r} is already registered.")
-            if handler in handlers:
-                raise ValueError(f"Task handler for {name!r} is already registered.")
             channel = fallback if declaration.channel is None else declaration.channel
-            schedule, labels = registration_options(name, options, route_labels=set())
-            channels.setdefault(channel, {})[name] = Route(
-                handler, name, schedule, labels
-            )
-            names.add(name)
-            handlers.add(handler)
-        self._channels = channels
+            schedule, labels = registration_options(name, options)
+            route = Route(handler, name, channel, schedule, labels)
+            routes.append(route)
+        self._routes.include(routes)
 
     def _broker(self, channel: str) -> _Broker:
         broker = self._broker_factory(channel)
@@ -65,20 +55,22 @@ class PostgreSQLApp(Generic[_Broker]):
     def create_broker(self, *, channel: str | None = None) -> _Broker:
         """Create a worker for one native LISTEN channel."""
         selected = self._channel if channel is None else channel
-        tasks = self._channels.get(selected)
+        tasks = [
+            route
+            for route in self._routes.by_name.values()
+            if route.channel == selected
+        ]
         if not tasks:
             raise ValueError(
                 f"PostgreSQL channel {selected!r} has no registered tasks."
             )
         broker = self._broker(selected)
-        for route in tasks.values():
+        for route in tasks:
             original = cast(FunctionType, route.handler)
             handler = copy_task_function(original)
             broker.register_task(handler, task_name=route.name, **route.labels)
         inline = {
-            route.name: route.schedule
-            for route in tasks.values()
-            if route.schedule is not None
+            route.name: route.schedule for route in tasks if route.schedule is not None
         }
         if inline:
             store_inline_schedules(broker, inline)
@@ -97,4 +89,7 @@ class PostgreSQLApp(Generic[_Broker]):
 
     def producer(self) -> AbstractAsyncContextManager[PostgreSQLProducer]:
         """Open one broker per registered channel for the sending lifespan."""
-        return open_producer(self._broker, self._channels)
+        channels: dict[str, dict[str, Route]] = {}
+        for route in self._routes.by_name.values():
+            channels.setdefault(route.channel, {})[route.name] = route
+        return open_producer(self._broker, channels)

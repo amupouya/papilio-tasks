@@ -53,7 +53,8 @@ class ZeroMQRouter:
             original = function
             if not isinstance(original, FunctionType):
                 raise TypeError("ZeroMQRouter requires Python task functions.")
-            self._tasks.append(Declaration(original, options))
+            declaration = Declaration(original, options)
+            self._tasks.append(declaration)
             return function
 
         if handler is None:
