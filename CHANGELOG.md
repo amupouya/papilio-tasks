@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Track individual FastStream sends with optional Redis results, progress and ordered bulk reads. Reuse an application-owned Papilio Redis client.
+
 - Validate new Taskiq routes in one pass and preserve producer snapshots.
 - Use native logging interfaces for FastStream and Celery CLI output.
 

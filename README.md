@@ -80,6 +80,8 @@ $ python jobs.py
 
 ## Publish your first event with FastStream
 
+The development version also supports [optional Redis results and progress](docs/faststream/results.md) for tracked sends.
+
 One order event reaches the billing and notifications subscribers through their own RabbitMQ queues. Install the RabbitMQ and CLI extras for version `4.1.2`. [Install and start RabbitMQ][events-install]
 
 ```bash
