@@ -2,6 +2,7 @@ from asyncio import Future
 from collections.abc import Mapping
 
 from ..._events import EVENT_NAME_HEADER, TRANSPORT_HEADER
+from ..._message import RESULT_HEADER, ResultMessage
 from ._event import KEY_HEADER, TOPIC_HEADER, KafkaEvent, KafkaPayload
 from ._native import KafkaBroker, Message
 
@@ -20,6 +21,14 @@ class KafkaProducer:
 
     def __init__(self, broker: KafkaBroker) -> None:
         self._broker = broker
+
+    async def send(
+        self, event: KafkaEvent[KafkaPayload], payload: KafkaPayload, /
+    ) -> ResultMessage:
+        """Request a result from one logical subscriber."""
+        message = ResultMessage()
+        await self.publish(event, payload, headers={RESULT_HEADER: message.id})
+        return message
 
     async def publish(
         self,

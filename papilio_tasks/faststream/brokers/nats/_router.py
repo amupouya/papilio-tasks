@@ -2,6 +2,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Concatenate, ParamSpec, TypedDict, TypeVar
 
+from faststream.context import ContextRepo
+from nats.aio.msg import Msg
+from nats.errors import NotJSMessageError
+
+from ..._message import retry_pending
 from ._event import NatsEvent, Payload
 from ._native import (
     AckPolicy,
@@ -116,3 +121,18 @@ class NatsRouter:
             return handler
 
         return decorate
+
+
+@retry_pending.register
+def _jetstream_retry(
+    raw: Msg, context: ContextRepo, error: Exception, nack: bool
+) -> bool:
+    if not nack:
+        return False
+    try:
+        delivered = raw.metadata.num_delivered
+    except NotJSMessageError:
+        return False
+    consumer: ConsumerConfig = context.resolve("handler_.config")
+    limit = consumer.max_deliver
+    return limit is None or limit <= 0 or delivered < limit

@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 
+from ..._message import RESULT_HEADER, ResultMessage
 from ._event import Payload, RedisPubSubEvent
 from ._native import RedisBroker
 
@@ -7,6 +8,14 @@ from ._native import RedisBroker
 class RedisPubSubProducer:
     def __init__(self, broker: RedisBroker) -> None:
         self._broker = broker
+
+    async def send(
+        self, event: RedisPubSubEvent[Payload], payload: Payload, /
+    ) -> ResultMessage:
+        """Request a result from one logical subscriber."""
+        message = ResultMessage()
+        await self.publish(event, payload, headers={RESULT_HEADER: message.id})
+        return message
 
     async def publish(
         self,

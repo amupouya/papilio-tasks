@@ -1,6 +1,7 @@
 from collections.abc import Mapping
 
 from ..._events import EVENT_NAME_HEADER, TRANSPORT_HEADER
+from ..._message import RESULT_HEADER, ResultMessage
 from ._event import RETAIN_HEADER, TOPIC_HEADER, MQTTEvent, Payload
 from ._native import MQTTBroker, MQTTClient, PublishProperties, QoS
 
@@ -11,6 +12,14 @@ class MQTTProducer:
     def __init__(self, broker: MQTTBroker, client: MQTTClient) -> None:
         self._broker = broker
         self._client = client
+
+    async def send(
+        self, event: MQTTEvent[Payload], payload: Payload, /
+    ) -> ResultMessage:
+        """Request a result from one logical subscriber."""
+        message = ResultMessage()
+        await self.publish(event, payload, headers={RESULT_HEADER: message.id})
+        return message
 
     async def publish(
         self,

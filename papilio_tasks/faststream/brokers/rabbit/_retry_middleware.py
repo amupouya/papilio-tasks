@@ -7,6 +7,9 @@ from faststream.context import ContextRepo
 from faststream.exceptions import IgnoredException
 from faststream.rabbit import RabbitPublishCommand
 
+from ..._message import retry_pending
+from .retry import RabbitRetryQueue
+
 
 class RetryFailures:
     def __init__(self, errors: tuple[type[Exception], ...]) -> None:
@@ -49,3 +52,15 @@ class _RejectForRetry(BaseMiddleware[RabbitPublishCommand, IncomingMessage | Non
             except (AMQPException, OSError) as error:
                 exc_val.add_note(f"RabbitMQ could not requeue this delivery: {error}")
         return False
+
+
+@retry_pending.register
+def _rabbit_retry(
+    raw: IncomingMessage, context: ContextRepo, error: Exception, nack: bool
+) -> bool:
+    queue = context.resolve("handler_.queue")
+    if not isinstance(queue, RabbitRetryQueue) or not isinstance(error, queue.retry_on):
+        return nack
+    retries = queue.arguments["x-delivery-limit"]
+    count = raw.headers.get("x-delivery-count", 0)
+    return isinstance(count, int) and isinstance(retries, int) and count < retries

@@ -1,6 +1,7 @@
 from collections.abc import Mapping
 
 from ..._events import EVENT_NAME_HEADER, TRANSPORT_HEADER
+from ..._message import RESULT_HEADER, ResultMessage
 from ._event import STREAM_HEADER, SUBJECT_HEADER, NatsEvent, Payload
 from ._native import NatsBroker, PubAck
 
@@ -10,6 +11,14 @@ class NatsProducer:
 
     def __init__(self, broker: NatsBroker) -> None:
         self._broker = broker
+
+    async def send(
+        self, event: NatsEvent[Payload], payload: Payload, /
+    ) -> ResultMessage:
+        """Request a result from one logical subscriber."""
+        message = ResultMessage()
+        await self.publish(event, payload, headers={RESULT_HEADER: message.id})
+        return message
 
     async def publish(
         self,

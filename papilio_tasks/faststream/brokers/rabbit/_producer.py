@@ -5,6 +5,7 @@ from aiormq.abc import ConfirmationFrameType
 from pamqp.commands import Basic
 
 from ..._events import EVENT_NAME_HEADER, TRANSPORT_HEADER
+from ..._message import RESULT_HEADER, ResultMessage
 from ._event import EXCHANGE_HEADER, ROUTING_KEY_HEADER, Payload, RabbitEvent
 from ._native import RabbitBroker
 
@@ -14,6 +15,14 @@ class RabbitProducer:
 
     def __init__(self, broker: RabbitBroker) -> None:
         self._broker = broker
+
+    async def send(
+        self, event: RabbitEvent[Payload], payload: Payload, /
+    ) -> ResultMessage:
+        """Request a result from one logical subscriber."""
+        message = ResultMessage()
+        await self.publish(event, payload, headers={RESULT_HEADER: message.id})
+        return message
 
     async def publish(
         self,
