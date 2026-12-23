@@ -51,6 +51,7 @@ FRAMEWORKS = {
     "faststream-confluent": {"faststream"},
     "faststream-nats": {"faststream"},
     "faststream-redis": {"faststream"},
+    "faststream-results-redis": {"faststream"},
     "faststream-mqtt": {"faststream"},
     "faststream-outbox-postgresql": {"faststream"},
     "faststream-inbox-postgresql": set[str](),
@@ -238,6 +239,23 @@ def test_celery_cli_preserves_native_options_and_exit_status() -> None:
         assert missing_pool.returncode == 2
         assert "papilio-tasks[celery-gevent]" in missing_pool.stderr
         assert "Traceback" not in missing_pool.stderr
+
+
+def test_faststream_result_storage_is_opt_in() -> None:
+    profile = environ.get("PAPILIO_TEST_PROFILE", "base")
+    namespace = "papilio_tasks.faststream.results.redis"
+    if profile == "faststream-results-redis":
+        assert (
+            import_module(namespace).RedisResultBackend.__name__ == "RedisResultBackend"
+        )
+        assert find_spec("taskiq") is None
+        assert find_spec("nats") is None
+    elif profile == "faststream":
+        import_module("papilio_tasks.faststream.results")
+        with pytest.raises(
+            ModuleNotFoundError, match=r"papilio-tasks\[faststream-results-redis\]"
+        ):
+            import_module(namespace)
 
 
 def test_faststream_inbox_storage_is_opt_in() -> None:
