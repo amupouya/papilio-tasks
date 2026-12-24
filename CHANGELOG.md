@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 4.2.0
+
+- Support Papilio CLI 0.2 alongside 0.1 so workers and the framework can be installed together.
+- Read the [FastStream results guide](https://github.com/amupouya/papilio-tasks/blob/v4.2.0/docs/faststream/results.md) for a runnable example.
 
 - Track individual FastStream sends with optional Redis results, progress and ordered bulk reads. Reuse an application-owned Papilio Redis client.
 

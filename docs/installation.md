@@ -69,7 +69,7 @@ python -m pip install 'papilio-tasks[taskiq-rabbit,taskiq-redis]'
 
 ## Install FastStream
 
-The development extra `faststream-results-redis` adds [result storage](faststream/results.md) independently of your choice of message broker.
+The optional extra `faststream-results-redis` adds [result storage](faststream/results.md) independently of your choice of message broker.
 
 For the [modular events tutorial](faststream/quickstart.md), install RabbitMQ, the CLI and subscriber injection.
 

@@ -24,7 +24,7 @@ Keep task definitions, destinations, and retry or schedule declarations with the
 
 ## Build with FastStream
 
-- [Track subscriber results and progress in Redis](faststream/results.md) with the development version.
+- [Track subscriber results and progress in Redis](faststream/results.md).
 - [Build a modular event application](faststream/quickstart.md) with one publisher, two feature routers, and Dishka.
 - [Choose how failed events are retried](faststream/retry.md) with native acknowledgement, delivery limits, and broker delays.
 - [Configure redelivery, Outbox and Inbox](faststream/reliability.md) and run the worker and relay as separate processes.

@@ -7,7 +7,7 @@
   <p>Background jobs, schedules, and events for modular Python applications, powered by Taskiq, FastStream, and Celery.</p>
   <p>Powered by <a href="https://taskiq-python.github.io/">Taskiq</a>, <a href="https://faststream.ag2.ai/">FastStream</a>, and <a href="https://docs.celeryq.dev/">Celery</a></p>
   <p>
-    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md"><img alt="Repository version 4.1.2" src="https://img.shields.io/badge/version-4.1.2-087CFF"></a>
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md"><img alt="Repository version 4.2.0" src="https://img.shields.io/badge/version-4.2.0-087CFF"></a>
     <a href="https://pypi.org/project/papilio-tasks/"><img alt="Published version on PyPI" src="https://img.shields.io/pypi/v/papilio-tasks?color=087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="CI status on main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
     <a href="https://t.me/papilio_framework"><img alt="Papilio Telegram channel" src="https://img.shields.io/badge/Telegram-Papilio-26A5E4?logo=telegram&amp;logoColor=white"></a>
@@ -80,12 +80,12 @@ $ python jobs.py
 
 ## Publish your first event with FastStream
 
-The development version also supports [optional Redis results and progress](docs/faststream/results.md) for tracked sends.
+FastStream supports [optional Redis results and progress](docs/faststream/results.md) for tracked sends.
 
-One order event reaches the billing and notifications subscribers through their own RabbitMQ queues. Install the RabbitMQ and CLI extras for version `4.1.2`. [Install and start RabbitMQ][events-install]
+One order event reaches the billing and notifications subscribers through their own RabbitMQ queues. Install the RabbitMQ and CLI extras for version `4.2.0`. [Install and start RabbitMQ][events-install]
 
 ```bash
-python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli]==4.1.2'
+python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli]==4.2.0'
 ```
 
 For a local RabbitMQ instance, run the following command and wait for RabbitMQ to start. Set `RABBITMQ_URL` in both terminals if you use a different instance.

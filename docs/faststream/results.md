@@ -2,15 +2,12 @@
 
 Use `send` for a message with one logical subscriber. The publisher receives an ID after the transport accepts the publication. The subscriber returns a JSON-compatible value and can report progress. Use `publish` for ordinary events and fan-out.
 
-## Run the development example
+## Run the example
 
-This extra is unreleased. Build the wheel in the checkout and install it in a fresh environment. The example uses Redis for both the list transport and result storage. Other transports can use the same storage backend.
+This example uses Redis for both the list transport and result storage. Other transports can use the same storage backend.
 
 ```bash
-bash scripts/build-distributions.sh
-python -m venv /tmp/papilio-results
-wheel=(dist/*.whl)
-/tmp/papilio-results/bin/python -m pip install "${wheel[0]}[faststream-redis,faststream-results-redis]"
+python -m pip install 'papilio-tasks[faststream-redis,faststream-results-redis]==4.2.0'
 ```
 
 With a local Redis server running, save this example as `results_demo.py`.
@@ -65,7 +62,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Run `/tmp/papilio-results/bin/python -I results_demo.py`. Expect `42 processing`. The state is the last progress report. The presence of a result indicates completion.
+Run `python results_demo.py`. Expect `42 processing`. The state is the last progress report. The presence of a result indicates completion.
 
 ## Read from another process
 

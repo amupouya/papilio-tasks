@@ -7,7 +7,7 @@
   <p>تسک‌های پس‌زمینه، زمان‌بندی و رویداد برای برنامه‌های ماژولار پایتون، بر پایهٔ Taskiq، FastStream و Celery</p>
   <p>ساخته‌شده با <a href="https://taskiq-python.github.io/">Taskiq</a>، <a href="https://faststream.ag2.ai/">FastStream</a> و <a href="https://docs.celeryq.dev/">Celery</a></p>
   <p>
-    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md"><img alt="نسخهٔ مخزن 4.1.2" src="https://img.shields.io/badge/version-4.1.2-087CFF"></a>
+    <a href="https://github.com/amupouya/papilio-tasks/blob/main/CHANGELOG.md"><img alt="نسخهٔ مخزن 4.2.0" src="https://img.shields.io/badge/version-4.2.0-087CFF"></a>
     <a href="https://pypi.org/project/papilio-tasks/"><img alt="نسخهٔ منتشرشده در PyPI" src="https://img.shields.io/pypi/v/papilio-tasks?color=087CFF"></a>
     <a href="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-tasks/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
     <a href="https://t.me/papilio_framework"><img alt="کانال تلگرام Papilio" src="https://img.shields.io/badge/Telegram-Papilio-26A5E4?logo=telegram&amp;logoColor=white"></a>
@@ -80,12 +80,12 @@ $ python jobs.py
 
 ## ارسال اولین رویداد با FastStream
 
-در نسخهٔ در حال توسعه می‌توانید [نتیجه و پیشرفت پیام‌های قابل پیگیری](docs/faststream/results.md) را با Redis بخوانید.
+می‌توانید [نتیجه و پیشرفت پیام‌های قابل پیگیری](docs/faststream/results.md) را با Redis بخوانید.
 
-یک رویداد سفارش به هر دو مصرف‌کنندهٔ صدور فاکتور و اعلان، از طریق صف‌های جداگانهٔ RabbitMQ، می‌رسد. گزینه‌های RabbitMQ و CLI را برای نسخهٔ `4.1.2` نصب کنید. [نصب و اجرای RabbitMQ][events-install]
+یک رویداد سفارش به هر دو مصرف‌کنندهٔ صدور فاکتور و اعلان، از طریق صف‌های جداگانهٔ RabbitMQ، می‌رسد. گزینه‌های RabbitMQ و CLI را برای نسخهٔ `4.2.0` نصب کنید. [نصب و اجرای RabbitMQ][events-install]
 
 ```bash
-python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli]==4.1.2'
+python -m pip install 'papilio-tasks[faststream-rabbit,faststream-cli]==4.2.0'
 ```
 
 برای اجرای محلی RabbitMQ دستور زیر را اجرا کنید و منتظر آماده‌شدن بروکر بمانید. اگر نمونهٔ دیگری دارید، `RABBITMQ_URL` را در هر دو ترمینال تنظیم کنید.
